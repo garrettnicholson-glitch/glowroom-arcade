@@ -90,6 +90,8 @@ button.wood,.shop button,.sheetClose{min-height:44px}
   <button class="reset" id="reset">Start over</button>
  </aside>
 </div>
+<script src="../glow-config.js"></script><script src="../glow-scores.js"></script>
+<script>/* Glowroom scoreboard: keep taps and keys on the score card from reaching the game */(function(){function g(){'keydown keyup keypress pointerdown pointerup mousedown mouseup touchstart touchend click'.split(' ').forEach(function(t){document.body.addEventListener(t,function(e){if(e.target&&e.target.closest&&e.target.closest('.gs-back'))e.stopPropagation()},{passive:true})})}document.body?g():addEventListener('DOMContentLoaded',g)})();</script>
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d'),W=640,H=420;
 const $=id=>document.getElementById(id);
@@ -584,6 +586,7 @@ const tw=document.createElement('div');tw.id='toasts';tw.setAttribute('aria-live
 const toast=h=>{const e=document.createElement('div');e.className='toast';e.innerHTML=h;tw.appendChild(e);setTimeout(()=>e.remove(),4200)};
 // panel
 const box=document.createElement('div');box.innerHTML='<h2>Goals</h2><div class="gstats" id="gst"></div><div id="gl"></div><label class="gopt"><input type="checkbox" id="rainOpt"> Rain showers</label>';
+if(window.GlowScores){const ps=document.createElement('style');ps.textContent='.postscore{display:block;width:100%;min-height:48px;margin:8px 0;padding:0 14px;font:800 1rem system-ui,sans-serif;color:#12091c;background:#ffcf88;border:0;border-radius:12px;cursor:pointer;box-shadow:0 3px 0 #0006}.postscore:active{transform:translateY(2px)}';document.head.appendChild(ps);const pb=document.createElement('button');pb.type='button';pb.className='postscore';pb.textContent='\uD83C\uDFC6 Post my score to the arcade';pb.onclick=()=>{GlowScores.submit({game:'little-lumberjack',score:Math.floor(S.stat.wood),label:'Little Lumberjack'})};box.insertBefore(pb,box.querySelector('#gl'))}
 $('reset').before(box);const ro=$('rainOpt');ro.checked=!S.rainOff;ro.onchange=()=>{S.rainOff=!ro.checked;save()};
 let sig='';
 const fmt=n=>Math.floor(n).toLocaleString();
