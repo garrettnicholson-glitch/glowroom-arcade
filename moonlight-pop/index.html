@@ -180,6 +180,61 @@
   .slash-btn .cool{position:absolute; left:0; bottom:0; height:5px; background:var(--ice); width:100%}
   .keys-hint{margin:10px 2px 0; color:var(--ink-dim); font-size:.82rem; font-weight:700; text-align:center}
   kbd{background:#171238; border:1.5px solid var(--panel-line); border-bottom-width:3px; border-radius:6px; padding:1px 7px; font-family:inherit; font-weight:800; color:var(--ink); font-size:.78rem}
+
+  /* ---------- Fit everything on one screen: the play area takes whatever height is left ---------- */
+  body{height:100vh; height:100dvh; min-height:0; overflow:hidden; padding-bottom:max(14px, env(safe-area-inset-bottom, 0px))}
+  .wrap{height:100%; display:flex; flex-direction:column}
+  .title-row,.hud,.controls,.keys-hint{flex:none}
+  .stage{flex:1 1 0; min-height:0}
+  canvas{position:absolute; inset:0; height:100%; min-height:0}
+  .overlay{justify-content:safe center; touch-action:pan-y; overscroll-behavior:contain}
+  .overlay > *{flex-shrink:0}
+  .controls{touch-action:manipulation}
+  @media (max-width:560px), (max-height:760px){
+    body{padding:8px 8px max(8px, env(safe-area-inset-bottom, 0px))}
+    .subtitle,.keys-hint{display:none}
+    .title-row{align-items:center; flex-wrap:nowrap; margin:0 2px 6px}
+    h1{font-size:1.35rem}
+    .best-chip{padding:3px 12px; font-size:.85rem}
+    .hud{gap:5px; flex-wrap:nowrap; margin-bottom:6px}
+    .hud-box{padding:4px 7px; min-height:44px; border-radius:12px}
+    .hud-box .label{font-size:.56rem; letter-spacing:.05em; white-space:nowrap}
+    .hud-box .value{font-size:1.1rem}
+    .hud-score{flex:1 1 50px}
+    .hearts{font-size:.85rem; letter-spacing:0; white-space:nowrap}
+    .combo-wrap{min-width:62px}
+    .hud-btns{gap:5px}
+    .icon-btn{width:44px; height:44px; font-size:1.1rem}
+    .controls{gap:6px; margin-top:8px; flex-wrap:nowrap}
+    .wand-btn,.slash-btn{flex:1 1 0; min-width:0; min-height:60px; padding:6px 8px; gap:7px}
+    .wand-btn .face,.slash-btn .face{font-size:1.4rem}
+    .wand-btn .t1,.slash-btn .t1{font-size:.95rem}
+    .wand-btn .t2,.slash-btn .t2{display:none}
+    #menuOverlay{position:fixed; z-index:10; background:radial-gradient(600px 400px at 50% 30%, #403096, #100b2c)}
+    #startBtn{position:sticky; bottom:8px; z-index:1}
+  }
+  @media (max-width:385px){
+    .hud{gap:3px}
+    .hud-box{padding:4px 5px}
+    .hud-box .label{font-size:.5rem; letter-spacing:0}
+    .hud-box .value{font-size:1rem}
+    .hud-score{flex-basis:38px}
+    .hearts{font-size:.72rem}
+    .combo-wrap{min-width:46px}
+    .hud-btns{gap:3px}
+    .icon-btn{width:40px}
+    .wand-btn,.slash-btn{padding:6px 5px; gap:4px}
+    .wand-btn .face,.slash-btn .face{font-size:1.1rem}
+    .wand-btn .t1,.slash-btn .t1{font-size:.82rem}
+  }
+  /* phone held sideways: buttons go beside the play area so it keeps its height */
+  @media (max-height:480px) and (orientation:landscape){
+    .title-row{display:none}
+    .wrap{max-width:none; display:grid; grid-template-columns:minmax(0,1fr) 128px; grid-template-rows:auto minmax(0,1fr); column-gap:8px}
+    .hud{grid-column:1 / -1}
+    .controls{flex-direction:column; margin-top:0}
+    .wand-btn,.slash-btn{min-height:44px}
+  }
   @media (prefers-reduced-motion: reduce){ *{transition:none !important} }
 </style>
 </head>
@@ -364,7 +419,8 @@ function makeStars(){
   var n = Math.round(W / 9);
   for(var i=0;i<n;i++) stars.push({ x: Math.random()*W, y: Math.random()*H*0.75, r: Math.random()*1.6+0.4, tw: Math.random()*Math.PI*2 });
 }
-window.addEventListener('resize', resize);
+if(window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
+else window.addEventListener('resize', resize);
 
 /* ---------- bubbles ---------- */
 var GOOD = [
@@ -624,7 +680,12 @@ document.addEventListener('keydown', function(e){
   }
   if(e.key === 'l' || e.key === 'L' || e.key === 'ArrowRight'){ if(mode === 'playing'){ e.preventDefault(); doSlash(); } }
   if(e.key === 'p' || e.key === 'P' || e.key === 'Escape'){ togglePause(); }
-  if(e.key === 'Enter' && mode !== 'playing'){ startGame(); }
+  if(e.key === 'Enter'){
+    if(e.target.closest && e.target.closest('button')) return; // the focused button handles its own Enter
+    if(document.querySelector('.gs-back')) return; // score card is open
+    if(mode === 'paused') togglePause();
+    else if(mode !== 'playing') startGame();
+  }
 });
 
 /* ---------- flow ---------- */
