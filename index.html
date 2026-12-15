@@ -16,12 +16,28 @@ body{display:grid;place-items:center;font-family:system-ui,-apple-system,sans-se
 #play:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #hint{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;font-size:13px;color:#ffd6f7;opacity:.8;pointer-events:none;transition:opacity .6s;z-index:3}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}
+#sb{position:fixed;inset:0;z-index:8;background:rgba(7,4,13,.94);display:none;place-items:center;padding:16px}
+#sb.on{display:grid}
+.sbcard{width:min(400px,100%);max-height:100%;overflow:auto;background:#150d26;border:2px solid #ffd84a;border-radius:18px;box-shadow:0 0 40px #ffd84a44;padding:16px;text-align:center}
+.sbcard h2{margin:0 0 10px;font-size:15px;letter-spacing:.14em;color:#ffd84a}
+#sbtabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;-webkit-overflow-scrolling:touch}
+.sbtab,.sbmode{flex:none;min-height:40px;padding:0 12px;font:800 12px system-ui,-apple-system,sans-serif;border-radius:12px;border:2px solid var(--g,#ffcf88);background:transparent;color:var(--g,#ffcf88);cursor:pointer;white-space:nowrap}
+.sbtab.on{background:var(--g);color:#12091c}
+#sbmodes{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.sbmode{--g:#6fd8ff;min-height:34px;font-size:11px}.sbmode.on{background:#6fd8ff;color:#12091c}
+#sblist{list-style:none;margin:8px 0;padding:0;text-align:left}
+#sblist li{display:flex;justify-content:space-between;padding:6px 10px;border-radius:8px;font:700 17px ui-monospace,Menlo,monospace}
+#sblist li:nth-child(odd){background:#ffffff0d}
+#sbnote{min-height:18px;font-size:13px;opacity:.8}
+#sbclose{min-height:50px;padding:0 28px;margin-top:6px;font:800 17px system-ui,-apple-system,sans-serif;border:0;border-radius:14px;background:#ffd84a;color:#12091c;cursor:pointer;box-shadow:0 4px 0 #0007}
 </style></head><body>
 <canvas id="c" aria-label="Glowroom Arcade. Walk up to a cabinet to play." role="application"></canvas>
 <div id="ring"><div id="knob"></div></div>
 <div id="hint">Drag to walk &middot; walk up to a cabinet &middot; or tap one</div>
 <button id="play" type="button"></button>
 <div id="fade"></div>
+<div id="sb"><div class="sbcard" role="dialog" aria-label="High scores"><h2>HIGH SCORES</h2><div id="sbtabs"></div><div id="sbmodes"></div><ol id="sblist"></ol><div id="sbnote"></div><button id="sbclose" type="button">Close</button></div></div>
+<script src="glow-config.js"></script><script src="glow-scores.js"></script>
 <noscript><p style="position:fixed;inset:0;display:grid;place-items:center;margin:0">Games: <a href="clover-glen/play.html" style="color:#ffcf88">Clover Glen</a>, <a href="little-lumberjack/play.html" style="color:#ffcf88">Little Lumberjack</a>, <a href="solar-drift/play.html" style="color:#ffcf88">Solar Drift</a>, <a href="bramble/play.html" style="color:#ffcf88">Bramble</a>, <a href="dragon-eater/play.html" style="color:#ffcf88">Dragon Eater</a>, <a href="epoch-warfront/play.html" style="color:#ffcf88">EPOCH</a>, <a href="moonlight-pop/play.html" style="color:#ffcf88">Moonlight Pop</a>, <a href="star-eater/play.html" style="color:#ffcf88">Star Eater</a></p></noscript>
 <script>
 (()=>{
@@ -41,7 +57,8 @@ const ICON={
 moon:["..XXX..",".XX....","XX.....","XX.....","XX.....",".XX....","..XXX.."],
  star:["...X...","...X...","XXXXXXX",".XXXXX.","..XXX..",".XX.XX.","XX...XX"],
  dragon:["X..X..X","XX.X.XX","XXXXXXX",".XXXXX.","..XXX..","..X.X..",".X...X."],
- bolt:["..XXXX.","..XXX..",".XXX...","XXXXXX.","...XX..","..XX...",".XX...."]
+ bolt:["..XXXX.","..XXX..",".XXX...","XXXXXX.","...XX..","..XX...",".XX...."],
+ trophy:["XXXXXXX","XXXXXXX","X.XXX.X",".XXXXX.","..XXX..","...X...","..XXX.."]
 };
 const GAMES=[
  {id:'clover-glen',name:'Clover Glen',col:'#7dff9a',icon:'clover'},
@@ -58,6 +75,9 @@ const sh=(h,k)=>{const c=rgb(h).map(v=>Math.min(255,Math.round(v*k)));return'rgb
 const al=(h,a)=>'rgba('+rgb(h)+','+a+')';
 const ROWS=[72,152,232];
 const cabs=GAMES.map((q,i)=>{const r=i/3|0,c=r<2?i%3:(i-6)*2,x=18+c*54,base=ROWS[r];return Object.assign({},q,{x,base,cx:x+18,i})});
+// the high-score terminal sits in the empty middle slot of the bottom row
+const TERM={id:'scores',name:'High Scores',btn:'\uD83C\uDFC6 View High Scores',col:'#ffd84a',icon:'trophy',special:true,i:8,x:72,base:232,cx:90};
+cabs.push(TERM);
 
 // ---------- glow sprites ----------
 const spr={};
@@ -119,7 +139,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // ---------- drawing ----------
 // ---------- cabinet name plaques ----------
 const F3={A:"010101111101101",B:"110101110101110",C:"011100100100011",D:"110101101101110",E:"111100110100111",F:"111100110100100",G:"011100101101011",H:"101101111101101",I:"111010010010111",J:"001001001101010",K:"101101110101101",L:"100100100100111",M:"1000111011101011000110001",N:"110101101101101",O:"010101101101010",P:"110101110100100",R:"110101110101101",S:"011100010001110",T:"111010010010010",U:"101101101101111",V:"101101101101010",W:"1000110001101011101110001",Y:"101101010010010"};
-const LABEL={'clover-glen':'CLOVER GLEN','little-lumberjack':'LUMBERJACK','solar-drift':'SOLAR DRIFT','bramble':'BRAMBLE','dragon-eater':'DRAGON EATER','epoch-warfront':'EPOCH','moonlight-pop':'MOONLIGHT','star-eater':'STAR EATER'};
+const LABEL={'clover-glen':'CLOVER GLEN','little-lumberjack':'LUMBERJACK','solar-drift':'SOLAR DRIFT','bramble':'BRAMBLE','dragon-eater':'DRAGON EATER','epoch-warfront':'EPOCH','moonlight-pop':'MOONLIGHT','star-eater':'STAR EATER','scores':'SCORES'};
 function gw(ch){return ch===' '?1:(F3[ch]?F3[ch].length/5:3)}
 function labelW(t){let w=0;for(const ch of t)w+=gw(ch)+1;return w-1}
 function drawLabel(c,isNear){
@@ -206,10 +226,11 @@ function step(dt){
  if(P.moving&&hint.style.opacity!=='0'){hintT+=dt;if(hintT>2.5)hint.style.opacity=0}
  // nearest cabinet in range
  let best=null,bd=1e9;for(const c of cabs)if(zone(c)){const d=Math.abs(P.x-c.cx);if(d<bd){bd=d;best=c}}
- if(best!==near){near=best;if(near){playBtn.textContent='\u25B6 Play '+near.name;playBtn.style.setProperty('--g',near.col);playBtn.classList.add('on')}else playBtn.classList.remove('on')}
+ if(best!==near){near=best;if(near){playBtn.textContent=near.btn||('\u25B6 Play '+near.name);playBtn.style.setProperty('--g',near.col);playBtn.classList.add('on')}else playBtn.classList.remove('on')}
  if(want&&near===want)launch(want);
 }
 function launch(c){
+ if(c.special){want=null;openBoard();return}
  if(going)return;going=true;
  try{localStorage.setItem('glow-last',c.id)}catch(e){}
  fade.style.opacity=1;setTimeout(()=>{location.href=c.id+'/play.html'},300);
@@ -217,9 +238,45 @@ function launch(c){
 addEventListener('pageshow',e=>{if(e.persisted){going=false;fade.style.opacity=0;want=null}});
 playBtn.onclick=()=>{if(near)launch(near)};
 
+// ---------- high score terminal ----------
+const sbEl=$('sb'),sbTabs=$('sbtabs'),sbModes=$('sbmodes'),sbList=$('sblist'),sbNote=$('sbnote');
+let sbOpen=false,sbGame='',sbReq=0;
+const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const modeName=m=>(m||'all').replace(/-/g,' ').toUpperCase();
+function openBoard(){
+ if(sbOpen)return;sbOpen=true;sbEl.classList.add('on');
+ for(const k in keys)keys[k]=0;endJoy();
+ let g0='';try{g0=localStorage.getItem('glow-last')||''}catch(e){}
+ if(!GAMES.some(q=>q.id===g0))g0=GAMES[0].id;
+ sbTabs.textContent='';
+ GAMES.forEach(q=>{const b=mk('button','sbtab',LABEL[q.id]||q.name);b.type='button';b.dataset.id=q.id;b.style.setProperty('--g',q.col);b.onclick=()=>pickGame(q.id);sbTabs.appendChild(b)});
+ pickGame(g0);
+}
+function closeBoard(){sbOpen=false;sbEl.classList.remove('on')}
+function pickGame(id){
+ sbGame=id;const req=++sbReq;
+ for(const b of sbTabs.children)b.classList.toggle('on',b.dataset.id===id);
+ const on=sbTabs.querySelector('.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'center'});
+ sbModes.textContent='';sbList.textContent='';sbNote.textContent='Loading\u2026';
+ if(!window.GlowScores){sbNote.textContent='Scores are not available right now.';return}
+ GlowScores.modes(id).then(ms=>{if(req!==sbReq)return;
+  if(!ms.length)ms=[''];
+  if(ms.length>1)ms.forEach(m=>{const b=mk('button','sbmode',modeName(m));b.type='button';b.dataset.m=m;b.onclick=()=>pickMode(m);sbModes.appendChild(b)});
+  pickMode(ms[0])});
+}
+function pickMode(m){
+ const req=++sbReq,id=sbGame;
+ for(const b of sbModes.children)b.classList.toggle('on',b.dataset.m===m);
+ GlowScores.top(id,m,10).then(rows=>{if(req!==sbReq)return;
+  sbList.textContent='';sbNote.textContent=rows.length?'':'No scores yet. Be the first!';
+  rows.forEach((r,i)=>{const li=mk('li');li.appendChild(mk('span',null,(i+1)+'. '+r.initials));li.appendChild(mk('span',null,Number(r.score).toLocaleString('en-US')));sbList.appendChild(li)})});
+}
+$('sbclose').onclick=closeBoard;
+
 // ---------- input ----------
 const KM={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down'};
 addEventListener('keydown',e=>{
+ if(sbOpen){if(e.code==='Escape')closeBoard();return}
  if(KM[e.code]){keys[KM[e.code]]=1;e.preventDefault();return}
  if((e.code==='KeyE'||e.code==='Enter'||e.code==='Space')&&near){e.preventDefault();launch(near)}
 });
