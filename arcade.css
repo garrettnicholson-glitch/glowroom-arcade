@@ -1,0 +1,28 @@
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#100d19;color:#fff7e8}
+*{box-sizing:border-box}
+body{margin:0}
+a{color:inherit}
+a:focus-visible{outline:3px solid white;outline-offset:4px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem clamp(1rem,5vw,5rem);background:#161220}
+.bar a{padding:.75rem 0;text-decoration:none}
+.brand{font-weight:900;color:#ffcf88}
+.hero{display:grid;align-items:center;min-height:clamp(26rem,57vw,40rem);background:linear-gradient(90deg,#120e20 4%,#120e20ec 27%,#120e2040 72%),url(arcade-room.webp) center/cover;border-bottom:1px solid #5b385d}
+.hero-copy{padding:3rem clamp(1rem,7vw,7rem)}
+h1{font-size:clamp(3.5rem,10vw,8.5rem);line-height:.89;letter-spacing:-.075em;margin:0;font-weight:950}
+h1 span{color:#ffbcfa;text-shadow:0 0 36px #f859cc90}
+.hero p{max-width:27ch;font-size:clamp(1.1rem,2vw,1.45rem);line-height:1.55;margin:1.6rem 0}
+.button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.7rem 1rem;border-radius:.7rem;background:var(--glow,#ffcf88);color:#160f22;text-decoration:none;font-weight:850}
+.button:hover{filter:brightness(1.12)}
+.library{max-width:78rem;margin:auto;padding:2.5rem clamp(1rem,5vw,4rem) 4rem}
+h2{font-size:clamp(1.7rem,4vw,2.6rem);margin:0 0 1.4rem}
+.cabinets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1.3rem}
+.cabinet{display:flex;flex-direction:column;align-items:flex-start;padding:1rem;border-radius:1.1rem;background:#1c162a;border:1px solid color-mix(in srgb,var(--glow),transparent 55%);box-shadow:0 0 25px color-mix(in srgb,var(--glow),transparent 88%)}
+.farm{--glow:#ffca73}.forest{--glow:#a0efa7}.space{--glow:#89dcff}
+.screen{display:grid;place-items:center;width:100%;min-height:8rem;font-size:4rem;border-radius:.7rem;background:radial-gradient(ellipse,color-mix(in srgb,var(--glow),#1b142b 55%),#1b142b 75%);border:1px solid #fff2}
+.cabinet h3{margin:1rem 0 .3rem;font-size:1.35rem}
+.cabinet p{margin:0 0 1rem;color:#e1d9eb;line-height:1.5}
+.cabinet .button{margin-top:auto}
+.player{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.player .bar{padding:.2rem 1rem}
+.player iframe{display:block;width:100%;height:100%;border:0}
+@media(max-width:620px){.hero{align-items:end;background-image:linear-gradient(0deg,#120e20 3%,#120e20e0 43%,#120e2020 100%),url(arcade-room.webp);background-position:center,62% center}.hero-copy{padding-bottom:2rem}}

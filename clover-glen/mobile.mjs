@@ -1,0 +1,4 @@
+export function loadOptions(text){try{const o=JSON.parse(text)||{};return {quality:o.quality==='battery'?'battery':'auto',precision:o.precision==='gentle'?'gentle':'normal',haptics:o.haptics===true}}catch{return {quality:'auto',precision:'normal',haptics:false}}}
+export function dragIntent(dx,dy,precision='normal'){const radius=Math.hypot(dx,dy),deadzone=10;if(radius<=deadzone)return {x:0,z:0,dragged:false};const amount=Math.min(1,(radius-deadzone)/(precision==='gentle'?82:54));return {x:dx/radius*amount,z:dy/radius*amount,dragged:true}}
+export function tapCandidate(candidates,x,y,radius=26){return candidates.map(c=>({...c,distance:Math.hypot(c.x-x,c.y-y)})).filter(c=>c.distance<=radius).sort((a,b)=>a.distance-b.distance)[0]||null}
+export function portraitCameraBias(width,height,coarse=false){return height>width&&(width<=600||coarse)?5:0}
