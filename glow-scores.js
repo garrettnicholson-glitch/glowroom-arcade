@@ -4,6 +4,7 @@
      GlowScores.submit({game, score, mode, label})  -> shows "enter initials" + top 10, resolves when closed
      GlowScores.board({game, mode, label})          -> shows top 10 only, resolves when closed
      GlowScores.top(game, mode, n)                  -> Promise of [{initials, score}]
+     GlowScores.modes(game)                         -> Promise of the modes that have scores, most-played first
    game must be a folder id: clover-glen, little-lumberjack, solar-drift, bramble, dragon-eater,
    epoch-warfront, moonlight-pop, star-eater. mode is optional text like "hard" (max 24 chars). */
 (function(){
@@ -27,6 +28,12 @@
  function post(game,mode,ini,score){
   var c=cfg();if(!c)return Promise.resolve(false);
   return fetch(c.url+'/rest/v1/scores',{method:'POST',headers:headers(c,{'Content-Type':'application/json',Prefer:'return=minimal'}),body:JSON.stringify({game:game,mode:mode||'',initials:ini,score:Math.round(score)}),signal:timeout(6000)}).then(function(r){return r.ok}).catch(function(){return false});
+ }
+ function modes(game){
+  var c=cfg();
+  function fromLocal(){var out=[],pre='glow-scores-'+game+'-';try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf(pre)===0&&lsGet(k,[]).length)out.push(k.slice(pre.length))}}catch(e){}return out}
+  if(!c)return Promise.resolve(fromLocal());
+  return fetch(c.url+'/rest/v1/scores?select=mode&game=eq.'+encodeURIComponent(game)+'&limit=1000',{headers:headers(c),signal:timeout(6000)}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(rows){var n={},o=[];rows.forEach(function(r){n[r.mode]=(n[r.mode]||0)+1});for(var m in n)o.push(m);o.sort(function(a,b){return n[b]-n[a]});return o}).catch(function(){return fromLocal()});
  }
  var css='.gs-back{position:fixed;inset:0;z-index:99999;background:rgba(7,4,13,.94);display:grid;place-items:center;padding:16px;font-family:system-ui,-apple-system,sans-serif;color:#fff;-webkit-user-select:none;user-select:none}'+
  '.gs-card{box-sizing:border-box;width:min(380px,100%);max-height:100%;overflow:auto;background:#150d26;border:2px solid #ff7be5;border-radius:18px;box-shadow:0 0 40px #b13cff66;padding:18px 16px;text-align:center}'+
@@ -87,5 +94,5 @@
    setTimeout(function(){try{inp.focus();inp.select()}catch(e){}},50);
   });
  }
- window.GlowScores={submit:submit,board:board,top:function(g,m,n){return top(g,m,n).then(function(r){return r.rows})}};
+ window.GlowScores={submit:submit,board:board,modes:modes,top:function(g,m,n){return top(g,m,n).then(function(r){return r.rows})}};
 })();
