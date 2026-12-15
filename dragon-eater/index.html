@@ -109,15 +109,16 @@ function diffRow(){const w=document.createElement('div'),r=el('div','','');r.id=
  const d=el('div','',esc(DF[diff].d));d.id='dd';w.append(r,d);return w}
 function sbtn(t,fn,hi){return el('button','sb'+(hi?' hi':''),t,fn)}
 const rdy=()=>UP.some((u,i)=>U[u[0]]<UMAX&&gold>=upCost(i));
+function openScores(name){if(window.GlowScores){GlowScores.board({game:'dragon-eater',mode:DF[diff].n.toLowerCase(),label:'Dragon Eater \u00b7 '+DF[diff].n});return}backTo=name;tab=diff;hl=-1;show('scores')}
 function show(name){scr=name;ov.style.display='flex';const bx=$('bx'),r2=$('r2'),go=$('go');bx.innerHTML=r2.innerHTML='';pb.style.display='none';
  let ot,os='',gt;const up=()=>sbtn('UPGRADES ◆ '+gold,()=>{backTo=name;show('shop')},rdy());
- if(name==='menu'){ot='DRAGON EATER';os='Drag the left side to fly<br>Hold <b>SWOOP</b> to dive &amp; eat<br>Hold <b>FIRE</b> to burn<br>Fly low into caves for treasure';bx.append(diffRow());gt='START';goFn=begin;r2.append(up(),sbtn('SCORES',()=>{backTo=name;tab=diff;hl=-1;show('scores')}))}
+ if(name==='menu'){ot='DRAGON EATER';os='Drag the left side to fly<br>Hold <b>SWOOP</b> to dive &amp; eat<br>Hold <b>FIRE</b> to burn<br>Fly low into caves for treasure';bx.append(diffRow());gt='START';goFn=begin;r2.append(up(),sbtn('SCORES',()=>openScores(name)))}
  else if(name==='over'){ot='GAME OVER';os='Score <b>'+score+'</b>'+(newBest?' &#9733; NEW BEST':'')+'<br>Level '+dr.lvl+' &middot; '+DF[diff].n;
   if(pend){const i=document.createElement('input');i.id='nm';i.maxLength=10;i.placeholder='Your name';i.value=myName;
    const sv=()=>{myName=i.value.replace(/[<>&"]/g,'').trim().slice(0,10)||'DRAGON';SC.push({n:myName,s:score,d:diff,l:dr.lvl});pend=0;SC=[0,1,2].flatMap(d=>board(d));saveAll();hl=score;backTo='over';tab=diff;show('scores')};
    bx.append(el('div','','&#9733; Top 10! Enter your name'),i);goFn=sv;gt='SAVE SCORE'}
   else{bx.append(diffRow());gt='FLY AGAIN';goFn=begin}
-  r2.append(up(),sbtn('SCORES',()=>{backTo=name;tab=diff;hl=-1;show('scores')}),sbtn('MENU',()=>show('menu')))}
+  r2.append(up(),sbtn('SCORES',()=>openScores(name)),sbtn('MENU',()=>show('menu')))}
  else if(name==='pause'){ot='PAUSED';os='Score <b>'+score+'</b> &middot; Level '+dr.lvl+'<br><small>Upgrades work mid-run &mdash; spend your gold!</small>';gt='RESUME';goFn=resume;r2.append(up(),sbtn('END RUN',endRun))}
  else if(name==='shop'){ot='UPGRADES';os='Gold <b style="color:#ffe14a">◆ '+gold+'</b>';gt='BACK';goFn=()=>show(backTo);
   UP.forEach((u,i)=>{const L=U[u[0]],mx=L>=UMAX,c=upCost(i),b=el('div','u'+(mx?' mx':gold>=c?' ok':''),'<span>'+u[1]+' '+'●'.repeat(L)+'○'.repeat(UMAX-L)+'<small>'+u[2]+'</small></span><b>'+(mx?'MAX':c)+'</b>',()=>{buy(i);show('shop')});bx.append(b)})}
@@ -128,7 +129,7 @@ function begin(){ov.style.display='none';init();state='play';pz=0;pb.style.displ
 function pauseIt(){if(state!=='play'||pz||dr.dead)return;pz=1;saveUp();show('pause');pb.style.display='none'}
 function resume(){pz=0;ov.style.display='none';pb.style.display='flex';jid=null;jx=jy=0;fB=sB=0;jr.style.display='none';$('bf').classList.remove('on');$('bs').classList.remove('on');last=0;acc=0}
 function endRun(){pz=0;ov.style.display='none';hurt(1e9)}
-function showOv(o){if(o){pend=qualifies()?1:0;show('over')}else show('menu')}
+function showOv(o){if(o){pend=(!window.GlowScores&&qualifies())?1:0;show('over')}else show('menu')}
 $('go').onclick=()=>goFn();
 pb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pauseIt()});
 
