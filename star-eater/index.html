@@ -17,6 +17,8 @@ button{font-size:20px;padding:12px 34px;border-radius:99px;border:0;background:l
 <canvas id="c"></canvas>
 <div id="hud"><div id="sc"></div><div id="pw"></div></div><div id="lb"></div>
 <div id="mu" style="position:fixed;z-index:5;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);right:14px;cursor:pointer;font-size:24px" title="Music (M)">🔊</div><div id="menu"><h1>STAR EATER</h1><p id="msg">Steer with your mouse or finger. Eat stardust and smaller stars, avoid bigger ones. Hold <b>Space</b> (or touch with two fingers) to warp-boost at the cost of mass. Devour a star close to your own size for a supernova. Grab glowing items for power-ups.</p><button id="go">Play</button></div>
+<script src="../glow-config.js"></script><script src="../glow-scores.js"></script>
+<script>/* Glowroom scoreboard: keep taps and keys on the score card from reaching the game */(function(){function g(){'keydown keyup keypress pointerdown pointerup mousedown mouseup touchstart touchend click'.split(' ').forEach(function(t){document.body.addEventListener(t,function(e){if(e.target&&e.target.closest&&e.target.closest('.gs-back'))e.stopPropagation()},{passive:true})})}document.body?g():addEventListener('DOMContentLoaded',g)})();</script>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=5000;
 let w,h,dpr;function rs(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;cv.width=w*dpr;cv.height=h*dpr}
@@ -166,6 +168,7 @@ const dw=mk2('div',{id:'dif'}),dd=mk2('p',{id:'dd'}),bt=mk2('p',{id:'bt'});bt.st
 for(const k of['chill','normal','hungry']){const b=mk2('button',{className:'dfb',type:'button'},k[0].toUpperCase()+k.slice(1));b.dataset.k=k;b.onclick=()=>{dif=k;sv('se-dif',k);sync()};dw.appendChild(b)}
 menu.insertBefore(bt,go);menu.insertBefore(dw,go);menu.insertBefore(dd,go);
 function sync(){for(const b of dw.children)b.classList.toggle('on',b.dataset.k===dif);dd.textContent=DD[dif];bt.innerHTML=best?'Best mass: <b>'+best+'</b>':''}sync();
+function glowEnd(mass){if(!window.GlowScores)return;menu.style.display='none';GlowScores.submit({game:'star-eater',score:mass,label:'Star Eater',mode:dif}).then(()=>{if(over)menu.style.display='flex'})}
 const bh=mk2('div',{id:'bestHud'});$('hud').appendChild(bh);
 // wrap start
 const _start=start;start=function(){_start();if(mus&&!muted)mus.gain.value=.5;kills=0;streak=0;bestStreak=0;killer='';t0=performance.now();over=false;paused=false;$('pz').style.display='none';
@@ -197,7 +200,7 @@ setInterval(()=>{try{
  padB=parseFloat(getComputedStyle(document.documentElement).paddingBottom)||0;if(me&&!me.dead){lh.textContent=zone.on?'★ '+living().length+' left'+(outside?' · ⚠ OUTSIDE ZONE':''):'Collapse in '+fmtT(Math.max(0,(CFG[dif]||CFG.normal)[0]-et));const live=Math.floor(me.m*10);bh.textContent='Best '+Math.max(best,live)+(live>best&&best?' 🏆':'')}
  if(!over&&me&&me.dead){over=true;SF.die();boostSnd(false);paused=false;pz.style.display='none';const mass=Math.floor(me.m*10),nb=mass>best,sec=Math.round((performance.now()-t0)/1000);
   if(nb){best=mass;sv('se-best',best)}
-  msg.innerHTML=sum='<b>You were consumed'+(killer?' by '+killer:'')+'!</b><br>Final mass <b>'+mass+'</b> '+(nb?'🏆 New best!':'· Best '+best)+'<br>Survived '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+' · Devoured '+kills+' · Best streak '+bestStreak;sync()}
+  msg.innerHTML=sum='<b>You were consumed'+(killer?' by '+killer:'')+'!</b><br>Final mass <b>'+mass+'</b> '+(nb?'🏆 New best!':'· Best '+best)+'<br>Survived '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+' · Devoured '+kills+' · Best streak '+bestStreak;sync();glowEnd(mass)}
 }catch(e){}},300);
 // ===== COLLAPSE ENDGAME + POWERUP VISIBILITY + TRIPPY FX + SOUND =====
 const stx=document.createElement('style');stx.textContent=`
@@ -240,7 +243,7 @@ const _boom=boom;boom=function(x,y,hue,size,big){_boom(x,y,hue,size,big);if(big&
 // ---- per-frame logic ----
 function win(){if(over)return;over=true;const mass=Math.floor(me.m*10),nb=mass>best,sec=Math.round((performance.now()-t0)/1000);if(nb){best=mass;sv('se-best',best)}
  msg.innerHTML=sum='<b>👑 LAST STAR STANDING!</b><br>Final mass <b>'+mass+'</b> '+(nb?'🏆 New best!':'· Best '+best)+'<br>Survived '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+' · Devoured '+kills+' · Best streak '+bestStreak;
- go.textContent='Play again';menu.style.display='flex';playing=false;SF.win();banner('VICTORY','last star standing');sync()}
+ go.textContent='Play again';menu.style.display='flex';playing=false;SF.win();banner('VICTORY','last star standing');sync();glowEnd(mass)}
 // ---- BLACK HOLE FINALE ----
 function beginFin(){fin={t:0,hr:30,peak:30,done:false};finOn=true;finZ=.55;egame=true;boost=false;try{boostSnd(false)}catch(e){}for(const s of stars)s.pw={};banner('SINGULARITY','you become the black hole');kick=1;tn(30,8,'sine',.07,0,160);nz(8,80,2200,.035,'lowpass');try{if(mus&&ac)mus.gain.setTargetAtTime(0,ac.currentTime,2)}catch(e){}}
 function pullE(e,dt,t){const dx=e.x-zone.cx,dy=e.y-zone.cy;let d=Math.hypot(dx,dy)||1;const a=Math.atan2(dy,dx)+(1.5+t*.6)*Math.min(5,500/(d+100))*dt;d-=(120+t*t*180)*(1+300/(d+100))*dt;if(d<fin.hr*.6)return false;e.x=zone.cx+Math.cos(a)*d;e.y=zone.cy+Math.sin(a)*d;return true}
@@ -260,7 +263,7 @@ function finStep(dt){if(fin.done)return;fin.t+=dt;const t=fin.t;finZ=Math.max(.2
  if(t>=11){fin.done=true;finEnd()}}
 function finEnd(){over=true;const mass=Math.floor(me.m*10),nb=mass>best,sec=Math.round((performance.now()-t0)/1000);if(nb){best=mass;sv('se-best',best)}
  msg.innerHTML=sum='<b>🕳️ YOU BECAME THE SINGULARITY</b><br>Final mass <b>'+mass+'</b> '+(nb?'🏆 New best!':'· Best '+best)+'<br>Survived '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+' · Devoured '+kills+' · Best streak '+bestStreak;
- go.textContent='Play again';menu.style.display='flex';playing=false;SF.win();sync()}
+ go.textContent='Play again';menu.style.display='flex';playing=false;SF.win();sync();glowEnd(mass)}
 function drawHole(c,t){const X=zone.cx,Y=zone.cy,hr=fin.hr;if(hr<1)return;c.globalCompositeOperation='lighter';
  glow(X,Y,hr*5,280,.25);glow(X,Y,hr*3,30,.3);
  for(let k=0;k<5;k++){c.save();c.translate(X,Y);c.rotate(t/900*(1+k*.3));c.scale(1,.28);c.strokeStyle='hsla('+(20+k*18+Math.sin(t/300)*20)+',100%,'+(60+k*5)+'%,'+(.55-k*.07)+')';c.lineWidth=hr*(.35-k*.04);c.beginPath();c.arc(0,0,hr*(1.5+k*.35),0,PH);c.stroke();c.restore()}

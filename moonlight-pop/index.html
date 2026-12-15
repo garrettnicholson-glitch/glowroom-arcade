@@ -266,6 +266,8 @@
   <p class="keys-hint">Keyboard: <kbd>Space</kbd> switch wand &nbsp;·&nbsp; <kbd>L</kbd> or <kbd>→</kbd> Jameson slash &nbsp;·&nbsp; <kbd>P</kbd> pause &nbsp;·&nbsp; Click / tap bubbles to use Alice's wand</p>
 
 </div>
+<script src="../glow-config.js"></script><script src="../glow-scores.js"></script>
+<script>/* Glowroom scoreboard: keep taps and keys on the score card from reaching the game */(function(){function g(){'keydown keyup keypress pointerdown pointerup mousedown mouseup touchstart touchend click'.split(' ').forEach(function(t){document.body.addEventListener(t,function(e){if(e.target&&e.target.closest&&e.target.closest('.gs-back'))e.stopPropagation()},{passive:true})})}document.body?g():addEventListener('DOMContentLoaded',g)})();</script>
 <script>
 (function(){
 "use strict";
@@ -652,7 +654,8 @@ function gameOver(){
   }
   document.getElementById('newBest').classList.toggle('hidden', !isBest);
   document.getElementById('overTitle').textContent = boss && false ? '' : (score >= 1000 ? 'Moonlight Master!' : score >= 500 ? 'The moon went down…' : 'Good popping!');
-  overOverlay.classList.remove('hidden');
+  var showOver = function(){ if(mode === 'over') overOverlay.classList.remove('hidden'); };
+  if(window.GlowScores){ GlowScores.submit({game:'moonlight-pop', score: score, label:'Moonlight Pop'}).then(showOver); } else showOver();
   bossBanner.classList.remove('show'); bossHp.classList.remove('show');
 }
 function togglePause(){
