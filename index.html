@@ -138,22 +138,27 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 // ---------- drawing ----------
 // ---------- cabinet name plaques ----------
-const F3={A:"010101111101101",B:"110101110101110",C:"011100100100011",D:"110101101101110",E:"111100110100111",F:"111100110100100",G:"011100101101011",H:"101101111101101",I:"111010010010111",J:"001001001101010",K:"101101110101101",L:"100100100100111",M:"1000111011101011000110001",N:"110101101101101",O:"010101101101010",P:"110101110100100",R:"110101110101101",S:"011100010001110",T:"111010010010010",U:"101101101101111",V:"101101101101010",W:"1000110001101011101110001",Y:"101101010010010"};
+const F3={A:"010101111101101",B:"110101110101110",C:"011100100100011",D:"110101101101110",E:"111100110100111",F:"111100110100100",G:"011100101101011",H:"101101111101101",I:"111010010010111",J:"001001001101010",K:"101101110101101",L:"100100100100111",M:"1000111011101011000110001",N:"110101101101101",O:"010101101101010",P:"110101110100100",R:"110101110101101",S:"011100010001110",T:"111010010010010",U:"101101101101111",V:"101101101101010",W:"1000110001101011101110001",Y:"101101010010010",Q:"010101101111011",X:"101101010101101",Z:"111001010100111",".":"00001","0":"111101101101111","1":"010110010010111","2":"111001111100111","3":"111001111001111","4":"101101111001001","5":"111100111001111","6":"111100111101111","7":"111001001001001","8":"111101111101111","9":"111101111001111"};
 const LABEL={'clover-glen':'CLOVER GLEN','little-lumberjack':'LUMBERJACK','solar-drift':'SOLAR DRIFT','bramble':'BRAMBLE','dragon-eater':'DRAGON EATER','epoch-warfront':'EPOCH','moonlight-pop':'MOONLIGHT','star-eater':'STAR EATER','scores':'SCORES'};
 function gw(ch){return ch===' '?1:(F3[ch]?F3[ch].length/5:3)}
 function labelW(t){let w=0;for(const ch of t)w+=gw(ch)+1;return w-1}
-function drawLabel(c,isNear){
- const t=LABEL[c.id]||c.name.toUpperCase(),w=labelW(t);let x=Math.round(c.cx-w/2);const y=c.base+3;
+function drawLabel(c,isNear){drawText(LABEL[c.id]||c.name.toUpperCase(),c.cx,c.base+3,isNear?'#ffffff':sh(c.col,.95))}
+function drawText(t,cx,y,fill){
+ const w=labelW(t);let x=Math.round(cx-w/2);
  for(const pass of [0,1]){
   for(const ch of t){
    const w3=gw(ch);if(ch===' '){x+=2;continue}
    const gl=F3[ch];
    if(gl)for(let i=0;i<gl.length;i++)if(gl[i]==='1'){const px=x+i%w3,py=y+(i/w3|0);
     if(pass===0){g.fillStyle='rgba(7,4,13,.9)';g.fillRect(px,py+1,1,1);g.fillRect(px+1,py,1,1)}
-    else{g.fillStyle=isNear?'#ffffff':sh(c.col,.95);g.fillRect(px,py,1,1)}}
+    else{g.fillStyle=fill;g.fillRect(px,py,1,1)}}
    x+=w3+1}
-  x=Math.round(c.cx-w/2)}
+  x=Math.round(cx-w/2)}
 }
+// best score per game, filled in once the shared board answers
+let champ={};
+function fmtChamp(n){return n>=1e6?(n/1e6).toFixed(1).replace('.0','')+'M':n>=1e4?Math.round(n/1e3)+'K':n>=1e3?(n/1e3).toFixed(1).replace('.0','')+'K':String(n)}
+function drawChamp(c){const m=champ[c.id];if(m)drawText(m.initials+' '+fmtChamp(m.score),c.cx,c.base+11,'#ffd84a')}
 function drawCab(c,isNear){
  const x=c.x,b=c.base,top=b-46,col=c.col,pulse=.5+.5*Math.sin(T*3+c.i*1.7);
  g.fillStyle='#1b1332';g.fillRect(x,top,36,46);
@@ -177,7 +182,7 @@ function drawCab(c,isNear){
  g.fillStyle='#120b22';g.fillRect(x+3,top+40,30,6);g.fillStyle=col;g.fillRect(x+16,top+42,4,2);
  if(isNear){const a=.6+.4*Math.sin(T*8);g.fillStyle='rgba(255,255,255,'+a+')';g.fillRect(x-1,top-1,38,1);g.fillRect(x-1,b,38,1);g.fillRect(x-1,top-1,1,48);g.fillRect(x+36,top-1,1,48);
   const ay=top-8+Math.round(Math.sin(T*6)*1.5);g.fillStyle=col;g.fillRect(c.cx-3,ay,7,1);g.fillRect(c.cx-2,ay+1,5,1);g.fillRect(c.cx-1,ay+2,3,1);g.fillRect(c.cx,ay+3,1,1)}
- drawLabel(c,isNear);
+ drawLabel(c,isNear);drawChamp(c);
 }
 function drawPlayer(){
  const x=Math.round(P.x),y=Math.round(P.y),f=P.face,st=Math.floor(P.t*10)%2,wk=P.moving&&st,bob=wk?-1:0;
@@ -272,6 +277,8 @@ function pickMode(m){
   rows.forEach((r,i)=>{const li=mk('li');li.appendChild(mk('span',null,(i+1)+'. '+r.initials));li.appendChild(mk('span',null,Number(r.score).toLocaleString('en-US')));sbList.appendChild(li)})});
 }
 $('sbclose').onclick=closeBoard;
+function loadChamps(){if(window.GlowScores&&GlowScores.champions)GlowScores.champions().then(m=>{champ=m||{}})}
+loadChamps();
 
 // ---------- input ----------
 const KM={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down'};
