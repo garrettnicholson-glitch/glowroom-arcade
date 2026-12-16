@@ -479,6 +479,59 @@ function spawnBoss(){
   updateBossHp();
   sfx.bad(); setTimeout(function(){ tone(392,0.2,'triangle',0.12); }, 150);
 }
+/* ---------- Bubble King's silly talk ---------- */
+var KING_SAYS = {
+  tap: ['Hey!', 'You poopy butthead!', 'Stop touching me!', 'You are a dingy!', 'That tickles!', 'Not my belly button!',
+        "I'm telling my mommy!", 'You smell like feet!', 'Quit it, stinky pants!', 'Ow! My royal butt!', "I'm the king! Bow down!",
+        'Your wand is made of boogers!', 'Oops, I tooted!', 'No popping the king!', 'You big silly noodle!', 'I was napping!'],
+  freeze: ['Brrr! My butt is frozen!', "I'm a king-sicle!", 'My toots are ice cubes!', 'Where are my mittens?!'],
+  slash: ['Watch the crown, buddy!', 'YEOWCH! My buns!', 'You sliced my sandwich!'],
+  win: ["Wahhh! I want my mommy!", 'Bye bye, poopy heads!', "I'll be back, stinkies!"]
+};
+var speech = null, sayReady = 0, sayBag = {};
+function kingSay(kind, force){
+  if(!boss || boss.kind !== 'king' || (sayReady > 0 && !force)) return;
+  // go through every line in a random order before any repeats; his first words are always "Hey!"
+  var bag = sayBag[kind];
+  if(!bag || !bag.length){
+    bag = sayBag[kind] = KING_SAYS[kind].slice();
+    for(var i=bag.length-1;i>0;i--){ var j = Math.floor(Math.random()*(i+1)), t = bag[i]; bag[i] = bag[j]; bag[j] = t; }
+    if(kind === 'tap'){ bag.splice(bag.indexOf('Hey!'), 1); bag.push('Hey!'); }
+  }
+  var text = bag.pop();
+  speech = { text:text, left:1.9, x:boss.x, y:boss.y };
+  sayReady = 1.5;
+  if(soundOn && window.speechSynthesis){
+    try {
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.pitch = 0.4; u.rate = 1.1; u.volume = 0.9;
+      speechSynthesis.speak(u);
+    } catch(e){}
+  }
+}
+function hushKing(){ speech = null; sayReady = 0; try { if(window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} }
+function drawSpeech(){
+  if(!speech) return;
+  if(boss && boss.kind === 'king'){ speech.x = boss.x; speech.y = boss.y; }
+  ctx.save();
+  ctx.font = '700 19px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  var w = ctx.measureText(speech.text).width + 30, h = 42, fit = Math.min(1, (W - 12)/w);
+  var above = speech.y > H*0.5, tipY = speech.y + (above ? -1 : 1)*80, dir = above ? -1 : 1;
+  if(!above) tipY = Math.max(tipY, 74); // stay clear of the name banner
+  var cx = Math.max(w*fit/2 + 6, Math.min(W - w*fit/2 - 6, speech.x)), cy = tipY + dir*(14 + h/2);
+  ctx.globalAlpha = Math.min(1, speech.left/0.25);
+  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#4b3d8f'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+  ctx.translate(cx, cy); ctx.scale(fit, fit);
+  var l = -w/2, t = -h/2, q = 16, tx = Math.max(l + q + 12, Math.min(-l - q - 12, (speech.x - cx)/fit)), e = -dir*h/2;
+  ctx.beginPath();
+  ctx.moveTo(l+q, t); ctx.lineTo(-l-q, t); ctx.quadraticCurveTo(-l, t, -l, t+q); ctx.lineTo(-l, -t-q); ctx.quadraticCurveTo(-l, -t, -l-q, -t);
+  ctx.lineTo(l+q, -t); ctx.quadraticCurveTo(l, -t, l, -t-q); ctx.lineTo(l, t+q); ctx.quadraticCurveTo(l, t, l+q, t);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(tx-10, e + dir*2); ctx.lineTo(tx, e - dir*14); ctx.lineTo(tx+10, e + dir*2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(tx-10, e); ctx.lineTo(tx, e - dir*14); ctx.lineTo(tx+10, e); ctx.stroke();
+  ctx.fillStyle = '#3a1148'; ctx.fillText(speech.text, 0, 1);
+  ctx.restore();
+}
 function updateBossTrick(dt){
   var b = boss;
   if(b.kind === 'queen'){
@@ -529,6 +582,7 @@ function hitBoss(p){
     addFloater(p.x, p.y - 18, 'POP! −1', '#ffe9a8', 15);
     sfx.bossHit();
   }
+  if(b.hp > 0) kingSay(wand === 'freeze' ? 'freeze' : 'tap');
   updateBossHp();
   if(b.hp <= 0) endBoss(true);
 }
@@ -537,6 +591,7 @@ function updateBossHp(){
 }
 function endBoss(defeated){
   if(defeated){
+    kingSay('win', true);
     burst(boss.x, boss.y, '#ffd94d', 34); burst(boss.x, boss.y, '#ff9ecf', 22);
     addFloater(boss.x, boss.y, '+200 BOSS BONUS!', '#ffd94d', 22);
     score += 200; bossesBeaten++;
@@ -669,6 +724,7 @@ function doSlash(){
     burst(boss.x + boss.r*0.4, boss.y, '#ffffff', 12);
     addFloater(boss.x, boss.y - boss.r - 8, 'SLASH −4!', '#c9b8ff', 18);
     sfx.bossHit(); updateBossHp();
+    if(boss.hp > 0) kingSay('slash', true);
     if(boss.hp <= 0) endBoss(true);
   }
   for(var i = bubbles.length - 1; i >= 0; i--){
@@ -746,7 +802,7 @@ function startGame(){
   ac();
   score = 0; hearts = 5; level = 1; combo = 0; poppedCount = 0; frozenCount = 0;
   bubbles = []; particles = []; floaters = [];
-  boss = null; bossTimer = 34; bossCount = 0; bossesBeaten = 0; playTime = 0; spawnTimer = 0;
+  boss = null; bossTimer = 34; bossCount = 0; bossesBeaten = 0; hushKing(); sayBag = {}; playTime = 0; spawnTimer = 0;
   slashReadyAt = 0; slowUntil = 0;
   bossBanner.classList.remove('show'); bossHp.classList.remove('show');
   setWand('pop');
@@ -784,6 +840,7 @@ document.getElementById('pauseBtn').addEventListener('click', function(){ if(mod
 var soundBtn = document.getElementById('soundBtn');
 soundBtn.addEventListener('click', function(){
   soundOn = !soundOn;
+  if(!soundOn){ try { if(window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} }
   soundBtn.textContent = soundOn ? '🔊' : '🔇';
   soundBtn.setAttribute('aria-label', soundOn ? 'Turn sound off' : 'Turn sound on');
   if(soundOn) ac();
@@ -1018,6 +1075,7 @@ function draw(now){
     ctx.restore();
   }
   ctx.globalAlpha = 1;
+  drawSpeech();
   ctx.restore();
 }
 
@@ -1067,6 +1125,8 @@ function update(dt, now){
       loseHeart(W/2, H - 90, through);
     }
   }
+  if(sayReady > 0) sayReady -= dt;
+  if(speech){ speech.left -= dt; if(speech.left <= 0) speech = null; }
   // particles & floaters
   for(var k = particles.length - 1; k >= 0; k--){
     var pt = particles[k]; pt.t += dt;
