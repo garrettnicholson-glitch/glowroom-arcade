@@ -61,6 +61,13 @@
 }
 
 
+/* --cut: how much of the window is hidden past the bottom of the screen. --raise: extra room under the buttons. */
+:root{--cut:0px;--raise:0px}
+.bottom,footer,#viewTools,#go,#walkPad,#talk,#feedback{translate:0 calc(-1*(var(--cut) + var(--raise)))}
+dialog{bottom:var(--cut);max-height:calc(85dvh - var(--cut))}
+@media (pointer:coarse){footer{display:none!important}}
+@media (pointer:coarse) and (max-height:660px) and (min-width:681px){#navball{display:none}.panel.telemetry{padding-top:8px;padding-bottom:8px}.telemetry dl div{margin:3px 0}}
+
 /* flying, meeting, walking, talking */
 .side{color:#ffd98a!important}
 .flight-controls{min-width:0!important}
@@ -495,12 +502,28 @@ const inputs=new Set(), pointers=new Map();
 function save(){try{localStorage.setItem(saveKey,JSON.stringify(ship));}catch{}}
 window.addEventListener('pagehide',save);
 function notify(text){$('feedback').textContent=text;flashUntil=performance.now()+3200;}
+// Some apps give the game a window taller than the part you can see. Measure what is really visible and fit to that.
+let cutOff=0;
+function fitScreen(hidden){
+  hidden=Math.round(hidden);if(hidden<2||hidden>innerHeight*.45)hidden=0;
+  if(Math.abs(hidden-cutOff)>1){cutOff=hidden;document.documentElement.style.setProperty('--cut',hidden+'px');resize();}
+}
+function raiseButtons(){
+  // Tablets get some room by default, since their own navigation bar can sit over the edge.
+  const tablet=matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)>=500;
+  document.documentElement.style.setProperty('--raise',(ship.raise??(tablet?44:0))+'px');
+}
 function resize(){
-  width=innerWidth;height=innerHeight;pixelRatio=Math.min(devicePixelRatio||1,2);
+  width=innerWidth;height=Math.max(200,innerHeight-cutOff);pixelRatio=Math.min(devicePixelRatio||1,2);
   canvas.width=Math.round(width*pixelRatio);canvas.height=Math.round(height*pixelRatio);
+  canvas.style.height=height+'px';
   backdrop=null;
 }
-window.addEventListener('resize',resize);resize();
+window.addEventListener('resize',()=>{resize();raiseButtons();});resize();raiseButtons();
+if(window.IntersectionObserver){
+  const ruler=document.createElement('div');ruler.style.cssText='position:fixed;inset:0;pointer-events:none;visibility:hidden';document.body.append(ruler);
+  new IntersectionObserver(list=>{const e=list.at(-1);if(e.intersectionRect.height)fitScreen(e.boundingClientRect.bottom-e.intersectionRect.bottom);},{threshold:Array.from({length:101},(_,i)=>i/100)}).observe(ruler);
+}
 Object.values(bodies).forEach(b=>$('destination').add(new Option(b.name,b.key)));
 function updateCard(){
   const b=bodies[selected];
@@ -1242,12 +1265,15 @@ $('settings').onclick=()=>{
   openDialog('Controls & settings','<p><strong>Phone</strong> · Drag anywhere to steer. Hold GO to boost, let go to glide. Cruise flies you there. On the ground, use the arrows, Jump and the yellow button.</p>'+
     '<p><strong>Keyboard</strong> · Arrows or WASD steer, Space boosts, X brakes, M opens the atlas, C switches cameras. On the ground, arrows walk, Space jumps and E talks.</p>'+
     '<p><label><input id="reduced" type="checkbox"> Reduce motion</label></p><p><label><input id="fx" type="checkbox"> Colour clouds and light effects</label></p>'+
+    '<p><label>Raise the bottom buttons <input id="raise" type="range" min="0" max="180" step="4"></label></p>'+
     '<h3>Sound</h3><p><label><input id="music" type="checkbox"> Lo-fi music</label></p><p><label>Music volume <input id="volume" type="range" min="0" max="100"></label></p><p><label><input id="sfx" type="checkbox"> Game sounds</label></p><p><label><input id="sound" type="checkbox"> Thruster audio</label></p><h3>Imagery & data</h3><p>Planetary textures by <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>, based on NASA imagery and data, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Rendered with simulated lighting. Unmapped areas can include artist reconstructions.</p>'+
     '<p>Titan near-infrared mosaic, colorized for this game. <a href="https://science.nasa.gov/photojournal/titan-mosaic-the-surface-under-the-haze/" target="_blank" rel="noopener">NASA/JPL-Caltech/University of Arizona (PIA22770)</a>.</p><p>Pluto’s enhanced-color mosaic from <a href="https://science.nasa.gov/photojournal/pluto-in-extended-color/" target="_blank" rel="noopener">NASA/Johns Hopkins APL/Southwest Research Institute (PIA19956)</a>. Unobserved areas use a shaded procedural surface.</p>'+
     '<p>Landmark positions follow the <a href="https://planetarynames.wr.usgs.gov/" target="_blank" rel="noopener">IAU/USGS Gazetteer of Planetary Nomenclature</a>. Storms and solar features move, so theirs are examples. Atlas diameters from the <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/" target="_blank" rel="noopener">NASA Planetary Fact Sheet</a>. Distances, sizes, positions, and flight speeds are compressed for play.</p>');
   for(const key of ['reduced','fx','sound','music','sfx']){
     $(key).checked=ship[key];$(key).onchange=event=>{ship[key]=event.target.checked;wakeAudio();applyMusic();save();};
   }
+  $('raise').value=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--raise'))||0;
+  $('raise').oninput=event=>{ship.raise=Number(event.target.value);raiseButtons();save();};
   $('volume').value=Math.round(ship.volume*100);$('volume').oninput=event=>{ship.volume=Number(event.target.value)/100;wakeAudio();applyMusic();};
 };
 // Browsers only allow sound after a tap or key press, so everything starts from wakeAudio().
