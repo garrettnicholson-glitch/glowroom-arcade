@@ -6,6 +6,9 @@ Games: Clover Glen, Little Lumberjack, Solar Drift, Bramble — Field & Feather,
 
 Archived: `family-fighters/` is still in the site (open /family-fighters/ directly) but is no longer on the hub. Dragon Eater took its cabinet.
 
+## Device preview
+Open `/preview/` to see one game running on a laptop, a tablet and a phone side by side, for testing. Pick a game from the row at the top; `/preview/?game=star-eater` opens straight to that game. Each device has a restart button, and the tablet and phone can be turned sideways. It isn't linked from the hub.
+
 ## Run locally
     python3 -m http.server 8000
 then open http://localhost:8000
