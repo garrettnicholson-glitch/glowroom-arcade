@@ -16,6 +16,9 @@ body{display:grid;place-items:center;font-family:system-ui,-apple-system,sans-se
 #play:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #hint{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;font-size:13px;color:#ffd6f7;opacity:.8;pointer-events:none;transition:opacity .6s;z-index:3}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}
+#mus{position:fixed;top:calc(38px + env(safe-area-inset-top,0px));right:10px;z-index:6;min-height:40px;padding:0 14px;font:800 13px system-ui,-apple-system,sans-serif;letter-spacing:.06em;color:#ffd6f7;background:#1a0f2eb8;border:2px solid #ff7be5;border-radius:20px;cursor:pointer;box-shadow:0 0 14px #ff7be555}
+#mus.on{color:#12091c;background:#ff7be5;box-shadow:0 0 22px #ff7be5aa}
+#mus:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #sb{position:fixed;inset:0;z-index:8;background:rgba(7,4,13,.94);display:none;place-items:center;padding:16px}
 #sb.on{display:grid}
 .sbcard{width:min(400px,100%);max-height:100%;overflow:auto;background:#150d26;border:2px solid #ffd84a;border-radius:18px;box-shadow:0 0 40px #ffd84a44;padding:16px;text-align:center}
@@ -35,6 +38,7 @@ body{display:grid;place-items:center;font-family:system-ui,-apple-system,sans-se
 <div id="ring"><div id="knob"></div></div>
 <div id="hint">Drag to walk &middot; walk up to a cabinet &middot; or tap one</div>
 <button id="play" type="button"></button>
+<button id="mus" type="button" aria-pressed="false">♪ MUSIC OFF</button>
 <div id="fade"></div>
 <div id="sb"><div class="sbcard" role="dialog" aria-label="High scores"><h2>HIGH SCORES</h2><div id="sbtabs"></div><div id="sbmodes"></div><ol id="sblist"></ol><div id="sbnote"></div><button id="sbclose" type="button">Close</button></div></div>
 <script src="glow-config.js"></script><script src="glow-scores.js"></script>
@@ -236,7 +240,7 @@ function step(dt){
 }
 function launch(c){
  if(c.special){want=null;openBoard();return}
- if(going)return;going=true;
+ if(going)return;going=true;try{MUS.stop()}catch(e){}
  try{localStorage.setItem('glow-last',c.id)}catch(e){}
  fade.style.opacity=1;setTimeout(()=>{location.href=c.id+'/play.html'},300);
 }
@@ -328,13 +332,75 @@ const up=e=>{
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 
+// ---------- hub music: 80s synthwave, made live with Web Audio (no audio files) ----------
+const MUS=(()=>{
+ const BPM=104,SD=60/BPM/4,hz=m=>440*Math.pow(2,(m-69)/12);
+ const CH=[{r:45,t:[57,60,64]},{r:41,t:[53,57,60]},{r:48,t:[60,64,67]},{r:43,t:[55,59,62]}]; // Am F C G
+ const LEAD=[[76,0,0,0,72,0,0,0,74,0,76,0,0,0,0,0],[77,0,0,0,76,0,0,0,72,0,0,0,69,0,0,0],[72,0,0,0,76,0,0,0,79,0,0,0,76,0,74,0],[74,0,0,0,71,0,74,0,79,0,0,0,76,0,0,0]];
+ const ARP=[0,1,2,3,4,3,2,1];
+ function env(g,t,a,d,pk){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
+ function mk(c,dest){
+  const master=c.createGain();master.gain.value=.6;
+  const comp=c.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=4;comp.attack.value=.004;comp.release.value=.2;
+  master.connect(comp);comp.connect(dest);
+  const send=c.createGain();send.gain.value=.45;
+  const dly=c.createDelay(1);dly.delayTime.value=SD*3;
+  const fb=c.createGain();fb.gain.value=.36;
+  const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;
+  send.connect(dly);dly.connect(lp);lp.connect(fb);fb.connect(dly);lp.connect(master);
+  const nb=c.createBuffer(1,c.sampleRate,c.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  const noise=(t,dur,type,f,q,pk,sendIt)=>{const n=c.createBufferSource();n.buffer=nb;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=c.createGain();env(g,t,.002,dur,pk);n.connect(fl);fl.connect(g);g.connect(master);if(sendIt)g.connect(send);n.start(t,Math.random()*.5);n.stop(t+dur+.05)};
+  const kick=t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);env(g,t,.003,.28,.95);o.connect(g);g.connect(master);o.start(t);o.stop(t+.35)};
+  const snare=t=>{noise(t,.2,'bandpass',2000,.8,.55,true);const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(130,t+.08);env(g,t,.002,.12,.35);o.connect(g);g.connect(master);o.start(t);o.stop(t+.2)};
+  const hat=(t,open)=>noise(t,open?.14:.04,'highpass',7500,.7,open?.16:.11,false);
+  const bass=(t,m,len)=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.value=hz(m);const f=c.createBiquadFilter();f.type='lowpass';f.Q.value=6;f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(220,t+len);const g=c.createGain();env(g,t,.004,len,.3);o.connect(f);f.connect(g);g.connect(master);o.start(t);o.stop(t+len+.05)};
+  const arp=(t,m)=>{const o=c.createOscillator();o.type='square';o.frequency.value=hz(m);const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=2600;const g=c.createGain();env(g,t,.003,.14,.055);o.connect(f);f.connect(g);g.connect(master);g.connect(send);o.start(t);o.stop(t+.2)};
+  const pad=(t,notes,len)=>{for(const m of notes)for(const d of[-7,7]){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=hz(m);o.detune.value=d;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=1100;const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.022,t+.5);g.gain.setValueAtTime(.022,t+len-.4);g.gain.exponentialRampToValueAtTime(.0001,t+len+.2);o.connect(f);f.connect(g);g.connect(master);o.start(t);o.stop(t+len+.3)}};
+  const lead=(t,m,len)=>{for(const[ty,d,gv]of[['sawtooth',-6,.07],['square',6,.045]]){const o=c.createOscillator();o.type=ty;o.frequency.value=hz(m);o.detune.value=d;const lf=c.createOscillator(),lg=c.createGain();lf.frequency.value=5.5;lg.gain.value=8;lf.connect(lg);lg.connect(o.detune);const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=3600;const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gv,t+.015);g.gain.setValueAtTime(gv,t+len*.7);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(f);f.connect(g);g.connect(master);g.connect(send);o.start(t);o.stop(t+len+.05);lf.start(t);lf.stop(t+len+.05)}};
+  function play(step,t){
+   const bar=Math.floor(step/16),s=step%16,ch=CH[bar%4],cyc=bar%8;
+   if(s%8===0||s===10)kick(t);
+   if(s===4||s===12)snare(t);
+   if(s%2===0)hat(t,s%4===2);
+   if(s%2===0)bass(t,ch.r+(s%8===6?12:0),SD*1.8);
+   arp(t,[ch.t[0],ch.t[1],ch.t[2],ch.t[0]+12,ch.t[1]+12][ARP[s%8]]);
+   if(s===0)pad(t,ch.t,SD*16);
+   if(cyc>=4){const n=LEAD[cyc-4][s];if(n){let k=1;while(s+k<16&&!LEAD[cyc-4][s+k])k++;lead(t,n,SD*Math.min(k,6)*.95)}}
+  }
+  return{master,play};
+ }
+ let c=null,eng=null,timer=null,nextT=0,step=0,on=false;
+ function start(){
+  if(on)return;
+  try{c=new (window.AudioContext||window.webkitAudioContext)();if(c.state==='suspended')c.resume();eng=mk(c,c.destination)}catch(e){c=null;return}
+  on=true;step=0;nextT=c.currentTime+.1;
+  timer=setInterval(()=>{if(c.state!=='running')return;while(nextT<c.currentTime+.18){eng.play(step,nextT);nextT+=SD;step++}},30);
+ }
+ function stop(){
+  if(!on)return;on=false;clearInterval(timer);const cc=c,e=eng;c=eng=null;
+  try{e.master.gain.cancelScheduledValues(cc.currentTime);e.master.gain.setValueAtTime(e.master.gain.value,cc.currentTime);e.master.gain.linearRampToValueAtTime(0,cc.currentTime+.25)}catch(x){}
+  setTimeout(()=>{try{cc.close()}catch(x){}},400);
+ }
+ function vis(show){if(!c)return;try{show?c.resume():c.suspend()}catch(e){}}
+ // offline render of the first n seconds, used to check levels
+ function render(sec){const oc=new OfflineAudioContext(2,Math.floor(44100*sec),44100),e=mk(oc,oc.destination);for(let i=0;i*SD<sec;i++)e.play(i,i*SD);return oc.startRendering()}
+ return{start,stop,vis,render,get on(){return on}};
+})();
+const musBtn=$('mus');let musPref=false;try{musPref=localStorage.getItem('glow-hub-music')==='1'}catch(e){}
+function musUI(){musBtn.textContent=musPref?'♪ MUSIC ON':'♪ MUSIC OFF';musBtn.setAttribute('aria-pressed',String(musPref));musBtn.classList.toggle('on',musPref)}
+musUI();
+musBtn.onclick=()=>{musPref=!musPref;try{localStorage.setItem('glow-hub-music',musPref?'1':'0')}catch(e){}musUI();if(musPref)MUS.start();else MUS.stop()};
+// browsers only allow sound after a tap, so a player who left it on starts it with their first tap or key
+if(musPref){const arm=()=>{removeEventListener('pointerdown',arm,true);removeEventListener('keydown',arm,true);if(musPref&&!MUS.on)MUS.start()};addEventListener('pointerdown',arm,true);addEventListener('keydown',arm,true)}
+document.addEventListener('visibilitychange',()=>MUS.vis(!document.hidden));
+
 // ---------- sizing + loop ----------
 function fit(){const s=Math.min(innerWidth/W,innerHeight/H),k=s>=2?Math.floor(s*2)/2:s;cv.style.width=Math.floor(W*k)+'px';cv.style.height=Math.floor(H*k)+'px'}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,150));fit();
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);frame();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.__glow={P,cabs,launch,get near(){return near}};
+window.__glow={P,cabs,launch,MUS,get near(){return near}};
 })();
 </script>
 </body></html>
