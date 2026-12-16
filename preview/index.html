@@ -24,7 +24,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;padding:.7r
 .tools button:hover,.tools a:hover,.ctl:hover{background:#ffffff22}
 .tools label{display:flex;align-items:center;gap:.35rem;font-size:.8rem;color:#e1d9eb;cursor:pointer}
 button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
-main{flex:1;min-height:0;overflow:auto;padding:1rem}
+main{flex:1;min-height:0;overflow:auto;padding:1rem 1.5rem}
 #stage{display:flex;align-items:flex-end;justify-content:center;gap:var(--gap,32px);min-height:100%}
 #stage.stack{flex-direction:column;align-items:center;justify-content:flex-start}
 .device{display:flex;flex-direction:column;align-items:center;gap:.55rem}
@@ -36,7 +36,7 @@ main{flex:1;min-height:0;overflow:auto;padding:1rem}
 .laptop .base::before{content:"";display:block;width:18%;height:5px;margin:0 auto;border-radius:0 0 6px 6px;background:#b9bcc4}
 .tablet .shell,.phone .shell{border-radius:var(--r)}
 .tablet .screen,.phone .screen{border-radius:var(--ri)}
-.label{display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:#e1d9eb;white-space:nowrap}
+.label{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.4rem;width:0;min-width:100%;font-size:.8rem;color:#e1d9eb;white-space:nowrap}
 .label b{color:#fff7e8}
 .ctl{padding:.25rem .55rem}
 </style>
@@ -124,17 +124,18 @@ main{flex:1;min-height:0;overflow:auto;padding:1rem}
   // sizes compare like real devices. Narrow windows (a phone): stacked, each as wide as the window allows.
   function layout() {
     const main = stage.parentElement, cs = getComputedStyle(main);
-    const availW = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const availW = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4; // a little slack for rounding
     const availH = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 40; // room for the labels
-    const gap = 32, outer = d => { const s = size(d); return { w: s.w + d.pad * 2, h: s.h + d.pad * 2 + (d.id === 'laptop' ? 12 : 0) }; };
-    const sumW = DEVICES.reduce((a, d) => a + outer(d).w, 0), maxH = Math.max(...DEVICES.map(d => outer(d).h));
+    // The laptop's base sticks out 6% past the screen on each side, so it counts toward the width.
+    const gap = 32, outer = d => { const s = size(d), w = s.w + d.pad * 2; return { w, foot: d.id === 'laptop' ? w * 1.12 : w, h: s.h + d.pad * 2 + (d.id === 'laptop' ? 12 : 0) }; };
+    const sumW = DEVICES.reduce((a, d) => a + outer(d).foot, 0), maxH = Math.max(...DEVICES.map(d => outer(d).h));
     const row = Math.min((availW - gap * (DEVICES.length - 1)) / sumW, availH / maxH);
     const stack = availW < 760 || row < 0.18;
     stage.classList.toggle('stack', stack);
     stage.style.setProperty('--gap', `${stack ? 28 : gap}px`);
     for (const d of DEVICES) {
       const o = outer(d), s = size(d);
-      const k = stack ? Math.min(availW / o.w, (main.clientHeight * 0.8) / o.h, 1) : Math.min(row, 1);
+      const k = stack ? Math.min(availW / o.foot, (main.clientHeight * 0.8) / o.h, 1) : Math.min(row, 1);
       const e = els[d.id], pad = d.pad * k;
       e.shell.style.padding = `${pad}px`;
       e.shell.style.setProperty('--r', `${d.r * k + 8}px`);
@@ -144,7 +145,7 @@ main{flex:1;min-height:0;overflow:auto;padding:1rem}
       e.frame.style.width = `${s.w}px`;
       e.frame.style.height = `${s.h}px`;
       e.frame.style.transform = `scale(${k})`;
-      if (e.base) e.base.style.width = `${(o.w) * k * 1.12}px`;
+      if (e.base) e.base.style.width = `${o.foot * k}px`;
       e.dim.textContent = `${s.w} × ${s.h}`;
     }
   }
