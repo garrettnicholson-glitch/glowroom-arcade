@@ -46,6 +46,7 @@ body{display:grid;place-items:center;font-family:system-ui,-apple-system,sans-se
 <script>
 (()=>{
 const W=180,H=296,WALL=54,SP=72;
+const EXTRA=2,WH=H+80*EXTRA; // the room is the screen plus EXTRA more rows below; the screen scrolls to follow you
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 cv.width=W;cv.height=H;
 const $=id=>document.getElementById(id);
@@ -77,8 +78,10 @@ const GAMES=[
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const sh=(h,k)=>{const c=rgb(h).map(v=>Math.min(255,Math.round(v*k)));return'rgb('+c+')'};
 const al=(h,a)=>'rgba('+rgb(h)+','+a+')';
-const ROWS=[72,152,232];
-const cabs=GAMES.map((q,i)=>{const r=i/3|0,c=r<2?i%3:(i-6)*2,x=18+c*54,base=ROWS[r];return Object.assign({},q,{x,base,cx:x+18,i})});
+const ROWS=Array.from({length:3+EXTRA},(_,i)=>72+80*i);
+// 3 cabinets per row, filled in order; the SCORES terminal keeps the middle slot of row 3. A new game is one line in GAMES.
+const SLOTS=[];for(let r=0;r<ROWS.length;r++)for(let c=0;c<3;c++)if(!(r===2&&c===1))SLOTS.push({r,c});
+const cabs=GAMES.map((q,i)=>{const sl=SLOTS[i],x=18+sl.c*54,base=ROWS[sl.r];return Object.assign({},q,{x,base,cx:x+18,i})});
 // the high-score terminal sits in the empty middle slot of the bottom row
 const TERM={id:'scores',name:'High Scores',btn:'\uD83C\uDFC6 View High Scores',col:'#ffd84a',icon:'trophy',special:true,i:8,x:72,base:232,cx:90};
 cabs.push(TERM);
@@ -88,15 +91,15 @@ const spr={};
 function glow(h){if(spr[h])return spr[h];const s=document.createElement('canvas');s.width=s.height=64;const x=s.getContext('2d'),r=x.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,al(h,.9));r.addColorStop(.4,al(h,.35));r.addColorStop(1,al(h,0));x.fillStyle=r;x.fillRect(0,0,64,64);return spr[h]=s}
 
 // ---------- static background ----------
-const bg=document.createElement('canvas');bg.width=W;bg.height=H;
+const bg=document.createElement('canvas');bg.width=W;bg.height=WH;
 (function(){const b=bg.getContext('2d');
  // floor
- for(let ty=WALL,r=0;ty<H;ty+=12,r++)for(let tx=0,c=0;tx<W;tx+=12,c++){b.fillStyle=(r+c)%2?'#170c28':'#1c1032';b.fillRect(tx,ty,12,12)}
- b.fillStyle='rgba(160,90,255,.12)';for(let y=WALL;y<H;y+=12)b.fillRect(0,y,W,1);for(let x=0;x<W;x+=12)b.fillRect(x,WALL,1,H-WALL);
+ for(let ty=WALL,r=0;ty<WH;ty+=12,r++)for(let tx=0,c=0;tx<W;tx+=12,c++){b.fillStyle=(r+c)%2?'#170c28':'#1c1032';b.fillRect(tx,ty,12,12)}
+ b.fillStyle='rgba(160,90,255,.12)';for(let y=WALL;y<WH;y+=12)b.fillRect(0,y,W,1);for(let x=0;x<W;x+=12)b.fillRect(x,WALL,1,WH-WALL);
  // runner carpet
- b.fillStyle='#2b0f45';b.fillRect(74,WALL,32,H-WALL);
- b.fillStyle='#3d1660';for(let y=WALL+4;y<H;y+=10){b.fillRect(78,y,24,1)}
- b.fillStyle='#ff5ad9';b.fillRect(73,WALL,1,H-WALL);b.fillRect(106,WALL,1,H-WALL);
+ b.fillStyle='#2b0f45';b.fillRect(74,WALL,32,WH-WALL);
+ b.fillStyle='#3d1660';for(let y=WALL+4;y<WH;y+=10){b.fillRect(78,y,24,1)}
+ b.fillStyle='#ff5ad9';b.fillRect(73,WALL,1,WH-WALL);b.fillRect(106,WALL,1,WH-WALL);
  // wall
  b.fillStyle='#1d1233';b.fillRect(0,0,W,WALL);
  b.fillStyle='#150d27';for(let y=5;y<WALL;y+=6)b.fillRect(0,y,W,1);
@@ -104,11 +107,11 @@ const bg=document.createElement('canvas');bg.width=W;bg.height=H;
  // baseboard neon
  b.fillStyle='#ff5ad9';b.fillRect(0,WALL-2,W,1);b.fillStyle='#2ee6ff';b.fillRect(0,WALL-1,W,1);b.fillStyle='#0a0614';b.fillRect(0,WALL,W,2);
  // side neon
- b.fillStyle='#2ee6ff55';b.fillRect(1,WALL+2,1,H);b.fillRect(W-2,WALL+2,1,H);
+ b.fillStyle='#2ee6ff55';b.fillRect(1,WALL+2,1,WH);b.fillRect(W-2,WALL+2,1,WH);
  // posters
  [[19,'#ff5ad9'],[147,'#2ee6ff']].forEach(([x,c])=>{b.fillStyle='#0d0719';b.fillRect(x,6,14,17);b.fillStyle=c;b.fillRect(x,6,14,1);b.fillRect(x,22,14,1);b.fillRect(x,6,1,17);b.fillRect(x+13,6,1,17);b.fillRect(x+6,10,2,9);b.fillRect(x+3,13,8,2)});
  // grime speckle
- for(let i=0;i<60;i++){b.fillStyle='rgba(0,0,0,.18)';b.fillRect(Math.random()*W|0,Math.random()*H|0,1,1)}
+ for(let i=0;i<60;i++){b.fillStyle='rgba(0,0,0,.18)';b.fillRect(Math.random()*W|0,Math.random()*WH|0,1,1)}
 })();
 // vignette + scanlines overlay
 const ov=document.createElement('canvas');ov.width=W;ov.height=H;
@@ -135,10 +138,13 @@ const P={x:90,y:276,face:1,moving:false,t:0};
 try{const last=localStorage.getItem('glow-last'),c=cabs.find(c=>c.id===last);if(c){P.x=c.cx;P.y=c.base+8}}catch(e){}
 const keys={};let path=[],tgt=null,want=null,near=null,going=false,stuck=0,T=0,hintT=0;
 const joy={id:null,sx:0,sy:0,x:0,y:0,on:false,drag:false,t0:0};
-const dust=Array.from({length:26},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*3,vy:-1-Math.random()*3,ph:Math.random()*6}));
+const dust=Array.from({length:Math.round(26*WH/H)},()=>({x:Math.random()*W,y:Math.random()*WH,vx:(Math.random()-.5)*3,vy:-1-Math.random()*3,ph:Math.random()*6}));
 const hits=(x,y)=>cabs.some(c=>x+4>c.x&&x-4<c.x+36&&y>c.base-12&&y-3<c.base);
 const zone=c=>P.y>=c.base+3&&P.y<=c.base+22&&Math.abs(P.x-c.cx)<=22;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+// camera: scrolls only when you get near the top or bottom edge of the screen
+let cam=0;const MAXCAM=WH-H,camGoal=()=>clamp(clamp(cam,P.y-(H-20),P.y-56),0,MAXCAM);
+cam=camGoal();
 
 // ---------- drawing ----------
 // ---------- cabinet name plaques ----------
@@ -198,9 +204,10 @@ function drawPlayer(){
  g.fillStyle='#3b1d5c';g.fillRect(x-3,y-16+bob,6,2);g.fillRect(f>0?x-3:x+2,y-14+bob,1,3);
  g.fillStyle='#14091f';g.fillRect(f>0?x+1:x-2,y-13+bob,1,1);
 }
+function drawCue(){const a=.3+.3*Math.sin(T*4);g.fillStyle='rgba(255,123,229,'+a+')';for(const x of[8,W-17]){if(cam<MAXCAM-2)for(let i=0;i<5;i++){g.fillRect(x+i,H-10+i,1,1);g.fillRect(x+8-i,H-10+i,1,1)}if(cam>2)for(let i=0;i<5;i++){g.fillRect(x+i,8-i,1,1);g.fillRect(x+8-i,8-i,1,1)}}}
 function frame(){
- g.globalCompositeOperation='source-over';g.globalAlpha=1;
- g.drawImage(bg,0,0);drawSign(T);
+ g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;
+ const cy=Math.round(cam);g.drawImage(bg,0,-cy);g.translate(0,-cy);drawSign(T);
  const items=cabs.map(c=>({y:c.base,f:()=>drawCab(c,c===near)}));items.push({y:P.y,f:drawPlayer});
  items.sort((a,b)=>a.y-b.y).forEach(i=>i.f());
  // lights
@@ -213,13 +220,14 @@ function frame(){
  // dust
  g.globalAlpha=1;for(const d of dust){g.fillStyle='rgba(255,210,255,'+(.15+.2*Math.sin(T*2+d.ph))+')';g.fillRect(d.x|0,d.y|0,1,1)}
  g.globalCompositeOperation='source-over';g.globalAlpha=1;
+ g.setTransform(1,0,0,1,0,0);drawCue();
  g.drawImage(ov,0,0);
 }
 
 // ---------- logic ----------
 function step(dt){
  T+=dt;
- for(const d of dust){d.x+=d.vx*dt;d.y+=d.vy*dt;if(d.y<0)d.y=H;if(d.x<0)d.x=W;if(d.x>W)d.x=0}
+ for(const d of dust){d.x+=d.vx*dt;d.y+=d.vy*dt;if(d.y<0)d.y=WH;if(d.x<0)d.x=W;if(d.x>W)d.x=0}
  let ix=(keys.right?1:0)-(keys.left?1:0),iy=(keys.down?1:0)-(keys.up?1:0);
  if(joy.on){ix=joy.x;iy=joy.y}
  if(ix||iy){tgt=null;path=[];want=null}
@@ -228,8 +236,9 @@ function step(dt){
  const ox=P.x,oy=P.y;
  let nx=P.x+ix*SP*dt;if(!hits(nx,P.y))P.x=nx;
  let ny=P.y+iy*SP*dt;if(!hits(P.x,ny))P.y=ny;
- P.x=clamp(P.x,7,W-7);P.y=clamp(P.y,WALL+8,H-4);
+ P.x=clamp(P.x,7,W-7);P.y=clamp(P.y,WALL+8,WH-4);
  const moved=Math.hypot(P.x-ox,P.y-oy);
+ cam+=(camGoal()-cam)*Math.min(1,dt*9);
  P.moving=moved>.01;if(ix)P.face=ix>0?1:-1;if(P.moving)P.t+=dt;
  if(tgt&&moved<.15*SP*dt){stuck+=dt;if(stuck>.35){tgt=null;path=[];want=null;stuck=0}}else stuck=0;
  if(P.moving&&hint.style.opacity!=='0'){hintT+=dt;if(hintT>2.5)hint.style.opacity=0}
@@ -297,7 +306,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(KM[e.code])keys[KM[e.code]]=0});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;endJoy()});
 function endJoy(){joy.id=null;joy.on=false;joy.x=joy.y=0;ring.style.display='none'}
-function world(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
+function world(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height+Math.round(cam)]}
 const rowGaps=ROWS.map(b=>{const r=cabs.filter(c=>c.base===b).sort((p,q)=>p.x-q.x),e=[];let prev=0;for(const c of r){e.push((prev+c.x)/2);prev=c.x+36}e.push((prev+W)/2);return e});
 const band=y=>ROWS.filter(b=>y>b).length;
 function setGoal(x,y){
@@ -310,7 +319,7 @@ function tap(e){
  const[wx,wy]=world(e);
  const c=cabs.find(c=>wx>=c.x&&wx<=c.x+36&&wy>=c.base-46&&wy<=c.base);
  if(c){setGoal(c.cx,c.base+8);want=c;return}
- want=null;setGoal(clamp(wx,7,W-7),clamp(wy,WALL+8,H-4));
+ want=null;setGoal(clamp(wx,7,W-7),clamp(wy,WALL+8,WH-4));
 }
 cv.addEventListener('pointerdown',e=>{
  if(joy.id!=null)return;joy.id=e.pointerId;joy.sx=e.clientX;joy.sy=e.clientY;joy.drag=false;joy.t0=performance.now();
@@ -400,7 +409,7 @@ addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeo
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);frame();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.__glow={P,cabs,launch,MUS,get near(){return near}};
+window.__glow={P,cabs,launch,MUS,get near(){return near},get cam(){return cam}};
 })();
 </script>
 </body></html>
