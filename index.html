@@ -248,6 +248,8 @@ const sbEl=$('sb'),sbTabs=$('sbtabs'),sbModes=$('sbmodes'),sbList=$('sblist'),sb
 let sbOpen=false,sbGame='',sbReq=0;
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const modeName=m=>(m||'all').replace(/-/g,' ').toUpperCase();
+// games whose boards are split by named sub-board (every war always has a chip, even before it has scores)
+const SUB={'epoch-warfront':[['firstlight-*','FIRST LIGHT'],['obsidian-*','OBSIDIAN SIEGE'],['skyforge-*','SKYFORGE GAUNTLET']]};
 function openBoard(){
  if(sbOpen)return;sbOpen=true;sbEl.classList.add('on');
  for(const k in keys)keys[k]=0;endJoy();
@@ -264,9 +266,10 @@ function pickGame(id){
  const on=sbTabs.querySelector('.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'center'});
  sbModes.textContent='';sbList.textContent='';sbNote.textContent='Loading\u2026';
  if(!window.GlowScores){sbNote.textContent='Scores are not available right now.';return}
- GlowScores.modes(id).then(ms=>{if(req!==sbReq)return;
+ const sub=SUB[id];
+ (sub?Promise.resolve(sub.map(x=>x[0])):GlowScores.modes(id)).then(ms=>{if(req!==sbReq)return;
   if(!ms.length)ms=[''];
-  if(ms.length>1)ms.forEach(m=>{const b=mk('button','sbmode',modeName(m));b.type='button';b.dataset.m=m;b.onclick=()=>pickMode(m);sbModes.appendChild(b)});
+  if(ms.length>1)ms.forEach(m=>{const nm=sub?sub.find(x=>x[0]===m)[1]:modeName(m);const b=mk('button','sbmode',nm);b.type='button';b.dataset.m=m;b.onclick=()=>pickMode(m);sbModes.appendChild(b)});
   pickMode(ms[0])});
 }
 function pickMode(m){
