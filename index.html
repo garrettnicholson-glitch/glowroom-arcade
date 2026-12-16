@@ -279,14 +279,17 @@ let sbOpen=false,sbGame='',sbReq=0;
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const modeName=m=>(m||'all').replace(/-/g,' ').toUpperCase();
 // games whose boards are split by named sub-board (every war always has a chip, even before it has scores)
+// games that keep no score, so they get no tab on the high-scores screen
+const NO_BOARD=new Set(['clover-glen']);
 const SUB={'epoch-warfront':[['firstlight-*','FIRST LIGHT'],['obsidian-*','OBSIDIAN SIEGE'],['skyforge-*','SKYFORGE GAUNTLET']]};
 function openBoard(){
  if(sbOpen)return;sbOpen=true;sbEl.classList.add('on');
  for(const k in keys)keys[k]=0;endJoy();
  let g0='';try{g0=localStorage.getItem('glow-last')||''}catch(e){}
- if(!GAMES.some(q=>q.id===g0))g0=GAMES[0].id;
+ const BOARDS=GAMES.filter(q=>!NO_BOARD.has(q.id));
+ if(!BOARDS.some(q=>q.id===g0))g0=BOARDS[0].id;
  sbTabs.textContent='';
- GAMES.forEach(q=>{const b=mk('button','sbtab',LABEL[q.id]||q.name);b.type='button';b.dataset.id=q.id;b.style.setProperty('--g',q.col);b.onclick=()=>pickGame(q.id);sbTabs.appendChild(b)});
+ BOARDS.forEach(q=>{const b=mk('button','sbtab',LABEL[q.id]||q.name);b.type='button';b.dataset.id=q.id;b.style.setProperty('--g',q.col);b.onclick=()=>pickGame(q.id);sbTabs.appendChild(b)});
  pickGame(g0);
 }
 function closeBoard(){sbOpen=false;sbEl.classList.remove('on')}
