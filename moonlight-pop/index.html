@@ -151,7 +151,13 @@
     border:none; border-radius:999px; padding:14px 42px; min-height:56px;
     box-shadow:0 8px 0 #9c6d0e, 0 14px 30px rgba(255,184,77,.3);
   }
+  .menu-btns{display:flex; gap:10px; justify-content:center; width:100%; max-width:540px}
+  .menu-btns .big-btn{flex:1 1 0; padding-inline:16px; white-space:nowrap}
+  .big-btn.rush{background:linear-gradient(180deg,#ff9ecf,#e0559f); color:#3d0724; box-shadow:0 8px 0 #7c2d55, 0 14px 30px rgba(255,158,207,.3)}
+  .text-btn{background:none; border:2px solid var(--panel-line); border-radius:999px; color:var(--ink); font-weight:800; font-size:1rem; padding:8px 22px}
+  .howto .wide{grid-column:1 / -1}
   .big-btn:active{transform:translateY(4px); box-shadow:0 4px 0 #9c6d0e}
+  .big-btn.rush:active{box-shadow:0 4px 0 #7c2d55}
   .final-score{font-family:"Fredoka",sans-serif; font-size:2.2rem; color:var(--moon); line-height:1}
   .new-best{background:var(--gold); color:#4a3200; font-family:"Fredoka",sans-serif; font-weight:700; padding:4px 14px; border-radius:999px; font-size:.95rem}
   .new-best.hidden{display:none}
@@ -211,7 +217,8 @@
     .wand-btn .t1,.slash-btn .t1{font-size:.95rem}
     .wand-btn .t2,.slash-btn .t2{display:none}
     #menuOverlay{position:fixed; z-index:10; background:radial-gradient(600px 400px at 50% 30%, #403096, #100b2c)}
-    #startBtn{position:sticky; bottom:8px; z-index:1}
+    .menu-btns{position:sticky; bottom:8px; z-index:1}
+    .menu-btns .big-btn{font-size:1.02rem; padding:10px 14px; min-height:52px}
   }
   @media (max-width:385px){
     .hud{gap:3px}
@@ -284,8 +291,12 @@
         <div><span class="dot" style="background:#b18cff">⚔</span> Jameson's slash is safe on grumpies too</div>
         <div><span class="dot" style="background:linear-gradient(135deg,#ff9ecf,#ffd94d,#7fe3ff)">✦</span> Rainbow bubbles slow everything down</div>
         <div><span class="dot" style="background:#ff8fab">♥</span> Pink heart bubbles give a heart back</div>
+        <div class="wide"><span class="dot" style="background:#3be0c0;color:#08312a">⚡</span> Glowing power-ups: ⚡ zap everything, 2× double points, 🛡️ shield</div>
       </div>
-      <button class="big-btn" id="startBtn">▶ &nbsp;START POPPING!</button>
+      <div class="menu-btns">
+        <button class="big-btn" id="startBtn">▶ &nbsp;START!</button>
+        <button class="big-btn rush" id="rushBtn">👑 BOSS RUSH</button>
+      </div>
     </div>
 
     <div class="overlay hidden" id="overOverlay">
@@ -294,6 +305,7 @@
       <div class="new-best hidden" id="newBest">★ NEW BEST SCORE! ★</div>
       <p id="overStats">You popped 0 bubbles.</p>
       <button class="big-btn" id="againBtn">↻ &nbsp;PLAY AGAIN</button>
+      <button class="text-btn" id="menuBtn">Back to menu</button>
     </div>
 
     <div class="overlay hidden" id="pauseOverlay">
@@ -351,9 +363,10 @@ var pauseOverlay = document.getElementById('pauseOverlay');
 var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- persistent best (in-memory only is fine, but localStorage for arcade best) ---------- */
-var best = 0;
-try { best = parseInt(localStorage.getItem('moonlightPopBest') || '0', 10) || 0; } catch(e) { best = 0; }
-bestEl.textContent = best;
+var runMode = 'classic'; // classic | rush
+var BEST_KEY = { classic:'moonlightPopBest', rush:'moonlightPopBestRush' }, bests = { classic:0, rush:0 };
+for(var bk in BEST_KEY){ try { bests[bk] = parseInt(localStorage.getItem(BEST_KEY[bk]) || '0', 10) || 0; } catch(e){} }
+bestEl.textContent = bests.classic;
 
 /* ---------- audio ---------- */
 var audioCtx = null, soundOn = true;
@@ -404,7 +417,51 @@ var boss = null, bossTimer = 38, bossCount = 0, bossesBeaten = 0;
 var lastTs = 0, rafId = null;
 var moonPulse = 0;
 
-function mult(){ return Math.min(5, 1 + Math.floor(combo / 8)); }
+function mult(){ return Math.min(5, 1 + Math.floor(combo / 8)) * (doubleLeft > 0 ? 2 : 1); }
+
+/* ---------- power-ups ---------- */
+var shield = false, doubleLeft = 0, powerTimer = 11, zaps = [];
+var POWERS = {
+  zap:    { kind:'zap',    power:true, icon:'⚡', pts:10, fill:'rgba(59,224,192,0.35)', ring:'#3be0c0', iconColor:'#eafffa' },
+  twice:  { kind:'twice',  power:true, icon:'2×', pts:10, fill:'rgba(255,150,60,0.38)', ring:'#ff9a3c', iconColor:'#fff1dc' },
+  shield: { kind:'shield', power:true, icon:'🛡️', pts:10, fill:'rgba(90,150,255,0.38)', ring:'#7fb0ff', iconColor:'#ffffff' }
+};
+function usePower(kind, x, y){
+  sfx.rainbow();
+  if(kind === 'twice'){ doubleLeft = 8; addFloater(x, y, 'DOUBLE POINTS!', '#ffc98a', 20, 1.5); return; }
+  if(kind === 'shield'){ shield = true; addFloater(x, y, 'SHIELD UP!', '#a9c9ff', 20, 1.5); return; }
+  // zap: every plain bubble and grumpy on screen; power-ups, hearts and rainbows are left to enjoy
+  var keep = [], got = 0;
+  bubbles.forEach(function(b){
+    var k = b.type.kind;
+    if(b.frozen || b.y - b.r > H || b.type.power || k === 'heart' || k === 'rainbow'){ keep.push(b); return; }
+    if(k === 'grumpy'){ got += 10*mult(); frozenCount++; } else { got += b.type.pts*mult(); poppedCount++; }
+    zaps.push({ x0:x, y0:y, x:b.x, y:b.y, t:0 });
+    burst(b.x, b.y, b.type.ring, 8);
+  });
+  bubbles = keep; score += got;
+  addFloater(x, y, got ? 'ZAP! +' + got : 'ZAP!', '#9dffe9', 22, 1.5);
+  noiseBurst(0.25, 0.2);
+  if(boss && !boss.hidden){
+    zaps.push({ x0:x, y0:y, x:boss.x, y:boss.y, t:0 });
+    boss.hp -= 3; updateBossHp();
+    if(boss.hp <= 0) endBoss(true);
+  }
+}
+
+/* ---------- worlds: each boss has a home ---------- */
+var WORLDS = [
+  { name:'MOONLIGHT HILLS', sky:['#1b1445','#2a1e63','#3a2a7d'] },
+  { name:'THUNDER CLOUDS',  sky:['#1a1030','#3b1c55','#6a2f72'] },
+  { name:'MOON LAGOON',     sky:['#07203f','#0b3a5c','#0f5a6b'] },
+  { name:'HAUNTED WOODS',   sky:['#0c1a1c','#17332f','#2e4f38'] }
+];
+var world = 0, worldFrom = 0, worldFade = 1;
+function goWorld(n){
+  if(n === world) return;
+  worldFrom = world; world = n; worldFade = 0;
+  addFloater(W/2, H*0.32, 'WELCOME TO ' + WORLDS[n].name + '!', '#ffe9a8', 22, 2.6);
+}
 
 function resize(){
   var rect = canvas.getBoundingClientRect();
@@ -449,6 +506,8 @@ function spawnBubble(forceKind){
     b.r = 26 + Math.random()*14;
   } else if(kind === 'rainbow'){
     b.type = { kind:'rainbow', icon:'✦', pts:50, fill:'rgba(255,255,255,0.20)', ring:'#ffffff', iconColor:'#ffffff' };
+  } else if(POWERS[kind]){
+    b.type = POWERS[kind]; b.r = 34;
   } else if(kind === 'heart'){
     b.type = { kind:'heart', icon:'♥', pts:20, fill:'rgba(255,120,160,0.30)', ring:'#ff8fab', iconColor:'#ffc2d4' };
   }
@@ -627,7 +686,8 @@ function endBoss(defeated){
     if(hearts < 5){ hearts++; addFloater(boss.x, boss.y + 30, '+1 ♥', '#ff8fab', 18); }
     sfx.bossDown();
   }
-  boss = null; bossTimer = 40;
+  boss = null; bossTimer = runMode === 'rush' ? 4 : 40;
+  goWorld(bossCount % WORLDS.length);
   bossBanner.classList.remove('show'); bossHp.classList.remove('show');
   updateHud();
 }
@@ -679,6 +739,11 @@ freezeBtn.addEventListener('click', function(){ setWand('freeze'); ac(); });
 
 /* ---------- scoring actions ---------- */
 function loseHeart(x, y, why){
+  if(shield){
+    shield = false; ringBurst(x, y, '#7fb0ff'); ringBurst(W/2, H - 60, '#7fb0ff');
+    addFloater(x, y, 'SHIELD SAVED YOU!', '#a9c9ff', 19, 1.5);
+    tone(500, 0.3, 'triangle', 0.15, 1100); updateHud(); return;
+  }
   hearts--; combo = 0; shake = reduced ? 0 : 9;
   addFloater(x, y, why || 'OUCH! −1 ♥', '#ff6b81', 19);
   sfx.bad();
@@ -687,7 +752,7 @@ function loseHeart(x, y, why){
 }
 function popBubble(b, idx){
   var t = b.type;
-  if(wand === 'freeze'){
+  if(wand === 'freeze' && !t.power){ // either wand can grab a power-up
     if(t.kind === 'grumpy'){
       if(!b.frozen){
         b.frozen = true; b.freezeVy = 0;
@@ -722,6 +787,8 @@ function popBubble(b, idx){
   } else if(t.kind === 'heart'){
     if(hearts < 5){ hearts++; addFloater(b.x, b.y + 8, '+1 ♥', '#ff8fab', 17); sfx.heart(); }
     else sfx.pop(combo);
+  } else if(t.power){
+    usePower(t.kind, b.x, b.y);
   } else {
     sfx.pop(combo);
   }
@@ -744,7 +811,7 @@ function doSlash(){
   if(now < slashReadyAt) return;
   slashReadyAt = now + 3200; slashAnimUntil = now + 260; slashAnimFrom = now;
   sfx.slash();
-  var lineY = H * 0.58, hitAny = false;
+  var lineY = H * 0.58, hitAny = false, won = [];
   // boss damage
   if(boss && boss.y > H * 0.25){
     boss.hp -= 4; hitAny = true;
@@ -770,6 +837,7 @@ function doSlash(){
         var pts = b.type.pts * mult(); score += pts;
         addFloater(b.x, b.y - b.r, '+' + pts, b.type.iconColor, 15);
         burst(b.x, b.y, b.type.ring, 10);
+        if(b.type.power) won.push(b);
         if(b.type.kind === 'heart' && hearts < 5) hearts++;
         if(b.type.kind === 'rainbow') slowUntil = performance.now() + 3000;
         bubbles.splice(i, 1);
@@ -778,6 +846,7 @@ function doSlash(){
       }
     }
   }
+  won.forEach(function(b){ usePower(b.type.kind, b.x, b.y); });
   if(!hitAny) addFloater(W/2, lineY - 14, 'SWOOSH! …nothing there', '#bdb8e8', 14);
   checkLevel(); updateHud();
 }
@@ -814,7 +883,7 @@ document.addEventListener('keydown', function(e){
   if(e.code === 'Space'){
     e.preventDefault();
     if(mode === 'playing'){ setWand(wand === 'pop' ? 'freeze' : 'pop'); ac(); }
-    else if(mode === 'menu'){ startGame(); }
+    else if(mode === 'menu'){ startGame('classic'); }
   }
   if(e.key === 'l' || e.key === 'L' || e.key === 'ArrowRight'){ if(mode === 'playing'){ e.preventDefault(); doSlash(); } }
   if(e.key === 'p' || e.key === 'P' || e.key === 'Escape'){ togglePause(); }
@@ -822,16 +891,21 @@ document.addEventListener('keydown', function(e){
     if(e.target.closest && e.target.closest('button')) return; // the focused button handles its own Enter
     if(document.querySelector('.gs-back')) return; // score card is open
     if(mode === 'paused') togglePause();
-    else if(mode !== 'playing') startGame();
+    else if(mode === 'menu') startGame('classic');
+    else if(mode === 'over') startGame();
   }
 });
 
 /* ---------- flow ---------- */
-function startGame(){
+function startGame(which){
+  if(typeof which === 'string') runMode = which;
   ac();
+  bestEl.textContent = bests[runMode];
+  shield = false; doubleLeft = 0; powerTimer = runMode === 'rush' ? 5 : 11; zaps = [];
+  world = worldFrom = 0; worldFade = 1;
   score = 0; hearts = 5; level = 1; combo = 0; poppedCount = 0; frozenCount = 0;
   bubbles = []; particles = []; floaters = [];
-  boss = null; bossTimer = 34; bossCount = 0; bossesBeaten = 0; hushBoss(); sayBag = {}; playTime = 0; spawnTimer = 0;
+  boss = null; bossTimer = runMode === 'rush' ? 2.5 : 34; bossCount = 0; bossesBeaten = 0; hushBoss(); sayBag = {}; playTime = 0; spawnTimer = 0;
   slashReadyAt = 0; slowUntil = 0;
   bossBanner.classList.remove('show'); bossHp.classList.remove('show');
   setWand('pop');
@@ -847,22 +921,27 @@ function gameOver(){
   document.getElementById('overStats').textContent =
     'You popped ' + poppedCount + ' bubbles and froze or slashed ' + frozenCount + ' grumpies, reaching Level ' + level + '!' +
     (bossesBeaten ? ' Bosses beaten: ' + bossesBeaten + '.' : '');
-  var isBest = score > best;
+  var isBest = score > bests[runMode];
   if(isBest){
-    best = score; bestEl.textContent = best;
-    try { localStorage.setItem('moonlightPopBest', String(best)); } catch(e){}
+    bests[runMode] = score; bestEl.textContent = score;
+    try { localStorage.setItem(BEST_KEY[runMode], String(score)); } catch(e){}
   }
   document.getElementById('newBest').classList.toggle('hidden', !isBest);
   document.getElementById('overTitle').textContent = boss && false ? '' : (score >= 1000 ? 'Moonlight Master!' : score >= 500 ? 'The moon went down…' : 'Good popping!');
   var showOver = function(){ if(mode === 'over') overOverlay.classList.remove('hidden'); };
-  if(window.GlowScores){ GlowScores.submit({game:'moonlight-pop', score: score, label:'Moonlight Pop'}).then(showOver); } else showOver();
+  if(window.GlowScores){ GlowScores.submit(runMode === 'rush' ? {game:'moonlight-pop', mode:'boss rush', score: score, label:'Moonlight Pop: Boss Rush'} : {game:'moonlight-pop', score: score, label:'Moonlight Pop'}).then(showOver); } else showOver();
   bossBanner.classList.remove('show'); bossHp.classList.remove('show');
 }
 function togglePause(){
   if(mode === 'playing'){ mode = 'paused'; pauseOverlay.classList.remove('hidden'); }
   else if(mode === 'paused'){ mode = 'playing'; pauseOverlay.classList.add('hidden'); }
 }
-document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('startBtn').addEventListener('click', function(){ startGame('classic'); });
+document.getElementById('rushBtn').addEventListener('click', function(){ startGame('rush'); });
+document.getElementById('menuBtn').addEventListener('click', function(){
+  mode = 'menu'; bubbles = []; boss = null; world = worldFrom = 0; worldFade = 1; hushBoss();
+  overOverlay.classList.add('hidden'); menuOverlay.classList.remove('hidden');
+});
 document.getElementById('againBtn').addEventListener('click', startGame);
 document.getElementById('resumeBtn').addEventListener('click', togglePause);
 document.getElementById('pauseBtn').addEventListener('click', function(){ if(mode==='playing'||mode==='paused') togglePause(); });
@@ -880,6 +959,10 @@ function drawBubble(b){
   var t = b.type;
   ctx.save();
   ctx.translate(b.x, b.y);
+  if(t.power){
+    var pulse = reduced ? 8 : 8 + Math.sin(performance.now()/160)*4;
+    ctx.beginPath(); ctx.arc(0, 0, b.r + pulse, 0, Math.PI*2); ctx.fillStyle = t.fill; ctx.fill();
+  }
   // body
   ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI*2);
   ctx.fillStyle = b.frozen ? 'rgba(127,227,255,0.45)' : t.fill; ctx.fill();
@@ -897,7 +980,7 @@ function drawBubble(b){
   ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fill();
   // icon / face
   ctx.fillStyle = b.frozen ? '#eaf9ff' : t.iconColor;
-  ctx.font = '700 ' + Math.round(b.r*0.95) + 'px Fredoka, sans-serif';
+  ctx.font = '700 ' + Math.round(b.r*(t.power ? 0.85 : 0.95)) + 'px Fredoka, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(b.frozen ? '❄' : t.icon, 0, 2);
   if(b.frozen){
@@ -1045,33 +1128,106 @@ function drawCharacters(now){
     ctx.restore();
   }
 }
+function moonAt(mx, my, rad, a){
+  var glow = ctx.createRadialGradient(mx, my, 8, mx, my, rad*3);
+  glow.addColorStop(0, 'rgba(255,233,168,0.5)'); glow.addColorStop(1, 'rgba(255,233,168,0)');
+  ctx.globalAlpha = a; ctx.fillStyle = glow; ctx.fillRect(mx-rad*3, my-rad*3, rad*6, rad*6);
+  ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(mx, my, rad, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = 'rgba(230,190,90,0.5)';
+  [[-9,-6,5.5],[11,9,4],[4,-14,3.2]].forEach(function(c){ ctx.beginPath(); ctx.arc(mx + c[0]*rad/30, my + c[1]*rad/30, c[2]*rad/30, 0, Math.PI*2); ctx.fill(); });
+}
+function starsAt(a, part){
+  ctx.fillStyle = '#ffffff';
+  for(var i=0;i<stars.length*part;i++){
+    var s = stars[i];
+    ctx.globalAlpha = a * (0.35 + 0.4 * Math.abs(Math.sin(moonPulse*0.8 + s.tw)));
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha = a;
+}
+function hillsAt(color, lift){
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, H - 8 - lift);
+  ctx.quadraticCurveTo(W*0.25, H-70-lift, W*0.5, H-38-lift);
+  ctx.quadraticCurveTo(W*0.75, H-64-lift, W, H-30-lift);
+  ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+}
+function cloudAt(x, y, k, color){
+  ctx.fillStyle = color; ctx.beginPath();
+  [[-46,6,20],[-20,-8,28],[14,-14,32],[44,4,22]].forEach(function(c){ ctx.moveTo(x + c[0]*k + c[2]*k, y + c[1]*k); ctx.arc(x + c[0]*k, y + c[1]*k, c[2]*k, 0, Math.PI*2); });
+  ctx.fill();
+}
+function drawWorld(n, now){
+  var a = ctx.globalAlpha, t = reduced ? 0 : now/1000, i, x, y, w = WORLDS[n];
+  var sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, w.sky[0]); sky.addColorStop(0.55, w.sky[1]); sky.addColorStop(1, w.sky[2]);
+  ctx.fillStyle = sky; ctx.fillRect(-10, -10, W+20, H+20);
+  if(n === 0){
+    moonAt(W - 74, 64, 30, a); starsAt(a, 1);
+    hillsAt('rgba(18,12,44,0.85)', 0);
+  } else if(n === 1){ // Thunder Clouds
+    starsAt(a, 0.35);
+    var beat = (now/1000) % 7; // one soft, slow bolt every 7 seconds
+    if(!reduced && beat < 0.9){
+      ctx.globalAlpha = a * 0.55 * Math.sin(beat/0.9*Math.PI);
+      x = W*(0.2 + 0.6*((Math.floor(now/7000)*0.37) % 1)); ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(x, H*0.2); ctx.lineTo(x-16, H*0.36); ctx.lineTo(x+4, H*0.36); ctx.lineTo(x-14, H*0.54); ctx.stroke();
+      ctx.globalAlpha = a;
+    }
+    for(i=0;i<5;i++){ x = ((i*0.27*W + t*(5 + i*2)) % (W + 180)) - 90; cloudAt(x, H*(0.1 + i*0.13), 0.8 + (i%3)*0.25, i%2 ? 'rgba(140,86,160,0.38)' : 'rgba(82,50,118,0.5)'); }
+    for(i=0;i*70 < W + 70;i++) cloudAt(i*70, H - 6 - (i%2)*12, 1.05, i%2 ? '#4a2a66' : '#3a2054');
+  } else if(n === 2){ // Moon Lagoon, under the water
+    for(i=0;i<4;i++){
+      x = W*(0.1 + i*0.27) + Math.sin(t*0.4 + i)*14;
+      var ray = ctx.createLinearGradient(0, 0, 0, H*0.8); ray.addColorStop(0, 'rgba(190,255,245,0.16)'); ray.addColorStop(1, 'rgba(190,255,245,0)');
+      ctx.fillStyle = ray; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x+34, 0); ctx.lineTo(x-20, H*0.8); ctx.lineTo(x-96, H*0.8); ctx.closePath(); ctx.fill();
+    }
+    for(i=0;i<4;i++){ // little fish
+      var dir = i%2 ? -1 : 1; x = ((i*0.31*W + t*(16 + i*5)) % (W + 80)) - 40; if(dir < 0) x = W - x; y = H*(0.24 + i*0.15) + Math.sin(t + i*2)*8;
+      ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.globalAlpha = a*0.5; ctx.fillStyle = ['#ffb84d','#ff9ecf','#7fe3ff','#b18cff'][i];
+      ctx.beginPath(); ctx.ellipse(0, 0, 13, 7, 0, 0, Math.PI*2); ctx.moveTo(-10, 0); ctx.lineTo(-21, -7); ctx.lineTo(-21, 7); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#07203f'; ctx.beginPath(); ctx.arc(6, -2, 1.6, 0, Math.PI*2); ctx.fill(); ctx.restore();
+    }
+    ctx.globalAlpha = a; ctx.lineCap = 'round';
+    for(i=0;i*46 < W;i++){ // seaweed
+      x = i*46 + 18; var tall = 46 + (i*37 % 46), sw = Math.sin(t*0.9 + i)*9;
+      ctx.strokeStyle = i%2 ? '#12806e' : '#0d6460'; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(x, H); ctx.quadraticCurveTo(x - sw, H - tall*0.5, x + sw, H - tall); ctx.stroke();
+    }
+    hillsAt('#0a2f45', -22);
+  } else { // Haunted Woods
+    moonAt(W*0.24, 78, 38, a); starsAt(a, 0.3);
+    ctx.lineCap = 'round';
+    for(i=0;i<4;i++){ // bare trees
+      x = W*[0.04,0.3,0.72,0.97][i]; var k = [1.25,0.8,0.9,1.3][i]*Math.min(1, H/420), base = H - 22;
+      ctx.strokeStyle = i%3 ? '#13292a' : '#0a1718';
+      ctx.lineWidth = 15*k; ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x + 5*k, base - 130*k); ctx.stroke();
+      ctx.lineWidth = 6*k; ctx.beginPath();
+      ctx.moveTo(x + 4*k, base - 88*k); ctx.quadraticCurveTo(x + 30*k, base - 104*k, x + 44*k, base - 146*k);
+      ctx.moveTo(x + 4*k, base - 108*k); ctx.quadraticCurveTo(x - 26*k, base - 124*k, x - 36*k, base - 164*k);
+      ctx.moveTo(x + 5*k, base - 130*k); ctx.lineTo(x + 14*k, base - 178*k); ctx.stroke();
+    }
+    ctx.fillStyle = '#0a1415';
+    for(i=0;i<3;i++){ // bats
+      x = ((i*0.4*W + t*(22 + i*7)) % (W + 60)) - 30; y = H*(0.13 + i*0.09) + Math.sin(t*1.7 + i*2)*12; var f = 5 + Math.sin(t*9 + i)*5;
+      ctx.beginPath(); ctx.moveTo(x - 17, y - f); ctx.quadraticCurveTo(x - 8, y - 2, x, y + 5); ctx.quadraticCurveTo(x + 8, y - 2, x + 17, y - f); ctx.quadraticCurveTo(x + 6, y - 7, x, y - 3); ctx.quadraticCurveTo(x - 6, y - 7, x - 17, y - f); ctx.fill();
+    }
+    hillsAt('#0d1f1c', 0);
+    for(i=0;i<3;i++){ // jack-o'-lanterns
+      x = W*[0.3,0.52,0.7][i]; y = H - 22 - (i%2)*5;
+      ctx.fillStyle = '#e0752a'; ctx.beginPath(); ctx.ellipse(x-6, y, 9, 11, 0, 0, Math.PI*2); ctx.ellipse(x+6, y, 9, 11, 0, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#4c7a34'; ctx.fillRect(x-2, y-16, 4, 7);
+      ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.moveTo(x-8, y-1); ctx.lineTo(x-5, y-6); ctx.lineTo(x-2, y-1); ctx.moveTo(x+8, y-1); ctx.lineTo(x+5, y-6); ctx.lineTo(x+2, y-1); ctx.moveTo(x-8, y+3); ctx.quadraticCurveTo(x, y+10, x+8, y+3); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = a;
+}
 function draw(now){
   ctx.clearRect(0, 0, W, H);
   ctx.save();
   if(shake > 0){ ctx.translate((Math.random()-0.5)*shake, (Math.random()-0.5)*shake); }
-  // moon
   moonPulse = now/1000;
-  var mx = W - 74, my = 64;
-  var glow = ctx.createRadialGradient(mx, my, 8, mx, my, 90);
-  glow.addColorStop(0, 'rgba(255,233,168,0.5)'); glow.addColorStop(1, 'rgba(255,233,168,0)');
-  ctx.fillStyle = glow; ctx.fillRect(mx-95, my-95, 190, 190);
-  ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(mx, my, 30, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = 'rgba(230,190,90,0.5)';
-  ctx.beginPath(); ctx.arc(mx-9, my-6, 5.5, 0, Math.PI*2); ctx.arc(mx+11, my+9, 4, 0, Math.PI*2); ctx.arc(mx+4, my-14, 3.2, 0, Math.PI*2); ctx.fill();
-  // stars
-  ctx.fillStyle = '#ffffff';
-  for(var i=0;i<stars.length;i++){
-    var s = stars[i];
-    ctx.globalAlpha = 0.35 + 0.4 * Math.abs(Math.sin(moonPulse*0.8 + s.tw));
-    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI*2); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  // distant hills
-  ctx.fillStyle = 'rgba(18,12,44,0.85)';
-  ctx.beginPath(); ctx.moveTo(0, H);
-  ctx.quadraticCurveTo(W*0.25, H-70, W*0.5, H-38);
-  ctx.quadraticCurveTo(W*0.75, H-64, W, H-30);
-  ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  if(worldFade < 1) drawWorld(worldFrom, now);
+  ctx.globalAlpha = worldFade; drawWorld(world, now); ctx.globalAlpha = 1;
   // slo-mo tint
   if(now < slowUntil){
     ctx.fillStyle = 'rgba(127,227,255,0.07)'; ctx.fillRect(0, 0, W, H);
@@ -1081,6 +1237,22 @@ function draw(now){
   for(var j=0;j<bubbles.length;j++) drawBubble(bubbles[j]);
   if(boss) drawBoss(now);
   drawCharacters(now);
+  if(doubleLeft > 0){
+    ctx.fillStyle = '#ffc98a'; ctx.font = '700 14px Fredoka, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText('2× POINTS ' + Math.ceil(doubleLeft) + 's', 12, now < slowUntil ? 44 : 24);
+  }
+  if(shield){ // a glowing dome over Alice, Jameson and the ground
+    ctx.strokeStyle = 'rgba(127,176,255,0.85)'; ctx.fillStyle = 'rgba(90,150,255,0.13)'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(W/2, H + 6, W*0.56, 98, 0, Math.PI, 0); ctx.fill(); ctx.stroke();
+  }
+  for(var q=0;q<zaps.length;q++){
+    var zp = zaps[q], dx = zp.x - zp.x0, dy = zp.y - zp.y0, zl = Math.hypot(dx, dy) || 1;
+    ctx.globalAlpha = 1 - zp.t/0.35; ctx.strokeStyle = '#9dffe9'; ctx.lineWidth = 3.5; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(zp.x0, zp.y0);
+    for(var zi=1;zi<5;zi++){ var off = (zi%2 ? 1 : -1)*11; ctx.lineTo(zp.x0 + dx*zi/5 - dy/zl*off, zp.y0 + dy*zi/5 + dx/zl*off); }
+    ctx.lineTo(zp.x, zp.y); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
   // particles
   for(var k=0;k<particles.length;k++){
     var pt = particles[k];
@@ -1116,9 +1288,14 @@ function update(dt, now){
   spawnTimer -= dt;
   var interval = Math.max(0.42, 1.05 - level * 0.09) * (boss ? 1.7 : 1); // fewer bubbles while a boss is out
   if(spawnTimer <= 0){ spawnBubble(); spawnTimer = interval * (0.7 + Math.random()*0.6); }
+  powerTimer -= dt;
+  if(powerTimer <= 0){ spawnBubble(['zap','twice','shield'][Math.floor(Math.random()*3)]); powerTimer = 13 + Math.random()*7; }
+  if(doubleLeft > 0) doubleLeft = Math.max(0, doubleLeft - dt);
+  if(worldFade < 1) worldFade = Math.min(1, worldFade + dt/1.4);
+  for(var z = zaps.length - 1; z >= 0; z--){ zaps[z].t += dt; if(zaps[z].t > 0.35) zaps.splice(z, 1); }
   if(!boss){
     bossTimer -= dt;
-    if(bossTimer <= 0 && playTime > 20) spawnBoss();
+    if(bossTimer <= 0) spawnBoss();
   }
   // bubbles
   for(var i = bubbles.length - 1; i >= 0; i--){
