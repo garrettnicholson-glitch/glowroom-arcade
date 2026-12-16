@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Device preview • Glowroom Arcade</title>
+<style>
+/* Glowroom device preview: one game running live on a laptop, a tablet and a phone at once.
+   Each frame is an iframe at the device's real screen size, scaled down to fit. Open with ?game=<id>. */
+:root{color-scheme:dark;--g:#ff7be5;--bez:#e9ebef;--bez2:#d5d8de}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0%,#24113a 0%,#100d19 55%,#07040d 100%);color:#fff7e8;font-family:system-ui,-apple-system,sans-serif;overflow:hidden}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;padding:.7rem 1rem;background:#161220d9;border-bottom:1px solid #5b385d}
+.brand{font-weight:900;color:#ffcf88;text-decoration:none;white-space:nowrap}
+.brand span{color:#ffbcfa;text-shadow:0 0 18px #f859cc90}
+#games{display:flex;flex-wrap:wrap;gap:.4rem;flex:1;min-width:0}
+#games button{--c:#ffcf88;font:700 .85rem system-ui,-apple-system,sans-serif;padding:.45rem .8rem;border-radius:99px;border:1px solid color-mix(in srgb,var(--c),transparent 50%);background:#1c162a;color:var(--c);cursor:pointer;white-space:nowrap}
+#games button:hover{background:color-mix(in srgb,var(--c),#1c162a 82%)}
+#games button[aria-pressed=true]{background:var(--c);color:#12091c;box-shadow:0 0 18px color-mix(in srgb,var(--c),transparent 40%)}
+.tools{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.tools button,.tools a,.ctl{font:700 .8rem system-ui,-apple-system,sans-serif;padding:.4rem .7rem;border-radius:.5rem;border:1px solid #ffffff2a;background:#ffffff10;color:#fff7e8;text-decoration:none;cursor:pointer;white-space:nowrap}
+.tools button:hover,.tools a:hover,.ctl:hover{background:#ffffff22}
+.tools label{display:flex;align-items:center;gap:.35rem;font-size:.8rem;color:#e1d9eb;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+main{flex:1;min-height:0;overflow:auto;padding:1rem}
+#stage{display:flex;align-items:flex-end;justify-content:center;gap:var(--gap,32px);min-height:100%}
+#stage.stack{flex-direction:column;align-items:center;justify-content:flex-start}
+.device{display:flex;flex-direction:column;align-items:center;gap:.55rem}
+.shell{position:relative;background:linear-gradient(160deg,var(--bez),var(--bez2));box-shadow:0 18px 40px #0009,0 0 40px color-mix(in srgb,var(--g),transparent 82%)}
+.screen{position:relative;overflow:hidden;background:#000}
+.screen iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#000}
+.laptop .shell{border-radius:14px 14px 4px 4px}
+.laptop .base{height:12px;border-radius:0 0 14px 14px;background:linear-gradient(#f3f4f6,#c9ccd3);box-shadow:0 10px 24px #0008}
+.laptop .base::before{content:"";display:block;width:18%;height:5px;margin:0 auto;border-radius:0 0 6px 6px;background:#b9bcc4}
+.tablet .shell,.phone .shell{border-radius:var(--r)}
+.tablet .screen,.phone .screen{border-radius:var(--ri)}
+.label{display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:#e1d9eb;white-space:nowrap}
+.label b{color:#fff7e8}
+.ctl{padding:.25rem .55rem}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../">Glowroom <span>Preview</span></a>
+  <nav id="games" aria-label="Pick a game"></nav>
+  <div class="tools">
+    <label title="Show the arcade's top bar, the way players see the game"><input type="checkbox" id="bar" checked> Arcade bar</label>
+    <button id="reloadAll" type="button">↻ Reload all</button>
+    <a id="open" href="#" target="_blank" rel="noopener">Open game ↗</a>
+  </div>
+</header>
+<main><div id="stage" aria-live="polite"></div></main>
+<script>
+(() => {
+  // Same list and colours as the hub's cabinets.
+  const GAMES = [
+    { id: 'clover-glen', name: 'Clover Glen', col: '#7dff9a' },
+    { id: 'little-lumberjack', name: 'Little Lumberjack', col: '#ffb35a' },
+    { id: 'solar-drift', name: 'Solar Drift', col: '#6fd8ff' },
+    { id: 'bramble', name: 'Bramble', col: '#ffe27a' },
+    { id: 'dragon-eater', name: 'Dragon Eater', col: '#c58bff' },
+    { id: 'epoch-warfront', name: 'EPOCH Warfront', col: '#ff6b6b' },
+    { id: 'moonlight-pop', name: 'Moonlight Pop', col: '#ff9ecf' },
+    { id: 'star-eater', name: 'Star Eater', col: '#34e0c4' }
+  ];
+  // Screen sizes in CSS pixels, as the game sees them. Bezel and corner sizes are in the same units.
+  const DEVICES = [
+    { id: 'laptop', name: 'Laptop', w: 1440, h: 900, pad: 26, r: 14, ri: 4, rotate: false },
+    { id: 'tablet', name: 'Tablet', w: 820, h: 1180, pad: 46, r: 56, ri: 18, rotate: true },
+    { id: 'phone', name: 'Phone', w: 390, h: 844, pad: 16, r: 54, ri: 42, rotate: true }
+  ];
+  const $ = s => document.querySelector(s);
+  const stage = $('#stage'), nav = $('#games'), barBox = $('#bar');
+  const params = new URLSearchParams(location.search);
+  let game = GAMES.find(g => g.id === params.get('game')) || GAMES[GAMES.length - 1];
+  barBox.checked = params.get('bar') !== '0';
+  const turned = {};
+
+  const src = () => `../${game.id}/${barBox.checked ? 'play.html' : 'index.html'}`;
+  const size = d => turned[d.id] ? { w: d.h, h: d.w } : { w: d.w, h: d.h };
+
+  // Picker
+  for (const g of GAMES) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = g.name; b.dataset.id = g.id;
+    b.style.setProperty('--c', g.col);
+    b.onclick = () => { game = g; show(); };
+    nav.append(b);
+  }
+
+  // Devices
+  const els = {};
+  for (const d of DEVICES) {
+    const wrap = document.createElement('section');
+    wrap.className = `device ${d.id}`;
+    wrap.innerHTML = `<div class="shell"><div class="screen"><iframe allow="fullscreen; autoplay" allowfullscreen></iframe></div></div>` +
+      (d.id === 'laptop' ? '<div class="base"></div>' : '') +
+      `<div class="label"><b>${d.name}</b><span class="dim"></span>` +
+      `<button class="ctl" type="button" data-act="reload" title="Restart the game on this ${d.name.toLowerCase()}">↻</button>` +
+      (d.rotate ? `<button class="ctl" type="button" data-act="rotate" title="Turn the ${d.name.toLowerCase()} sideways">⟳ Rotate</button>` : '') +
+      `</div>`;
+    const frame = wrap.querySelector('iframe');
+    wrap.querySelector('[data-act=reload]').onclick = () => { frame.src = src(); };
+    const rot = wrap.querySelector('[data-act=rotate]');
+    if (rot) rot.onclick = () => { turned[d.id] = !turned[d.id]; layout(); frame.src = src(); };
+    stage.append(wrap);
+    els[d.id] = { wrap, frame, shell: wrap.querySelector('.shell'), screen: wrap.querySelector('.screen'), base: wrap.querySelector('.base'), dim: wrap.querySelector('.dim') };
+  }
+
+  function show() {
+    for (const b of nav.children) b.setAttribute('aria-pressed', b.dataset.id === game.id);
+    document.documentElement.style.setProperty('--g', game.col);
+    document.title = `${game.name} • Device preview • Glowroom Arcade`;
+    $('#open').href = src();
+    const q = new URLSearchParams({ game: game.id }); if (!barBox.checked) q.set('bar', '0');
+    history.replaceState(null, '', `?${q}`);
+    for (const d of DEVICES) els[d.id].frame.src = src();
+    for (const d of DEVICES) els[d.id].frame.title = `${game.name} on a ${d.name.toLowerCase()}`;
+  }
+
+  // Size the three devices to fit the window. Wide windows: side by side at one shared scale, so the
+  // sizes compare like real devices. Narrow windows (a phone): stacked, each as wide as the window allows.
+  function layout() {
+    const main = stage.parentElement, cs = getComputedStyle(main);
+    const availW = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const availH = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 40; // room for the labels
+    const gap = 32, outer = d => { const s = size(d); return { w: s.w + d.pad * 2, h: s.h + d.pad * 2 + (d.id === 'laptop' ? 12 : 0) }; };
+    const sumW = DEVICES.reduce((a, d) => a + outer(d).w, 0), maxH = Math.max(...DEVICES.map(d => outer(d).h));
+    const row = Math.min((availW - gap * (DEVICES.length - 1)) / sumW, availH / maxH);
+    const stack = availW < 760 || row < 0.18;
+    stage.classList.toggle('stack', stack);
+    stage.style.setProperty('--gap', `${stack ? 28 : gap}px`);
+    for (const d of DEVICES) {
+      const o = outer(d), s = size(d);
+      const k = stack ? Math.min(availW / o.w, (main.clientHeight * 0.8) / o.h, 1) : Math.min(row, 1);
+      const e = els[d.id], pad = d.pad * k;
+      e.shell.style.padding = `${pad}px`;
+      e.shell.style.setProperty('--r', `${d.r * k + 8}px`);
+      e.screen.style.setProperty('--ri', `${d.ri * k}px`);
+      e.screen.style.width = `${s.w * k}px`;
+      e.screen.style.height = `${s.h * k}px`;
+      e.frame.style.width = `${s.w}px`;
+      e.frame.style.height = `${s.h}px`;
+      e.frame.style.transform = `scale(${k})`;
+      if (e.base) e.base.style.width = `${(o.w) * k * 1.12}px`;
+      e.dim.textContent = `${s.w} × ${s.h}`;
+    }
+  }
+
+  barBox.onchange = show;
+  $('#reloadAll').onclick = () => { for (const d of DEVICES) els[d.id].frame.src = src(); };
+  addEventListener('resize', layout);
+  layout();
+  show();
+})();
+</script>
+</body>
+</html>
