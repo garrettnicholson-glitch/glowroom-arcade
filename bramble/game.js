@@ -371,7 +371,7 @@ function drawLeaderboard(){const list=$('scores');list.replaceChildren();if(!lea
 function saveScore(){const name=$('huntername').value.trim().slice(0,18)||'Hunter';leaderboard.push({name,points:score,birds:bagged});leaderboard.sort((a,b)=>b.points-a.points);leaderboard=leaderboard.slice(0,8);try{localStorage.setItem('bramble-scores-v1',JSON.stringify(leaderboard));}catch{}drawLeaderboard();}
 $('night').onclick=()=>{const night=nature.toggle();$('night').textContent=night?'☀':'☾';$('night').setAttribute('aria-label',night?'Switch to day':'Switch to night');$('timeLabel').textContent=night?'AURORA NIGHT':'EARLY AUTUMN';toast(night?'Moonrise — look up for the northern lights':'Golden morning at Willow Creek');};
 $('board').onclick=()=>{if(running&&!paused)setPaused(true);if(window.GlowScores){GlowScores.board({game:'bramble',label:'Bramble'});return}$('leaderboard').hidden=false;};
-if(window.GlowScores){const nf=document.querySelector('.namefield');if(nf)nf.hidden=true}
+if(window.GlowScores){const nf=document.querySelector('.namefield');if(nf){nf.hidden=true;nf.style.display='none'}}
 $('closeboard').onclick=()=>{$('leaderboard').hidden=true;};
 $('menu').onclick=()=>{const open=$('mobilemenu').hidden;$('mobilemenu').hidden=!open;$('menu').setAttribute('aria-expanded',String(open));};
 joy.addEventListener('lostpointercapture',()=>{joyId=null;move.x=move.y=0;$('knob').style.transform='';});drawLeaderboard();
