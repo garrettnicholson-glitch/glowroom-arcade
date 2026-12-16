@@ -119,7 +119,7 @@ function flush(p){p.ready=elapsed+14;let count=2+Math.floor(Math.random()*2);for
  const tail=ball(.15,.04,kind.name==='Pheasant'?.63:.23,kind.wing,0,-.02,kind.name==='Pheasant'?.62:.42,g);
  g.scale.setScalar(kind.size);g.position.set(p.x+i*1.2,.9,p.z);scene.add(g);birds.push({g,wings,kind,age:0,v:new T.Vector3((Math.random()-.5)*4,2.4+Math.random(),-kind.speed),hit:false});}
  toast('Drake flushed birds! Grouse 100 · Pheasant 150 · Vulture 250');woodlandAudio.flush();}
-function updateHUD(){$('score').textContent=score;$('shells').textContent=reloading?(weapon===2?'REFUELING':'RELOADING'):(weapon?`${ammo} / ${equipped().capacity}`:('▮ '.repeat(ammo)+'▯ '.repeat(2-ammo)));$('timer').textContent=`${Math.floor(time/60).toString().padStart(2,'0')}:${Math.ceil(time%60).toString().padStart(2,'0')}`;}
+function updateHUD(){$('score').textContent=score;$('shells').textContent=reloading?(weapon===2?'REFUELING':'RELOADING'):(weapon?`${ammo} / ${equipped().capacity}`:('▮ '.repeat(ammo)+'▯ '.repeat(2-ammo)));{const ts=Math.ceil(time);$('timer').textContent=`${Math.floor(ts/60).toString().padStart(2,'0')}:${(ts%60).toString().padStart(2,'0')}`}}
 function reload(){if(!running||paused||ammo===equipped().capacity||reloading)return;reloading=equipped().reloadTime;toast(weapon===2?'Refueling…':'Reloading…');woodlandAudio.reload();updateHUD();}
 function markHit(){
  successfulShots++;
