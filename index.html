@@ -63,7 +63,7 @@ body{display:grid;place-items:center;font-family:system-ui,-apple-system,sans-se
 <script>
 (()=>{
 const W=180,H=296,WALL=54,SP=72;
-const EXTRA=2,WH=H+80*EXTRA; // the room is the screen plus EXTRA more rows below; the screen scrolls to follow you
+const EXTRA=1,WH=H+80*EXTRA; // the room is the screen plus EXTRA more rows below; the screen scrolls to follow you
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 cv.width=W;cv.height=H;
 const $=id=>document.getElementById(id);
@@ -84,23 +84,23 @@ moon:["..XXX..",".XX....","XX.....","XX.....","XX.....",".XX....","..XXX.."],
 };
 const GAMES=[
  {id:'clover-glen',name:'Clover Glen',col:'#7dff9a',icon:'clover'},
- {id:'little-lumberjack',name:'Little Lumberjack',col:'#ffb35a',icon:'tree'},
  {id:'solar-drift',name:'Solar Drift',col:'#6fd8ff',icon:'sun'},
  {id:'bramble',name:'Bramble',col:'#ffe27a',icon:'bird'},
- {id:'dragon-eater',name:'Dragon Eater',col:'#c58bff',icon:'dragon'},
  {id:'epoch-warfront',name:'EPOCH Warfront',col:'#ff6b6b',icon:'bolt'},
  {id:'moonlight-pop',name:'Moonlight Pop',col:'#ff9ecf',icon:'moon'},
- {id:'star-eater',name:'Star Eater',col:'#34e0c4',icon:'star'}
+ {id:'star-eater',name:'Star Eater',col:'#34e0c4',icon:'star'},
+ {id:'little-lumberjack',name:'Little Lumberjack',col:'#ffb35a',icon:'tree'},
+ {id:'dragon-eater',name:'Dragon Eater',col:'#c58bff',icon:'dragon'}
 ];
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const sh=(h,k)=>{const c=rgb(h).map(v=>Math.min(255,Math.round(v*k)));return'rgb('+c+')'};
 const al=(h,a)=>'rgba('+rgb(h)+','+a+')';
 const ROWS=Array.from({length:3+EXTRA},(_,i)=>72+80*i);
-// 3 cabinets per row, filled in order; the SCORES terminal keeps the middle slot of row 3. A new game is one line in GAMES.
-const SLOTS=[];for(let r=0;r<ROWS.length;r++)for(let c=0;c<3;c++)if(!(r===2&&c===1))SLOTS.push({r,c});
+// Two cabinets per row on the sides, centre kept open as a path; SCORES sits at the back in the middle of row 1. A new game is one line in GAMES (rows grow via EXTRA).
+const SLOTS=[];for(let r=0;r<ROWS.length;r++)for(const c of [0,2])SLOTS.push({r:r+0,c});
 const cabs=GAMES.map((q,i)=>{const sl=SLOTS[i],x=18+sl.c*54,base=ROWS[sl.r];return Object.assign({},q,{x,base,cx:x+18,i})});
 // the high-score terminal sits in the empty middle slot of the bottom row
-const TERM={id:'scores',name:'High Scores',btn:'\uD83C\uDFC6 View High Scores',col:'#ffd84a',icon:'trophy',special:true,i:8,x:72,base:232,cx:90};
+const TERM={id:'scores',name:'High Scores',btn:'\uD83C\uDFC6 View High Scores',col:'#ffd84a',icon:'trophy',special:true,i:8,x:72,base:ROWS[0],cx:90};
 cabs.push(TERM);
 
 // ---------- glow sprites ----------
