@@ -23,6 +23,9 @@ h2{font-size:clamp(1.7rem,4vw,2.6rem);margin:0 0 1.4rem}
 .cabinet p{margin:0 0 1rem;color:#e1d9eb;line-height:1.5}
 .cabinet .button{margin-top:auto}
 .player{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
-.player .bar{padding:.2rem 1rem}
+.player .bar{padding:calc(.1rem + env(safe-area-inset-top,0px)) .75rem .1rem;gap:.6rem;font-size:.9rem;white-space:nowrap}
+.player .bar a{padding:.6rem 0}
+.player .bar strong{overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media(max-width:620px){.player .bar a:last-child{display:none}.player .bar{justify-content:flex-start}}
 .player iframe{display:block;width:100%;height:100%;border:0}
 @media(max-width:620px){.hero{align-items:end;background-image:linear-gradient(0deg,#120e20 3%,#120e20e0 43%,#120e2020 100%),url(arcade-room.webp);background-position:center,62% center}.hero-copy{padding-bottom:2rem}}
