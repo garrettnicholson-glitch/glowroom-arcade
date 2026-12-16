@@ -2,6 +2,13 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Glowroom Arcade</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#07040d">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Glowroom">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -14,10 +21,18 @@ body{display:grid;place-items:center;font-family:system-ui,-apple-system,sans-se
 #play.on{display:block}
 #play:active{transform:translateX(-50%) translateY(3px);box-shadow:0 0 30px var(--g,#ffcf88),0 2px 0 #0007}
 #play:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#hint{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;font-size:13px;color:#ffd6f7;opacity:.8;pointer-events:none;transition:opacity .6s;z-index:3}
+#hint{position:fixed;top:calc(18px + env(safe-area-inset-top,0px));left:0;right:0;padding:0 56px;text-align:center;font-size:13px;color:#ffd6f7;opacity:.8;pointer-events:none;transition:opacity .6s;z-index:3}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}
-#mus{position:fixed;top:calc(38px + env(safe-area-inset-top,0px));right:10px;z-index:6;min-height:40px;padding:0 14px;font:800 13px system-ui,-apple-system,sans-serif;letter-spacing:.06em;color:#ffd6f7;background:#1a0f2eb8;border:2px solid #ff7be5;border-radius:20px;cursor:pointer;box-shadow:0 0 14px #ff7be555}
+#mus{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:10px;z-index:6;width:40px;height:40px;padding:0;font:800 20px/1 system-ui,-apple-system,sans-serif;color:#ffd6f7;background:#1a0f2eb8;border:2px solid #ff7be5;border-radius:50%;cursor:pointer;box-shadow:0 0 14px #ff7be555}
+#mus:not(.on)::after{content:"";position:absolute;left:7px;right:7px;top:50%;height:2px;margin-top:-1px;background:#ff7be5;transform:rotate(-45deg)}
 #mus.on{color:#12091c;background:#ff7be5;box-shadow:0 0 22px #ff7be5aa}
+#inst{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:10px;z-index:6;width:40px;height:40px;padding:0;font:800 18px/1 system-ui,-apple-system,sans-serif;color:#c8f6ff;background:#0a1f2cb8;border:2px solid #2ee6ff;border-radius:50%;cursor:pointer;box-shadow:0 0 14px #2ee6ff55}
+#inst[hidden]{display:none}
+#ih{position:fixed;inset:0;z-index:8;background:rgba(7,4,13,.94);display:none;place-items:center;padding:16px}
+#ih.on{display:grid}
+#ih .sbcard{border-color:#2ee6ff;box-shadow:0 0 40px #2ee6ff44}
+#ih h2{color:#2ee6ff}
+#ih p{margin:6px 0 14px;font-size:15px;line-height:1.45;color:#e8e6f5}
 #mus:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #sb{position:fixed;inset:0;z-index:8;background:rgba(7,4,13,.94);display:none;place-items:center;padding:16px}
 #sb.on{display:grid}
@@ -32,13 +47,15 @@ body{display:grid;place-items:center;font-family:system-ui,-apple-system,sans-se
 #sblist li{display:flex;justify-content:space-between;padding:6px 10px;border-radius:8px;font:700 17px ui-monospace,Menlo,monospace}
 #sblist li:nth-child(odd){background:#ffffff0d}
 #sbnote{min-height:18px;font-size:13px;opacity:.8}
-#sbclose{min-height:50px;padding:0 28px;margin-top:6px;font:800 17px system-ui,-apple-system,sans-serif;border:0;border-radius:14px;background:#ffd84a;color:#12091c;cursor:pointer;box-shadow:0 4px 0 #0007}
+#sbclose,#ihclose{min-height:50px;padding:0 28px;margin-top:6px;font:800 17px system-ui,-apple-system,sans-serif;border:0;border-radius:14px;background:#ffd84a;color:#12091c;cursor:pointer;box-shadow:0 4px 0 #0007}
 </style></head><body>
 <canvas id="c" aria-label="Glowroom Arcade. Walk up to a cabinet to play." role="application"></canvas>
 <div id="ring"><div id="knob"></div></div>
-<div id="hint">Drag to walk &middot; walk up to a cabinet &middot; or tap one</div>
+<div id="hint">Drag to walk &middot; tap a cabinet to play</div>
 <button id="play" type="button"></button>
-<button id="mus" type="button" aria-pressed="false">♪ MUSIC OFF</button>
+<button id="inst" type="button" hidden aria-label="Install the arcade as an app" title="Install app">⬇</button>
+<div id="ih"><div class="sbcard" role="dialog" aria-label="Install the arcade"><h2>INSTALL THE ARCADE</h2><p>Tap the <b>Share</b> button in Safari, then <b>Add to Home Screen</b>. It opens full screen like an app.</p><button id="ihclose" type="button" class="sbclose">Got it</button></div></div>
+<button id="mus" type="button" aria-pressed="false" aria-label="Music off" title="Music">♪</button>
 <div id="fade"></div>
 <div id="sb"><div class="sbcard" role="dialog" aria-label="High scores"><h2>HIGH SCORES</h2><div id="sbtabs"></div><div id="sbmodes"></div><ol id="sblist"></ol><div id="sbnote"></div><button id="sbclose" type="button">Close</button></div></div>
 <script src="glow-config.js"></script><script src="glow-scores.js"></script>
@@ -396,12 +413,24 @@ const MUS=(()=>{
  return{start,stop,vis,render,get on(){return on}};
 })();
 const musBtn=$('mus');let musPref=false;try{musPref=localStorage.getItem('glow-hub-music')==='1'}catch(e){}
-function musUI(){musBtn.textContent=musPref?'♪ MUSIC ON':'♪ MUSIC OFF';musBtn.setAttribute('aria-pressed',String(musPref));musBtn.classList.toggle('on',musPref)}
+function musUI(){musBtn.setAttribute('aria-label',musPref?'Music on':'Music off');musBtn.setAttribute('aria-pressed',String(musPref));musBtn.classList.toggle('on',musPref)}
 musUI();
 musBtn.onclick=()=>{musPref=!musPref;try{localStorage.setItem('glow-hub-music',musPref?'1':'0')}catch(e){}musUI();if(musPref)MUS.start();else MUS.stop()};
 // browsers only allow sound after a tap, so a player who left it on starts it with their first tap or key
 if(musPref){const arm=()=>{removeEventListener('pointerdown',arm,true);removeEventListener('keydown',arm,true);if(musPref&&!MUS.on)MUS.start()};addEventListener('pointerdown',arm,true);addEventListener('keydown',arm,true)}
 document.addEventListener('visibilitychange',()=>MUS.vis(!document.hidden));
+
+// ---------- install as an app ----------
+if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+const inst=$('inst'),ih=$('ih');let dip=null;
+const standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+const iosDev=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+// Android and desktop Chrome offer a real install prompt; iPhones need the Share menu, so we show how
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;if(!standalone)inst.hidden=false});
+if(iosDev&&!standalone)inst.hidden=false;
+inst.onclick=async()=>{if(dip){const d=dip;dip=null;inst.hidden=true;try{d.prompt();await d.userChoice}catch(e){}}else ih.classList.add('on')};
+$('ihclose').onclick=()=>ih.classList.remove('on');
+addEventListener('appinstalled',()=>{inst.hidden=true});
 
 // ---------- sizing + loop ----------
 function fit(){const s=Math.min(innerWidth/W,innerHeight/H),k=s>=2?Math.floor(s*2)/2:s;cv.style.width=Math.floor(W*k)+'px';cv.style.height=Math.floor(H*k)+'px'}
