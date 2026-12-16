@@ -3,7 +3,7 @@
    API (all optional-chain safe: window.GlowScores && GlowScores.submit(...)):
      GlowScores.submit({game, score, mode, label})  -> shows "enter initials" + top 10, resolves when closed
      GlowScores.board({game, mode, label})          -> shows top 10 only, resolves when closed
-     GlowScores.top(game, mode, n)                  -> Promise of [{initials, score}]
+     GlowScores.top(game, mode, n)                  -> Promise of [{initials, score}]; a mode ending in * (like "obsidian-*") matches every mode with that start
      GlowScores.modes(game)                         -> Promise of the modes that have scores, most-played first
      GlowScores.champions()                         -> Promise of {game:{initials,score}}, best score per game in any mode
    game must be a folder id: clover-glen, little-lumberjack, solar-drift, bramble, dragon-eater,
@@ -22,9 +22,10 @@
  function dedupe(rows,n){var seen={},out=[];for(var i=0;i<rows.length&&out.length<n;i++){var r=rows[i];if(seen[r.initials])continue;seen[r.initials]=1;out.push({initials:r.initials,score:Number(r.score)})}return out}
  function top(game,mode,n){
   n=n||10;var c=cfg();
-  if(!c)return Promise.resolve({rows:localTop(game,mode,n),online:false});
-  var q=c.url+'/rest/v1/scores?select=initials,score&game=eq.'+encodeURIComponent(game)+'&mode=eq.'+encodeURIComponent(mode||'')+'&order=score.desc&limit=60';
-  return fetch(q,{headers:headers(c),signal:timeout(6000)}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(rows){return{rows:dedupe(rows,n),online:true}}).catch(function(){return{rows:localTop(game,mode,n),online:false}});
+  var wild=mode&&mode.slice(-1)==='*';
+  if(!c)return Promise.resolve({rows:wild?[]:localTop(game,mode,n),online:false});
+  var q=c.url+'/rest/v1/scores?select=initials,score&game=eq.'+encodeURIComponent(game)+'&mode='+(wild?'like.':'eq.')+encodeURIComponent(mode||'')+'&order=score.desc&limit=60';
+  return fetch(q,{headers:headers(c),signal:timeout(6000)}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(rows){return{rows:dedupe(rows,n),online:true}}).catch(function(){return{rows:wild?[]:localTop(game,mode,n),online:false}});
  }
  function post(game,mode,ini,score){
   var c=cfg();if(!c)return Promise.resolve(false);
