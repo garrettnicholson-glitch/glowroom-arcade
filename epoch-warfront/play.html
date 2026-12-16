@@ -7,5 +7,17 @@
 <body class="player">
 <header class="bar"><a class="brand" href="../#games">All games</a><strong>EPOCH — Warfront</strong><a href="index.html">Open game directly</a></header>
 <iframe src="index.html" title="EPOCH — Warfront" allow="fullscreen" allowfullscreen></iframe>
+<script>
+// Installed Android app: the page can be laid out underneath the phone's navigation bar, which hid the unit
+// prices. Keep the game clear of it. Ordinary browser tabs, iPhones and desktops are left alone.
+(() => {
+ const fit = () => {
+  const app = !matchMedia("(display-mode: browser)").matches, tall = innerHeight > screen.height * .9;
+  const lift = /Android/i.test(navigator.userAgent) && innerHeight > innerWidth && (app || tall);
+  document.body.style.cssText = lift ? "box-sizing:border-box;padding-bottom:60px;background:#0a0f18" : "";
+ };
+ fit(), addEventListener("resize", fit);
+})();
+</script>
 </body>
 </html>
