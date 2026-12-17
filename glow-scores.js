@@ -7,7 +7,7 @@
      GlowScores.modes(game)                         -> Promise of the modes that have scores, most-played first
      GlowScores.champions()                         -> Promise of {game:{initials,score}}, best score per game in any mode
    game must be a folder id: clover-glen, little-lumberjack, solar-drift, bramble, dragon-eater,
-   epoch-warfront, moonlight-pop, star-eater, terms-and-collisions. mode is optional text like "hard" (max 24 chars). */
+   epoch-warfront, moonlight-pop, star-eater, terms-and-collisions, neon-nova-84. mode is optional text like "hard" (max 24 chars). */
 (function(){
  'use strict';
  var BAD={ASS:1,SEX:1,FUK:1,FCK:1,FUC:1,CUM:1,TIT:1,DIK:1,DCK:1,FAG:1,NIG:1,KKK:1,WTF:1};
