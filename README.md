@@ -1,8 +1,8 @@
 # Glowroom Arcade
 
-A browser arcade: one walkable neon hub and eight games. Static files only, no build step.
+A browser arcade: one walkable neon hub and nine games. Static files only, no build step.
 
-Games: Clover Glen, Little Lumberjack, Solar Drift, Bramble — Field & Feather, Dragon Eater, EPOCH — Warfront, Moonlight Pop, Star Eater.
+Games: Clover Glen, Little Lumberjack, Solar Drift, Bramble — Field & Feather, Dragon Eater, EPOCH — Warfront, Moonlight Pop, Star Eater, Terms and Collisions.
 
 Archived: `family-fighters/` is still in the site (open /family-fighters/ directly) but is no longer on the hub. Dragon Eater took its cabinet.
 
