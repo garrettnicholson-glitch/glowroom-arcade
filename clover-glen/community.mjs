@@ -14,5 +14,9 @@ export function ribbons(s){return [
  {id:'blanket',icon:'▧',title:'Warm hands, warm hearts',earned:s.blanketsSold>0,detail:'Sell your first wool blanket.'},
  {id:'neighbor',icon:'✉',title:'A good neighbor',earned:(s.ordersCompleted||0)>=3,detail:'Deliver three community orders.'},
  {id:'wanderer',icon:'⌖',title:'A valley well wandered',earned:!!s.explorerReward,detail:'Discover all five places · 75-coin reward.'},
- {id:'shop',icon:'✿',title:'The prettiest little stall',earned:['flowers','bunting','sign'].every(k=>s.bought[k]),detail:'Add flowers, bunting, and a carved sign.'}
+ {id:'shop',icon:'✿',title:'The prettiest little stall',earned:['flowers','bunting','sign'].every(k=>s.bought[k]),detail:'Add flowers, bunting, and a carved sign.'},
+ {id:'lucky',icon:'☘',title:'A lucky day',earned:(s.luckyDays||0)>0,detail:'Find all five golden clovers in one day.'},
+ {id:'fox',icon:'✦',title:'Not today, fox',earned:(s.foxesChased||0)>0,detail:'Chase a sneaky fox away from the flock.'},
+ {id:'roundup',icon:'⏱',title:'Quick round-up',earned:s.bestRoundup!=null&&s.bestRoundup<15,detail:'Round up a ready flock in under 15 seconds.'},
+ {id:'flock',icon:'♧',title:'A full meadow',earned:s.sheep.length>=10,detail:'Grow your flock to ten sheep.'}
 ]}

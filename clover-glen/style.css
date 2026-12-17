@@ -22,3 +22,6 @@
 
 /* Retain the hosted Journal collapse control alongside the mobile layout. */
 .journal-toggle{display:none}.touch-ui .quest .journal-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0;border:0;background:none;text-align:left;font-weight:600;font-size:13px;gap:16px}.touch-ui .journal-toggle-icon{font-size:22px;transform:rotate(180deg)}.touch-ui .quest.is-collapsed .journal-toggle-icon{transform:none}.touch-ui .quest.is-collapsed #journalDetails{display:none}.touch-ui .quest.is-collapsed{width:132px;padding:0 14px;border-radius:4px 16px 16px 16px}.touch-ui .quest:not(.is-collapsed) .journal-toggle{margin-bottom:10px;border-bottom:1px solid #dce2c9}.touch-ui .quest .quest-heading{display:block}
+
+#clovers{color:#8a6a1c;white-space:nowrap;font-weight:600}#roundupTimer{position:absolute;left:50%;transform:translateX(-50%);top:max(25px,env(safe-area-inset-top));z-index:3;background:#315944;color:#fff8e4;border-radius:20px;padding:9px 16px;font-size:13px;font-weight:600;box-shadow:0 4px 18px #18362133;pointer-events:none;white-space:nowrap}@media(max-width:600px){#roundupTimer{top:calc(max(12px,env(safe-area-inset-top)) + 104px);left:auto;right:16px;transform:none;font-size:12px;padding:8px 13px}.touch-ui .status #clovers{flex-shrink:0}}
+#fatal{z-index:30}
