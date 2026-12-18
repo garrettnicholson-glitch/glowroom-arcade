@@ -2,7 +2,7 @@ import { makeHost, memoryDb, NAME, BAD } from './host.js';
 import { rank, handName, TURN_MS } from './engine.js';
 import { face, makeArt } from './art.js';
 import * as snd from './sound.js';
-import { ITEMS, GUARDS, level } from './goods.js';
+import { ITEMS, GUARDS, level, pull } from './goods.js';
 import { makeSlots } from './slots.js';
 import { makePanels, float, slide, picture } from './panels.js';
 const $ = id => document.getElementById(id), usd = n => '$' + Number(n).toLocaleString('en-US'), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e };
@@ -177,7 +177,11 @@ const houseText = () => prof.house_left == null ? 'House money' : prof.house_lef
 let greeted = false, dry = false; function know(m) { if (m && m.stats) { prof = m; ui.synced() } }
 function newGuards() { if (local) return; const have = GUARDS.filter(g => g[4](prof) >= g[5]).map(g => g[0]); let old = []; try { old = JSON.parse(localStorage.getItem('glow-poker-guards')) || [] } catch (e) { } const fresh = have.filter(x => !old.includes(x)); if (!fresh.length) return; try { localStorage.setItem('glow-poker-guards', JSON.stringify(have)) } catch (e) { } const g = GUARDS.find(g => g[0] === fresh[0]); toast(fresh.length > 1 ? 'You won ' + fresh.length + ' card guards!' : 'New card guard: ' + g[2] + ' ' + g[1], 'Look', ui.cases) }
 $('bAtm').onclick = $('bust').onclick = ui.atm; $('bBar').onclick = () => ui.bar(); seats.forEach((u, i) => { u.e.onclick = () => { if (V) i === V.me ? ui.cases() : ui.bar(i) } }); $('bHands').onclick = () => { ui.rail(); if (S) render(S, V && V.phase === 'done' && !running ? lastWin(V) : null) }; $('dTreats').onclick = ui.treats;
-const slots = makeSlots({ snd: k => snd.play(k), left: () => local ? 1 : prof.house_left, async spin() { const r = await deal({ op: 'spin' }); if (r.money != null) money = r.money; if (!local) know(r.me); keep(); return r.got }, paid(r, three) { if (!$('room').hidden) { bank(); if (three) art.celebrate(art.w / 2, art.h * .8, r.paid >= 100 ? 140 : 50); if (r.paid >= 50) boom(r.r[0] === 'eagle' ? 'Jackpot!' : usd(r.paid) + '!') } } });
+const slots = makeSlots({ snd: k => snd.play(k), sheet: (t, d) => ui.sheet(t, d), async spin(bet) {
+    if (local) { const p = pull(n => Math.floor(Math.random() * n)); return { r: p.r, paid: bet * p.mult } } // practice: nothing is saved
+    const r = await rpc('poker_pull', { p_code: me.code, p_stake: bet }); if (r.say) throw new Error(r.say); spun = r; return r;
+  }, paid(r, three, bet) { if (spun) { money = spun.money; know(spun.me); spun = null; keep() } if ($('room').hidden) return; bank(); if (three && bet) art.celebrate(art.w / 2, art.h * .8, r.paid >= 250 ? 140 : 50); if (bet && three && r.paid >= bet * 15) boom(r.r[0] === 'eagle' ? 'Jackpot!' : usd(r.paid) + '!') } });
+let spun = null;
 const slotBtn = () => { $('bSlots').setAttribute('aria-pressed', slots.on); $('ctl').classList.toggle('sl', slots.on) }; try { slots.toggle(localStorage.getItem('glow-poker-slots') === '1') } catch (e) { } slotBtn();
 $('bSlots').onclick = () => { slots.toggle(); slotBtn(); try { localStorage.setItem('glow-poker-slots', slots.on ? '1' : '0') } catch (e) { } const turn = !$('play').hidden; slots.show(!turn); if (slots.on && turn) toast('Screaming Eagle is loaded. It pops up as soon as your turn is done.') }; $('dCase').onclick = ui.cases;
 $('up').onclick = quit;
