@@ -9,9 +9,7 @@ export function makeServer(url, key) {
   };
   const patch = async (id, body) => { const r = await fetch(url + '/rest/v1/poker_players?id=eq.' + id, { method: 'PATCH', headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error('patch ' + r.status) };
   const host = makeHost({
-    create: (c, n) => call('rpc/poker_create', { p_code: c, p_name: n }),
     auth: (c, k) => call('rpc/poker_auth', { p_code: c, p_kind: k === 'real' || k === 'bots' ? k : null }),
-    rename: (id, name) => patch(id, { name }),
     guard: (id, guard) => patch(id, { guard }),
     reward: (id, what) => call('rpc/poker_reward', { p_id: id, p_what: what }),
     gone: id => patch(id, { playing: null, playing_at: null }),

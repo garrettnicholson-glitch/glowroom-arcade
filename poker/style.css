@@ -17,8 +17,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 h1{font:400 clamp(44px,14vw,66px)/.86 var(--disp);margin:26px 0 158px;text-align:center;color:var(--cream);text-shadow:0 3px 0 var(--pink),0 6px 0 #7a0a45,0 12px 24px #000a}
 .purse{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 14px}
 .purse b{font:400 40px/1 var(--disp);color:var(--gold)}
-#nm{width:118px;height:52px;border:3px solid var(--gold);border-radius:12px;background:var(--deep);text-align:center;font:800 26px/1 Rubik,system-ui,sans-serif;letter-spacing:.16em;text-indent:.16em;text-transform:uppercase}
-.purse label{font-size:14px;text-align:right}.purse label span{display:block;margin-bottom:4px}
+/* letters and PIN */
+.card-in{padding:16px 16px 14px;margin:0 0 14px;border-radius:20px;background:var(--deep);border:3px solid var(--gold)}.card-in h2{margin:0 0 6px;font-size:27px}.card-in .small{margin:0 0 12px;font-size:14px}.pair{display:flex;gap:12px}.pair label{flex:1;font-size:14px;font-weight:700}.pair input{display:block;width:100%;height:58px;margin-top:5px;border:0;border-radius:13px;background:var(--cream);color:var(--deep);text-align:center;font:800 27px/1 Rubik,system-ui,sans-serif;letter-spacing:.2em;text-indent:.2em}#nm{text-transform:uppercase}#loginE{min-height:21px;margin:10px 0 2px;font-weight:700;color:#ffb0ce}#who{text-align:right}#who b{display:block;font-size:30px;color:var(--cream)}#who .link{margin:0;padding:4px 0;min-height:36px}
 .go{display:block;width:100%;text-align:left;padding:15px 18px 16px;margin:0 0 12px;border-radius:20px;color:var(--deep);box-shadow:0 6px 0 #0007}
 .go:active{transform:translateY(4px);box-shadow:0 2px 0 #0007}
 .go b{display:block;font:400 25px/1.1 var(--disp)}.go span{display:block;font-weight:600;font-size:14px;margin-top:3px}

@@ -19,9 +19,10 @@ export function makeHost(db, clock = Date.now) {
     }
     throw oops('The table is busy. Try again.');
   }
-  const mine = p => ({ hands: p.hands || 0, money: p.money, stats: p.stats || {}, guard: p.guard || null, pan: p.pan || 0, pan_in: p.pan_in || 0, gift: !!p.gift, atm_in: p.atm_in || 0, house_left: p.house_left });
+  const mine = p => ({ hands: p.hands || 0, money: p.money, stats: p.stats || {}, guard: p.guard || null, pan: p.pan || 0, pan_in: p.pan_in || 0, gift: !!p.gift, atm_in: p.atm_in || 0, house_left: p.house_left, pin: p.pin });
   return async function handle(q) {
     const name = String(q.name || '').toUpperCase();
+    if ((q.op === 'new' && !db.create) || (q.op === 'rename' && !db.rename)) throw oops('Poker has a login now. Close the arcade, open it again and use your three letters and a PIN.');
     if (q.op === 'new') {
       if (!NAME.test(name) || BAD.includes(name)) throw oops('Pick three different letters.');
       const code = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => CODE[b % 32]).join('');

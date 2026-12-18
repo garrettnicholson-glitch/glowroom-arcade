@@ -21,42 +21,56 @@ const rpc = (fn, b) => post('/rest/v1/rpc/' + fn, b || {}, 7000);
 function keep() { if (me && !local) { me.money = money; store.set(me) } }
 
 // ---------- front door ----------
-const nm = $('nm'); nm.oninput = () => { nm.value = nm.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); $('err').textContent = '' };
+const nm = $('nm'), pin = $('pin'); let fresh3 = ''; // the letters we are offering to start a new player with
+nm.oninput = () => { nm.value = nm.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); offer('') }; pin.oninput = () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 4); $('loginE').textContent = '' };
+function offer(n) { fresh3 = n; $('loginN').hidden = !n; nm.readOnly = !!n; $('loginE').textContent = ''; form() }
+function form() { // three shapes: log in, start a new player, or (already in, no PIN yet) pick a PIN
+  const pick = !!me && !prof.pin; $('login').hidden = !!me && !!prof.pin; $('nmBox').hidden = pick; pin.autocomplete = pick || fresh3 ? 'new-password' : 'current-password';
+  $('loginT').textContent = pick ? 'Pick a PIN, ' + me.name : fresh3 ? 'New player ' + fresh3 + '?' : "Who's playing?"; $('loginB').textContent = pick ? 'Save my PIN' : fresh3 ? 'Start with $1,000' : 'Let me in';
+  $('loginP').textContent = pick ? 'Four numbers you will remember. Your money stays put, and your letters and PIN get you in on any other phone or computer.' : fresh3 ? 'Nobody is using ' + fresh3 + ' yet. Remember that PIN, it gets you back in on any phone or computer.' : 'Same letters and PIN on every phone and computer. New here? Pick any three letters and a PIN.';
+}
+function signedIn(r) { me = { code: r.code, name: r.me.name }; money = r.me.money; know(r.me); keep(); pin.value = ''; offer(''); try { localStorage.setItem('glow-initials', JSON.stringify(me.name)) } catch (e) { } }
+function signOut(msg) { me = null; money = 1000; prof = { hands: 0, money: 1000, stats: {}, pan: 0, pan_in: 1, atm_in: 1 }; try { localStorage.removeItem('glow-poker') } catch (e) { } nm.value = pin.value = ''; offer(''); door(); $('loginE').textContent = msg || '' }
+let entering = false; $('login').onsubmit = async e => {
+  e.preventDefault(); if (entering) return; const E = $('loginE'), pick = !!me; E.textContent = ''; snd.wake();
+  if (!pick && (!NAME.test(nm.value) || BAD.includes(nm.value))) { E.textContent = BAD.includes(nm.value) ? 'Try three different letters.' : 'Put in your three letters.'; return nm.focus() } if (!/^\d{4}$/.test(pin.value)) { E.textContent = 'The PIN is four numbers.'; return pin.focus() }
+  entering = true; $('loginB').disabled = true;
+  try {
+    const r = pick ? await rpc('poker_setpin', { p_code: me.code, p_pin: pin.value }) : await rpc('poker_enter', { p_name: nm.value, p_pin: pin.value, p_new: !!fresh3 });
+    if (r.missing) offer(nm.value); else if (r.say) { E.textContent = r.say; pin.value = ''; pin.focus() } else if (pick) { know(r.me); pin.value = ''; pin.blur(); door(); refresh() } else { signedIn(r); pin.blur(); door(); refresh() }
+  } catch (x) { E.textContent = x.net ? 'No connection. You can still play a practice game against the computers.' : x.message; if (x.net) { $('ready').hidden = $('gobots').hidden = false; for (const id of ['goreal', 'buy']) $(id).hidden = true } } finally { entering = false; $('loginB').disabled = false }
+};
+$('loginN').onclick = () => { offer(''); nm.select() }; $('switch').onclick = () => signOut();
 function door() {
-  $('cash').textContent = usd(money); $('purseL').textContent = me ? 'Bankroll, level ' + level(prof) : 'You start with'; $('nmL').hidden = !!me; $('showcode').hidden = !me; $('botinfo').textContent = !me || prof.house_left == null ? "Lose and it's on the house. Win and you keep it, up to $500 a day." : prof.house_left > 0 ? "Lose and it's on the house. You can still win " + usd(prof.house_left) + ' today.' : "You cleaned out the house today. Play for fun, it pays again tomorrow."; $('dTreats').parentNode.hidden = !me; $('dTreats').classList.toggle('dot', ui.ready());
-  if (me) nm.value = me.name; else if (!nm.value) try { nm.value = (JSON.parse(localStorage.getItem('glow-initials')) || '').slice(0, 3) } catch (e) { }
+  $('cash').textContent = usd(money); $('purseL').textContent = me ? 'Bankroll, level ' + level(prof) : 'You start with'; form(); $('who').hidden = !me; if (me) $('who').firstChild.textContent = me.name; $('switch').hidden = !prof.pin; $('ready').hidden = !me || !prof.pin; $('goreal').hidden = $('buy').hidden = false; $('botinfo').textContent = !me || prof.house_left == null ? "Lose and it's on the house. Win and you keep it, up to $500 a day." : prof.house_left > 0 ? "Lose and it's on the house. You can still win " + usd(prof.house_left) + ' today.' : "You cleaned out the house today. Play for fun, it pays again tomorrow."; $('dTreats').parentNode.hidden = !me; $('dTreats').classList.toggle('dot', ui.ready());
+  if (!me && !nm.value && document.activeElement !== nm) try { nm.value = (JSON.parse(localStorage.getItem('glow-initials')) || '').slice(0, 3) } catch (e) { }
   const B = $('buy'); B.textContent = ''; B.append(el('span', '', 'Bring')); const opts = [200, 500, 1000]; if (money < 200) opts[0] = money; if (buyin > money) buyin = opts[0];
   opts.forEach(v => { const b = el('button', v === buyin ? 'on' : '', usd(v)); b.type = 'button'; b.disabled = v > money || v < 10; b.onclick = () => { buyin = v; door() }; B.append(b) });
 }
 async function refresh() {
-  if (!$('room').hidden) return; door();
+  if (!$('room').hidden) return; door(); const who = me;
   try {
     const [l, top, m] = await Promise.all([rpc('poker_lobby'), rpc('poker_top', { p_n: 10 }), me ? rpc('poker_me', { p_code: me.code }) : null]);
-    if (m && $('door').hidden === false) { money = m.money; know(m); me.name = m.name; keep(); if (document.activeElement !== nm) door(); else $('cash').textContent = usd(money) }
+    if (me !== who) return; // signed in or out while we were asking
+    if (me && !m && $('room').hidden && !busy) return signOut('This device was signed in to an account that is gone. Log in with your letters and PIN.');
+    if (m && $('door').hidden === false) { money = m.money; know(m); me.name = m.name; keep(); door() }
     const n = l.real.length; $('goreal').classList.toggle('lit', n > 0); $('realinfo').textContent = n ? (n === 1 ? l.real[0] + ' is sitting there right now.' : l.real.join(', ') + ' are playing right now.') + ' What you lose, they keep.' : 'What you lose, they keep. Nobody is there yet: sit down and the arcade lights up.';
     const O = $('top'); O.textContent = ''; let marked = false; top.forEach((r, i) => { const mine = !marked && m && r.name === m.name && r.money === m.money && m.hands > 0, li = el('li', mine ? 'me' : ''); if (mine) marked = true; li.append(el('i', '', i + 1), el('b', '', r.name), el('span', '', usd(r.money))); O.append(li) }); if (!top.length) O.append(el('li', '', 'Nobody has played a hand yet.'));
-    if (m && !greeted && $('room').hidden && !busy) { greeted = true; if (ui.ready()) ui.treats() }
+    if (m && m.pin && !greeted && $('room').hidden && !busy) { greeted = true; if (ui.ready()) ui.treats() }
   } catch (e) { if (!$('top').children.length) $('top').append(el('li', '', 'The board shows up when you have a signal.')) }
-}
-async function ensure() {
-  const n = nm.value.toUpperCase(); if (!NAME.test(n) || BAD.includes(n)) { nm.focus(); throw new Error(BAD.includes(n) ? 'Try three different letters.' : 'Pick three letters first.') }
-  if (!me) { const r = await post('/functions/v1/poker', { op: 'new', name: n }); me = { code: r.code, name: r.name }; money = r.money; know(r.me); keep(); try { localStorage.setItem('glow-initials', JSON.stringify(n)) } catch (e) { } }
-  else if (me.name !== n) { const r = await deal({ op: 'rename', name: n }); me.name = r.name; keep() }
 }
 let busy = false;
 async function enter(kind) {
   if (busy) return; busy = true; snd.wake(); $('err').textContent = ''; local = null; const b = $(kind === 'bots' ? 'gobots' : 'goreal'); b.style.opacity = .6;
   try {
-    let r; try { await ensure(); r = await deal({ op: 'sit', kind, buyin }) } catch (e) {
+    let r; try { if (!me) throw Object.assign(new Error('Log in first.'), { net: true }); r = await deal({ op: 'sit', kind, buyin }) } catch (e) {
       if (!(e.net && kind === 'bots')) throw e; // no signal: deal a practice game on this device
       const db = memoryDb(), host = makeHost(db), p = await host({ op: 'new', name: NAME.test(nm.value) ? nm.value : 'YOU' }); local = { host, code: p.code }; r = await deal({ op: 'sit', kind });
     }
     open(kind, r);
-  } catch (e) { $('err').textContent = e.message; $('err').scrollIntoView({ block: 'center' }); if (e.message.includes('does not exist')) { me = null; door() } } finally { busy = false; b.style.opacity = '' }
+  } catch (e) { $('err').textContent = e.message; $('err').scrollIntoView({ block: 'center' }); if (e.message.includes('does not exist')) signOut('Log in with your letters and PIN.') } finally { busy = false; b.style.opacity = '' }
 }
 $('gobots').onclick = () => enter('bots'); $('goreal').onclick = () => enter('real');
-$('showcode').onclick = () => { const b = $('showcode'); b.textContent = 'Your code: ' + me.code + '. Keep it private: whoever has it has your money.'; try { navigator.clipboard.writeText(me.code).catch(() => { }) } catch (e) { } };
-$('usecode').onclick = async () => { const v = (prompt('Type the player code from your other device') || '').trim().toUpperCase(); if (!v) return; try { const m = await rpc('poker_me', { p_code: v }); if (!m) throw new Error('That player code does not exist.'); me = { code: v, name: m.name }; money = m.money; know(m); keep(); nm.value = m.name; $('err').textContent = ''; refresh() } catch (e) { $('err').textContent = e.message } };
 
 // ---------- the room ----------
 const art = makeArt($('still'), $('fx')), stage = $('stage'); let kind = 'bots', V = null, S = null, queue = [], running = false, mine = {}, seq = 0, skew = 0, pollT = 0, beatT = 0, nextT = 0, shown = 1000, after = null, sid = 0, sending = false;

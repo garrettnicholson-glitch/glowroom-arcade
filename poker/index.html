@@ -9,15 +9,18 @@
 <main id="door"><div class="in">
  <h1>Funkhouse Hold'em</h1>
  <div class="purse"><div><div class="small" id="purseL">You start with</div><b id="cash">$1,000</b></div>
-  <label><span id="nmL">Your three letters</span><input id="nm" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your three letters"></label></div>
+  <div id="who" hidden><b></b><button class="link" id="switch" type="button">Switch player</button></div></div>
+ <form id="login" class="card-in"><h2 id="loginT">Who's playing?</h2><p class="small" id="loginP"></p>
+  <div class="pair"><label id="nmBox">Three letters<input id="nm" name="username" maxlength="3" autocomplete="username" autocapitalize="characters" spellcheck="false"></label><label>PIN<input id="pin" name="password" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="current-password"></label></div>
+  <p id="loginE" role="alert"></p><button class="go2" id="loginB" type="submit">Let me in</button><button class="link" id="loginN" type="button" hidden>Different letters</button></form>
  <p id="err" role="alert"></p>
+ <div id="ready">
  <div class="two"><button type="button" id="dTreats"><span class="box">🎁</span> Treats</button><button type="button" id="dCase">🦆 Card guards</button></div>
  <button class="go" id="gobots" type="button"><b>Play the computers</b><span id="botinfo">Lose and it's on the house. Win and you keep it.</span></button>
  <button class="go" id="goreal" type="button"><b>Play real people</b><span id="realinfo">What you lose, they keep.</span></button>
- <div class="buy" id="buy"><span>Bring</span></div>
+ <div class="buy" id="buy"><span>Bring</span></div></div>
  <h2>High rollers</h2><ol id="top"></ol>
- <p class="small">All play money. Your bankroll is saved and follows you on this device.</p>
- <div id="codebox"><button class="link" id="showcode" type="button">Show my player code</button><button class="link" id="usecode" type="button">Use a code from another device</button></div>
+ <p class="small">All play money. Your letters and PIN get you back into your bankroll on any phone or computer.</p>
 </div></main>
 <main id="room" hidden>
  <header><div class="m"><b id="money">$1,000</b><span id="kind"></span></div><button class="ib" id="bChat" type="button" aria-expanded="false" aria-controls="chat">💬 Chat</button><button class="ib ic" id="mus" type="button" aria-label="Music" aria-pressed="true">🎵</button><button class="ib ic" id="snd" type="button" aria-label="Sound" aria-pressed="true">🔊</button><button class="ib" id="up" type="button">Get up</button></header>
