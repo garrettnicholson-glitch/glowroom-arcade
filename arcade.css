@@ -1,5 +1,7 @@
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#100d19;color:#fff7e8}
 *{box-sizing:border-box}
+/* a long press shouldn't highlight text or pop up the copy menu; typing boxes still work normally */
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}
 body{margin:0}
 a{color:inherit}
 a:focus-visible{outline:3px solid white;outline-offset:4px}

@@ -10,6 +10,8 @@
    epoch-warfront, moonlight-pop, star-eater, terms-and-collisions, neon-nova-84. mode is optional text like "hard" (max 24 chars). */
 (function(){
  'use strict';
+ // every game loads this file, so this stops a long press from highlighting text anywhere in the arcade (typing boxes still work)
+ var ns=document.createElement('style');ns.textContent='*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}';document.head.appendChild(ns);
  var BAD={ASS:1,SEX:1,FUK:1,FCK:1,FUC:1,CUM:1,TIT:1,DIK:1,DCK:1,FAG:1,NIG:1,KKK:1,WTF:1};
  function cfg(){var c=window.GLOW_SCORES||{};return c.url&&c.key?{url:String(c.url).replace(/\/+$/,''),key:c.key}:null}
  function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}

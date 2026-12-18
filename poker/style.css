@@ -3,8 +3,11 @@
 @font-face{font-family:Rubik;src:url(fonts/rubik.woff2) format("woff2");font-weight:300 900;font-display:swap}
 :root{--plum:#2a0a2e;--deep:#16041b;--orange:#ff6a1a;--gold:#ffb81c;--pink:#e5157a;--teal:#12b5a6;--cream:#fff1d0;--disp:Shrikhand,"Cooper Black","Arial Black",serif;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* a long press shouldn't highlight text or pop up the copy menu; typing boxes and your player code still can */
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}
+#showcode{-webkit-user-select:text;user-select:text}
 html,body{margin:0;height:100%;background:var(--deep);color:var(--cream);font:500 15px/1.4 Rubik,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
-button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;border:0}
+button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:0}
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
 /* ---------- front door ---------- */
