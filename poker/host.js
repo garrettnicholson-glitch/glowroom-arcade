@@ -19,7 +19,7 @@ export function makeHost(db, clock = Date.now) {
     }
     throw oops('The table is busy. Try again.');
   }
-  const mine = p => ({ hands: p.hands || 0, money: p.money, stats: p.stats || {}, guard: p.guard || null, pan: p.pan || 0, pan_in: p.pan_in || 0, gift: !!p.gift, atm_in: p.atm_in || 0 });
+  const mine = p => ({ hands: p.hands || 0, money: p.money, stats: p.stats || {}, guard: p.guard || null, pan: p.pan || 0, pan_in: p.pan_in || 0, gift: !!p.gift, atm_in: p.atm_in || 0, house_left: p.house_left });
   return async function handle(q) {
     const name = String(q.name || '').toUpperCase();
     if (q.op === 'new') {
@@ -89,8 +89,8 @@ export function memoryDb(clock = Date.now) {
   const P = [], T = {}; const copy = o => JSON.parse(JSON.stringify(o));
   return {
     P, T,
-    create: async (code, name) => { const p = { id: 'p' + P.length, code, name, money: 1000, look: P.length % 8, at: clock(), hands: 0, stats: {}, guard: null, pan: 0, gift: true }; P.push(p); return copy(p) },
-    auth: async (code, kind) => { const p = P.find(p => p.code === code); if (p && kind) p.at = clock(); return p ? { ...copy(p), pan_in: Math.max(0, Math.ceil(((p.panT || 0) - clock()) / 1000)), atm_in: Math.max(0, Math.ceil(((p.atmT || 0) - clock()) / 1000)) } : null },
+    create: async (code, name) => { const p = { id: 'p' + P.length, code, name, money: 1000, look: P.length % 8, house: {}, at: clock(), hands: 0, stats: {}, guard: null, pan: 0, gift: true }; P.push(p); return copy(p) },
+    auth: async (code, kind) => { const p = P.find(p => p.code === code); if (p && kind) p.at = clock(); return p ? { ...copy(p), house_left: Math.max(0, 500 - (p.house[Math.floor(clock() / 864e5)] || 0)), pan_in: Math.max(0, Math.ceil(((p.panT || 0) - clock()) / 1000)), atm_in: Math.max(0, Math.ceil(((p.atmT || 0) - clock()) / 1000)) } : null },
     rename: async (id, n) => { P.find(p => p.id === id).name = n }, gone: async id => { P.find(p => p.id === id).at = 0 },
     guard: async (id, g) => { P.find(p => p.id === id).guard = g },
     reward: async (id, what) => { const p = P.find(p => p.id === id), now = clock(); if (what === 'atm') { if (p.money >= 50 || now < (p.atmT || 0)) return null; p.atmT = now + 18e5; p.money += 200; return { got: 200 } }
@@ -98,6 +98,6 @@ export function memoryDb(clock = Date.now) {
       if (now < (p.panT || 0)) return null; p.panT = now + 288e5; p.pan++; let got = 100, ticket = p.pan === 6; if (ticket) { p.pan = 0; got += 500; p.stats.ticket = (p.stats.ticket || 0) + 1 } p.money += got; return { got, ticket } },
     reals: async () => Object.entries(T).filter(([, t]) => t.kind === 'real').map(([id, t]) => ({ id, pids: t.pids })),
     get: async id => T[id] ? { state: copy(T[id].state), version: T[id].version, seen: Object.fromEntries(P.map(p => [p.id, p.at])), cash: Object.fromEntries(P.map(p => [p.id, p.money])) } : null,
-    commit: async (id, kind, v, state, deltas, pids) => { if ((T[id] ? T[id].version : 0) !== v) return false; T[id] = { kind, version: v + 1, state: copy(state), pids }; for (const d of deltas) { const p = P.find(p => p.id === d.pid); p.money = Math.max(0, p.money + d.d); if (!d.x) p.hands++; for (const k in d.s || {}) p.stats[k] = (p.stats[k] || 0) + d.s[k] } return true }
+    commit: async (id, kind, v, state, deltas, pids) => { if ((T[id] ? T[id].version : 0) !== v) return false; T[id] = { kind, version: v + 1, state: copy(state), pids }; for (const d of deltas) { const p = P.find(p => p.id === d.pid); let n = d.d; if (kind === 'bots' && n > 0) { const day = Math.floor(clock() / 864e5), w = p.house[day] || 0; n = Math.min(n, 500 - w); p.house[day] = w + n } p.money = Math.max(0, p.money + n); if (!d.x) p.hands++; for (const k in d.s || {}) p.stats[k] = (p.stats[k] || 0) + d.s[k] } return true }
   };
 }

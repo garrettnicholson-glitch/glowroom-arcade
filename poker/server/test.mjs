@@ -47,6 +47,7 @@ for(let i=0;i<4000;i++){now+=1000;const t=r.table;assert(!JSON.stringify(r).incl
  else{assert(t.legal);const L=t.legal;const st=t.mine.length&&E.equity(t.mine,t.now.b,2,60);r=await H({op:'act',kind:'bots',code:a.code,k:t.k,type:st>.5&&L.raise?'raise':st>.25||!L.owe?'call':'fold',amount:Math.min(L.max,L.min*2),since:t.seq})}}
 console.log('bot hands',hands,'won',ups,'money/hand',((money-1000)/hands).toFixed(2));
 const ev={};for(const t of Object.values(db.T))for(const f of t.state.frames)ev[f.e.a||f.e.t]=(ev[f.e.a||f.e.t]||0)+1;console.log(ev);
+assert(Math.floor(now/864e5)<1&&money===1500,'daily cap');assert.equal((await H({op:'me',code:a.code})).me.house_left,0);now+=864e5;assert.equal((await H({op:'me',code:a.code})).me.house_left,500);
 await assert.rejects(H({op:'act',kind:'bots',code:a.code,k:-1,type:'fold'}));
 // real table: two people, zero sum, timeouts, walking away, going broke
 db.P[0].money=1000;const b=await H({op:'new',name:'RAY'}),sum=()=>db.P.reduce((t,p)=>t+p.money,0);

@@ -22,7 +22,7 @@ function keep() { if (me && !local) { me.money = money; store.set(me) } }
 // ---------- front door ----------
 const nm = $('nm'); nm.oninput = () => { nm.value = nm.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); $('err').textContent = '' };
 function door() {
-  $('cash').textContent = usd(money); $('purseL').textContent = me ? 'Bankroll, level ' + level(prof) : 'You start with'; $('nmL').hidden = !!me; $('showcode').hidden = !me; $('dTreats').parentNode.hidden = !me; $('dTreats').classList.toggle('dot', ui.ready());
+  $('cash').textContent = usd(money); $('purseL').textContent = me ? 'Bankroll, level ' + level(prof) : 'You start with'; $('nmL').hidden = !!me; $('showcode').hidden = !me; $('botinfo').textContent = !me || prof.house_left == null ? "Lose and it's on the house. Win and you keep it, up to $500 a day." : prof.house_left > 0 ? "Lose and it's on the house. You can still win " + usd(prof.house_left) + ' today.' : "You cleaned out the house today. Play for fun, it pays again tomorrow."; $('dTreats').parentNode.hidden = !me; $('dTreats').classList.toggle('dot', ui.ready());
   if (me) nm.value = me.name; else if (!nm.value) try { nm.value = (JSON.parse(localStorage.getItem('glow-initials')) || '').slice(0, 3) } catch (e) { }
   const B = $('buy'); B.textContent = ''; B.append(el('span', '', 'Bring')); const opts = [200, 500, 1000]; if (money < 200) opts[0] = money; if (buyin > money) buyin = opts[0];
   opts.forEach(v => { const b = el('button', v === buyin ? 'on' : '', usd(v)); b.type = 'button'; b.disabled = v > money || v < 10; b.onclick = () => { buyin = v; door() }; B.append(b) });
@@ -140,7 +140,7 @@ function settled() { // everything has been shown: now the buttons and the money
   if (!L && kind === 'real') { const x = S.seats[V.me]; if (x && x.in && !x.f && !x.a && V.phase !== 'done' && V.phase !== 'idle') $('pre').hidden = false; if (x && V.phase === 'done' && !x.st && !x.add) { $('waitT').textContent = 'Cleaned out!'; $('bust').hidden = false } }
 }
 let winKeep = {}; const lastWin = v => winKeep[v.n] || [];
-function bank() { const b = $('money'); if (money !== shown) { b.className = money > shown ? 'up' : 'dn'; setTimeout(() => b.className = '', 1200) } shown = money; b.textContent = usd(money) }
+function bank() { if (!local && kind === 'bots') { $('kind').textContent = houseText(); if (prof.house_left === 0 && !dry) toast('You cleaned out the house for today! It pays again tomorrow. Your buddies still pay out.'); dry = prof.house_left === 0 } const b = $('money'); if (money !== shown) { b.className = money > shown ? 'up' : 'dn'; setTimeout(() => b.className = '', 1200) } shown = money; b.textContent = usd(money) }
 function amount(v) { if (!V || !V.legal) return; const L = V.legal; v = Math.max(L.min, Math.min(L.max, Math.round(v))); if (L.max - v < 3) v = L.max; $('amt').value = v; $('br').dataset.v = v; $('br').textContent = v >= L.max ? 'All in ' + usd(v) : (S.cur ? 'Raise to ' : 'Bet ') + usd(v) }
 // dragging snaps to round numbers; the ends still reach the exact smallest and biggest bet
 $('amt').oninput = e => { const v = +e.target.value, L = V && V.legal; if (!L) return; const st = L.max - L.min > 1500 ? 25 : 5; amount(v <= L.min + 2 ? L.min : v >= L.max - 2 ? L.max : Math.round(v / st) * st) };
@@ -160,7 +160,7 @@ addEventListener('keydown', e => { if ($('room').hidden || !V || !V.legal || $('
 
 function open(k, r) {
   sid++; kind = k; queue = []; running = false; sending = false; mine = {}; winKeep = {}; seq = 0; after = null; V = S = null; $('door').hidden = true; $('room').hidden = false; $('play').hidden = true; $('wait').hidden = false; $('waitT').textContent = ''; $('nexth').hidden = true; $('tell').textContent = ''; toast();
-  shown = local ? r.money : money; $('money').textContent = usd(shown); $('kind').textContent = local ? "Practice: no signal, so it won't be saved" : k === 'bots' ? 'House money' : 'For keeps'; art.size();
+  shown = local ? r.money : money; $('money').textContent = usd(shown); $('kind').textContent = local ? "Practice: no signal, so it won't be saved" : k === 'bots' ? houseText() : 'For keeps'; art.size();
   if (r.table.phase !== 'done' && !r.table.frames.some(f => f.e.t === 'deal') && k === 'bots') r.table.frames = []; seq = 0; take(r); const id = sid;
   if (k === 'real') { const poll = async () => { if (id !== sid) return; if (!sending && !document.hidden) try { const q = await deal({ op: 'poll', kind, since: seq }); if (id === sid && !sending) take(q) } catch (e) { } if (id === sid) pollT = setTimeout(poll, V && V.phase === 'idle' ? 2500 : 1400) }; pollT = setTimeout(poll, 1400) }
   else if (!local) { const told = {}; const beat = async () => { if (id !== sid) return; if (!document.hidden) try { await rpc('poker_me', { p_code: me.code, p_here: true }); const l = await rpc('poker_lobby'); const who = l.real.join(', '); if (id === sid && who && !told[who] && money >= 10) { told[who] = 1; toast(who + (l.real.length > 1 ? ' are' : ' is') + ' at the real table.', 'Join', async () => { await quit(); enter('real') }) } } catch (e) { } if (id === sid) beatT = setTimeout(beat, 15000) }; beatT = setTimeout(beat, 4000) }
@@ -172,7 +172,8 @@ const call = async q => { const id = sid, inRoom = !$('room').hidden, r = await 
 const ui = makePanels({ call, others: () => !S || !V ? [] : S.seats.map((x, i) => x && i !== V.me && !x.gone && { i, n: x.n, pic: face(x.l) }).filter(Boolean), prof: () => prof, money: () => money, online: () => !local && !!me, kind: () => kind, seat: () => S && V && S.seats[V.me], playing: () => !!(V && kind === 'real' && V.phase !== 'idle' && V.phase !== 'done'), toast: m => toast(m),
   async reward(what) { const r = await deal({ op: 'reward', what }); money = r.money; know(r.me); keep(); if (!$('room').hidden) bank(); door(); return r.got },
   celebrate() { snd.wake(); snd.play('win'); if (!$('room').hidden) art.celebrate(art.w / 2, art.h / 2, 60) } });
-let greeted = false; function know(m) { if (m && m.stats) { prof = m; ui.synced() } }
+const houseText = () => prof.house_left == null ? 'House money' : prof.house_left > 0 ? usd(prof.house_left) + ' left to win today' : 'Just for fun till tomorrow';
+let greeted = false, dry = false; function know(m) { if (m && m.stats) { prof = m; ui.synced() } }
 function newGuards() { if (local) return; const have = GUARDS.filter(g => g[4](prof) >= g[5]).map(g => g[0]); let old = []; try { old = JSON.parse(localStorage.getItem('glow-poker-guards')) || [] } catch (e) { } const fresh = have.filter(x => !old.includes(x)); if (!fresh.length) return; try { localStorage.setItem('glow-poker-guards', JSON.stringify(have)) } catch (e) { } const g = GUARDS.find(g => g[0] === fresh[0]); toast(fresh.length > 1 ? 'You won ' + fresh.length + ' card guards!' : 'New card guard: ' + g[2] + ' ' + g[1], 'Look', ui.cases) }
 $('bAtm').onclick = $('bust').onclick = ui.atm; $('bBar').onclick = () => ui.bar(); seats.forEach((u, i) => { u.e.onclick = () => { if (V) i === V.me ? ui.cases() : ui.bar(i) } }); $('bHands').onclick = () => { ui.rail(); if (S) render(S, V && V.phase === 'done' && !running ? lastWin(V) : null) }; $('bTreats').onclick = $('dTreats').onclick = ui.treats; $('dCase').onclick = ui.cases;
 $('up').onclick = quit;
