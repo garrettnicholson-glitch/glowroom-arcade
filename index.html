@@ -348,7 +348,7 @@ function openBoard(){
 function closeBoard(){sbOpen=false;sbEl.classList.remove('on')}
 // ---------- poker: who is playing, your money, and the poker-only board ----------
 const cashEl=$('cash'),liveEl=$('live'),dollars=n=>'$'+Number(n).toLocaleString('en-US');
-function pkUI(){cashEl.textContent=dollars(pk.money);cashEl.setAttribute('aria-label','Your poker money: '+dollars(pk.money));const n=pkOn();liveEl.hidden=!n;liveEl.textContent='\u2660 '+(pk.real.length?pk.real.slice(0,2).join(' & ')+(pk.real.length>2?' +'+(pk.real.length-2):'')+' at the poker table':n===1?'Poker game on now':n+' playing poker')}
+function pkUI(){cashEl.textContent=(pk.treat?'\uD83C\uDF81 ':'')+dollars(pk.money);cashEl.setAttribute('aria-label','Your poker money: '+dollars(pk.money));const n=pkOn();liveEl.hidden=!n;liveEl.textContent='\u2660 '+(pk.real.length?pk.real.slice(0,2).join(' & ')+(pk.real.length>2?' +'+(pk.real.length-2):'')+' at the poker table':n===1?'Poker game on now':n+' playing poker')}
 const pkRpc=(fn,b)=>{const c=window.GLOW_SCORES;return fetch(c.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+c.key,'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(r=>{if(!r.ok)throw 0;return r.json()})};
 function pkLoad(all){
  if(document.hidden||!window.GLOW_SCORES)return;
@@ -356,7 +356,7 @@ function pkLoad(all){
  if(!all)return;
  pkRpc('poker_top',{p_n:10}).then(t=>{pk.top=t;if(pkShown)pkList()}).catch(()=>{});
  let s=null;try{s=JSON.parse(localStorage.getItem('glow-poker'))}catch(e){}
- if(s&&s.code)pkRpc('poker_me',{p_code:s.code}).then(m=>{if(!m)return;pk.money=m.money;pk.name=m.name;pk.place=m.place;pkUI();if(pkShown)pkList()}).catch(()=>{});
+ if(s&&s.code)pkRpc('poker_me',{p_code:s.code}).then(m=>{if(!m)return;pk.money=m.money;pk.name=m.name;pk.treat=m.pan_in===0||!!m.gift;pk.place=m.place;pkUI();if(pkShown)pkList()}).catch(()=>{});
 }
 let pkShown=false,pkN=0;
 function pkList(){sbList.textContent='';const add=(a,b)=>{const li=mk('li');li.appendChild(mk('span',null,a));li.appendChild(mk('span',null,b));sbList.appendChild(li);return li};pk.top.forEach((r,i)=>add((i+1)+'. '+r.name,dollars(r.money)));

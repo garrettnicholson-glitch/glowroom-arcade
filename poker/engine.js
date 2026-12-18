@@ -1,5 +1,6 @@
 // Texas Hold'em rules for the Glowroom poker table. Pure logic: no network, no screen.
 // The same file runs on the server (every real game) and in the browser (no-signal practice).
+import { ITEMS } from './goods.js';
 export const SB = 5, BB = 10, SEATS = 6, TURN_MS = 25000, NEXT_MS = 7500, AWAY_MS = 45000, HOUSE = 200, MAXBUY = 1000;
 const RN = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'Jack', 'Queen', 'King', 'Ace'];
 const plural = r => (r === 4 ? '6es' : RN[r] + 's').replace('6es', '6s');
@@ -51,7 +52,7 @@ const nxt = (s, i, ok) => { for (let d = 1; d <= SEATS; d++) { const j = (i + d 
 const pot = s => s.seats.reduce((t, x) => t + (x && x.in ? x.total : 0), 0) + (s.orphan || 0);
 function snap(s) {
   return { n: s.n, p: s.phase, b: s.board.slice(), pot: s.phase === 'done' ? 0 : pot(s), btn: s.btn, t: s.turn, dl: s.deadline, cur: s.cur,
-    seats: s.seats.map(x => x && { n: x.name, l: x.look, bot: !!x.bot, st: x.stack, bt: x.bet, in: !!x.in, f: !!x.folded, a: !!x.allin, gone: !!x.gone, c: x.show ? x.cards : null }) };
+    seats: s.seats.map(x => x && { n: x.name, l: x.look, bot: !!x.bot, st: x.stack, bt: x.bet, in: !!x.in, f: !!x.folded, a: !!x.allin, gone: !!x.gone, g: x.guard || null, it: x.item && s.n - x.itemN < 6 ? x.item : null, add: x.add || 0, c: x.show ? x.cards : null }) };
 }
 function emit(s, e) { s.frames.push({ q: ++s.seq, e, s: snap(s) }); if (s.frames.length > 90) s.frames.splice(0, s.frames.length - 90) }
 
@@ -60,7 +61,7 @@ export function sit(s, p, now) {
   if (had >= 0) { s.seats[had].gone = false; s.seats[had].idle = 0; return had }
   const order = [0, 3, 1, 4, 2, 5], i = order.find(j => !s.seats[j]);
   if (i === undefined) return -1;
-  s.seats[i] = { pid: p.pid || null, name: p.name, look: p.look, bot: p.bot || null, stack: p.stack, bet: 0, total: 0, in: false, cards: [], idle: 0 };
+  s.seats[i] = { pid: p.pid || null, name: p.name, look: p.look, guard: p.guard || null, bot: p.bot || null, stack: p.stack, bet: 0, total: 0, in: false, cards: [], idle: 0 };
   emit(s, { t: 'sit', i });
   if (s.kind === 'real' && s.phase === 'idle') s.nextAt = now + 3000;
   return i;
@@ -80,11 +81,12 @@ function drop(s, i) { // a folded player's chips stay in the pot after they get 
   const x = s.seats[i]; if (playing(s) && x.in && x.total) { s.orphan = (s.orphan || 0) + x.total; (s.orphans = s.orphans || []).push(x.total); s.deltas.push({ pid: x.pid, d: x.stack - x.start }) }
   s.seats[i] = null; emit(s, { t: 'left', i });
 }
-function clean(s) { for (let i = 0; i < SEATS; i++) { const x = s.seats[i]; if (x && (x.gone || x.stack < 1) && !(x.pid && s.kind === 'bots')) drop(s, i) } }
+function clean(s) { for (let i = 0; i < SEATS; i++) { const x = s.seats[i]; if (x && (x.gone || (x.stack < 1 && !x.add)) && !(x.pid && s.kind === 'bots')) drop(s, i) } }
 
 export function startHand(s, now) {
   if (playing(s)) return false;
   clean(s);
+  for (const x of s.seats) if (x && x.add) { x.stack += x.add; x.add = 0 } // trips to the bank machine land between hands
   if (s.kind === 'bots') {
     for (const x of s.seats) if (x && (x.stack < BB * 4 || x.stack > HOUSE * 2)) x.stack = HOUSE; // the house tops up short stacks and banks tall ones
     fillBots(s, 4);
@@ -127,7 +129,7 @@ function street(s, now) {
 export function legal(s, i) {
   const x = s.seats[i]; if (s.turn !== i || !x) return null;
   const max = x.bet + x.stack, others = s.seats.some((y, j) => j !== i && can(y));
-  return { owe: Math.min(x.stack, Math.max(0, s.cur - x.bet)), raise: !x.acted && max > s.cur && others, min: Math.min(max, s.cur + s.minRaise), max, bet: x.bet };
+  return { owe: Math.min(x.stack, Math.max(0, s.cur - x.bet)), raise: (!x.acted || s.cur - x.at >= s.minRaise) && max > s.cur && others, min: Math.min(max, s.cur + s.minRaise), max, bet: x.bet };
 }
 export function act(s, i, type, amt, now) {
   const L = legal(s, i); if (!L) return 'It is not your turn.';
@@ -142,8 +144,25 @@ export function act(s, i, type, amt, now) {
     if (to - s.cur >= s.minRaise) { s.minRaise = to - s.cur; for (const y of s.seats) if (y && y !== x) y.acted = false }
     put(x, to - x.bet); s.cur = to; s.raises++; e = { t: 'act', i, a: open ? 'bet' : 'raise', v: to };
   } else return 'Unknown move.';
-  x.acted = true; s.turn = -1; if (x.allin && type !== 'fold') e.allin = true;
+  x.acted = true; x.at = s.cur; s.turn = -1; // `at`: the bet this player last answered. Short all ins only reopen raising once they add up to a full raise.
+  if (x.allin && type !== 'fold') e.allin = true;
   emit(s, e); advance(s, i, now); return null;
+}
+// the bank machine: moves more of your own bankroll onto the table. `cash` is everything the player owns.
+export function atm(s, i, amt, cash, now) {
+  const x = s.seats[i], inHand = playing(s) && x.in;
+  if (s.kind === 'bots') { if (x.stack + (x.add || 0) >= HOUSE) return 'The house only covers you up to $' + HOUSE + '.'; amt = HOUSE - x.stack - (x.add || 0) }
+  else { const room = cash - (inHand ? x.start : x.stack) - (x.add || 0); if (room < 1) return 'Your whole bankroll is already on the table.'; amt = Math.min(room, Math.floor(Number(amt)) || 0); if (amt < 1) return 'Pick an amount.' }
+  if (inHand) x.add = (x.add || 0) + amt; else { x.stack += amt; if (s.phase === 'idle') s.nextAt = Math.max(s.nextAt, now + 2000) }
+  emit(s, { t: 'atm', i, v: amt, later: inHand }); return null;
+}
+export function emote(s, i, key, now) {
+  const x = s.seats[i], it = Object.hasOwn(ITEMS, key) && ITEMS[key]; if (!it) return 'They are out of that.';
+  if (now - (x.emAt || 0) < 1200) return null; x.emAt = now;
+  const order = (y, j) => { if (it.hold) { y.item = key; y.itemN = s.n } emit(s, { t: 'emote', i: j, e: key }) };
+  order(x, i); if (it.hold && x.pid) s.deltas.push({ pid: x.pid, d: 0, x: true, s: { drink: 1 } });
+  if (s.kind === 'bots' && it.hold) { const b = s.seats.map((y, j) => j).filter(j => s.seats[j] && s.seats[j].bot); if (b.length && rint(10) < 6) { const j = b[rint(b.length)]; order(s.seats[j], j) } }
+  return null;
 }
 function settle(s, now) {
   const L = s.seats.map((x, i) => ({ x, i })).filter(o => live(o.x)), solo = L.length === 1, wins = {}, names = {};
@@ -162,7 +181,10 @@ function settle(s, now) {
   }
   s.phase = 'done'; s.turn = -1; s.nextAt = now + NEXT_MS; s.deck = [];
   for (const x of s.seats) if (x && x.in && x.pid) { // against the computers you only ever win; at the real table it counts both ways
-    const net = x.stack - x.start; s.deltas.push({ pid: x.pid, d: s.kind === 'bots' ? Math.max(0, net) : net });
+    const net = x.stack - x.start; const i = s.seats.indexOf(x), o = wins[i] && L.find(o => o.i === i), cat = o && !solo ? Math.floor(o.v / 371293) : -1, st = {}; // 371293 = 13^5
+    if (o) { st.win = 1; if (s.kind === 'real') st.rwin = 1; if (x.allin && !solo) st.allin = 1; if (cat === 6) st.boat = 1; if (cat >= 7) st.quad = 1 }
+    if (new Date(now).getUTCMonth() === 11) st.snow = 1;
+    s.deltas.push({ pid: x.pid, d: s.kind === 'bots' ? Math.max(0, net) : net, s: st });
   }
   for (const x of s.seats) if (x) x.bet = 0;
   emit(s, { t: 'win', w: Object.keys(wins).map(i => ({ i: +i, v: wins[i], h: names[i], c: solo ? [] : bestFive(s.seats[i].cards.concat(s.board)) })) });

@@ -33,7 +33,11 @@ export function makeArt(still, fx) {
     // rail
     g.save(); g.shadowColor = '#000'; g.shadowBlur = 40; g.shadowOffsetY = 16; pill(g, x, y, a + 24, b + 24); g.fillStyle = '#000'; g.fill(); g.restore();
     v = g.createLinearGradient(x - a, y - b, x + a, y + b);[[0, '#fff0b0'], [.25, '#c8860a'], [.5, '#ffe27a'], [.75, '#a86404'], [1, '#ffe9a0']].forEach(s => v.addColorStop(...s)); pill(g, x, y, a + 24, b + 24); g.fillStyle = v; g.fill();
-    const w = g.createLinearGradient(0, y - b, 0, y + b); w.addColorStop(0, '#d0146e'); w.addColorStop(.5, '#7d0a46'); w.addColorStop(1, '#a80f5a'); pill(g, x, y, a + 20, b + 20); g.fillStyle = w; g.fill(); pill(g, x, y, a + 3, b + 3); g.fillStyle = v; g.fill();
+    const w = g.createLinearGradient(0, y - b, 0, y + b); w.addColorStop(0, '#d0146e'); w.addColorStop(.5, '#7d0a46'); w.addColorStop(1, '#a80f5a'); pill(g, x, y, a + 20, b + 20); g.fillStyle = w; g.fill(); // leopard print on the padding
+    g.save(); pill(g, x, y, a + 20, b + 20); g.clip(); let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let yy = y - b - 20; yy < y + b + 20; yy += 11) for (let xx = x - a - 20; xx < x + a + 20; xx += 13) { const X = xx + rnd() * 9, Y = yy + rnd() * 7, r = 3 + rnd() * 2.2, q = rnd() * 6.3; if (Math.abs(X - x) < a - 60 && Math.abs(Y - y) < b - 60) continue; g.fillStyle = '#ffb81c88'; g.beginPath(); g.arc(X, Y, r * .7, 0, 7); g.fill(); g.strokeStyle = '#2a0418'; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, r, q, q + 2); g.stroke(); g.beginPath(); g.arc(X, Y, r, q + 2.9, q + 5.2); g.stroke() }
+    const sh = g.createLinearGradient(0, y - b - 20, 0, y - b + 60); sh.addColorStop(0, '#ffffff55'); sh.addColorStop(1, '#ffffff00'); g.fillStyle = sh; g.fillRect(0, 0, W, H); g.restore();
+    pill(g, x, y, a + 3, b + 3); g.fillStyle = v; g.fill();
     // felt with the supergraphic sweeping across it
     g.save(); pill(g, x, y, a, b); g.clip(); g.fillStyle = '#4a1a86'; g.fillRect(x - a, y - b, a * 2, b * 2);
     for (let i = 0; i < 28; i += 2) { g.fillStyle = '#5a24a0'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, a + b, i * Math.PI / 14, (i + 1) * Math.PI / 14); g.fill() }

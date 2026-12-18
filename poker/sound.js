@@ -28,6 +28,7 @@ export function play(k) {
   if (!c || !on.sound || c.state !== 'running') return; const t = c.currentTime;
   if (k === 'card') noise(t, .07, 'highpass', 2500, .35, sfx); else if (k === 'chip') for (let i = 0; i < 4; i++) tone(t + i * .045, .06, 'triangle', 2300 + i * 260, 2100, .16, sfx);
   else if (k === 'check') { noise(t, .04, 'lowpass', 600, .8, sfx); noise(t + .1, .04, 'lowpass', 600, .8, sfx) } else if (k === 'fold') noise(t, .16, 'bandpass', 900, .22, sfx);
-  else if (k === 'turn') { tone(t, .12, 'sine', 660, 660, .25, sfx); tone(t + .1, .2, 'sine', 990, 990, .25, sfx) } else if (k === 'win') [64, 67, 71, 76, 79, 83].forEach((m, i) => tone(t + i * .07, .35, 'sawtooth', hz(m), hz(m), .13, sfx, ['lowpass', 4000, 900, 2]));
+  else if (k === 'pop') { tone(t, .09, 'sine', 300, 900, .35, sfx); noise(t + .05, .25, 'highpass', 5000, .08, sfx) } else if (k === 'puff') { noise(t, .5, 'bandpass', 700, .25, sfx); noise(t + .6, .9, 'lowpass', 500, .4, sfx) }
+  else if (k === 'atm') { for (let i = 0; i < 3; i++) tone(t + i * .12, .07, 'square', 1200, 1200, .08, sfx); for (let i = 0; i < 9; i++) noise(t + .45 + i * .06, .04, 'bandpass', 3000, .3, sfx) } else if (k === 'turn') { tone(t, .12, 'sine', 660, 660, .25, sfx); tone(t + .1, .2, 'sine', 990, 990, .25, sfx) } else if (k === 'win') [64, 67, 71, 76, 79, 83].forEach((m, i) => tone(t + i * .07, .35, 'sawtooth', hz(m), hz(m), .13, sfx, ['lowpass', 4000, 900, 2]));
   else if (k === 'lose') [62, 61, 60, 59].forEach((m, i) => tone(t + i * .16, .22, 'sawtooth', hz(m), hz(m - .6), .1, sfx, ['lowpass', 1400, 500, 3]));
 }
