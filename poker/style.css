@@ -30,7 +30,7 @@ h2{font:400 24px/1 var(--disp);margin:26px 0 8px;color:var(--gold)}
 .small{font-size:13px;opacity:.85}.link{background:none;padding:10px 0;margin-right:18px;text-decoration:underline;text-underline-offset:3px;font-size:14px;min-height:44px}
 #err{min-height:20px;margin:0 0 10px;color:#ffd0e4;font-weight:600}
 /* ---------- table ---------- */
-#room{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#room{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
 header{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--deep);z-index:3}
 header .m{margin-right:auto;line-height:1.1}header .m b{display:block;font:400 25px/1.1 var(--disp);color:var(--gold);transition:color .3s}header .m b.up{color:#8dffb0}header .m b.dn{color:#ff8a8a}header .m span{font-size:12px;opacity:.85}
 .ib{min-width:44px;height:42px;padding:0 12px;border-radius:12px;background:#ffffff1c;font-weight:700;font-size:14px;white-space:nowrap}.ib.off{opacity:.45}
@@ -111,3 +111,4 @@ dialog{width:min(430px,calc(100vw - 20px));max-height:calc(100dvh - 24px);paddin
 .pan{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;height:210px;padding:12px;border-radius:18px;background:linear-gradient(#b9bcc8,#70747f);box-shadow:inset 0 0 0 4px #e4e6ee,0 8px 20px #0008}.tix{position:absolute;inset:18px;display:grid;place-items:center;border-radius:8px;border:4px dashed #a86404;background:linear-gradient(120deg,#ffe27a,#ffb81c 45%,#fff3b8 55%,#ffb81c);color:#6b3a00;font:400 54px/1 var(--disp)}
 .piece{position:relative;border-radius:9px;background:radial-gradient(circle at 30% 30%,#7a4526 0 5px,transparent 6px),radial-gradient(circle at 70% 60%,#7a4526 0 6px,transparent 7px),radial-gradient(circle at 45% 78%,#1d9a55 0 3px,transparent 4px),radial-gradient(circle at 76% 24%,#1d9a55 0 3px,transparent 4px),linear-gradient(#5c2f17,#3a1a0a);box-shadow:inset 0 3px 0 #8a5432,inset 0 -5px 0 #240e04}.gone{visibility:hidden}
 @media(prefers-reduced-motion:reduce){.panic::after{animation:none}#stage.allin::after{animation:none}#boom{animation-duration:2s;animation-name:none}.fly{display:none}.float{animation-duration:.01s;animation-fill-mode:none}.card.new,.say{animation:none}}
+@media(max-width:350px){.ib{padding:0 7px;font-size:12px}}
