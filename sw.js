@@ -3,7 +3,7 @@
    page and file the player has opened, so those still work with no signal. Scores are never cached:
    only same-site GET requests are handled, the score database is a different site. */
 const CACHE = 'glowroom-v1';
-const SHELL = ['./', 'index.html', 'arcade.css', 'fit.js', 'glow-config.js', 'glow-scores.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const SHELL = ['./', 'index.html', 'arcade.css', 'fit.js', 'glow-config.js', 'glow-scores.js', 'hub-live.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
