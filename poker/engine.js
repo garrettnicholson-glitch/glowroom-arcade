@@ -1,7 +1,7 @@
 // Texas Hold'em rules for the Glowroom poker table. Pure logic: no network, no screen.
 // The same file runs on the server (every real game) and in the browser (no-signal practice).
 import { ITEMS } from './goods.js';
-export const SB = 5, BB = 10, SEATS = 6, TURN_MS = 25000, NEXT_MS = 7500, AWAY_MS = 45000, HOUSE = 200, MAXBUY = 1000;
+export const SB = 5, BB = 10, SEATS = 6, TURN_MS = 35000, NEXT_MS = 7500, AWAY_MS = 45000, HOUSE = 200, MAXBUY = 1000;
 const RN = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'Jack', 'Queen', 'King', 'Ace'];
 const plural = r => (r === 4 ? '6es' : RN[r] + 's').replace('6es', '6s');
 export const BOTS = [

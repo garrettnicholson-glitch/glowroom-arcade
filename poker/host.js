@@ -1,7 +1,7 @@
 // Takes a player's request, runs the table, saves the result. Used by the server (with the real
 // database) and by the browser (with a throwaway one) when there is no signal.
-import { newTable, sit, fillBots, leave, startHand, act, atm, emote, tick, view, BB, MAXBUY, SEATS } from './engine.js';
-import { owned } from './goods.js';
+import { newTable, sit, fillBots, leave, startHand, act, atm, emote, tick, view, rint, BB, MAXBUY, SEATS } from './engine.js';
+import { owned, pull } from './goods.js';
 const oops = m => { const e = new Error(m); e.say = m; return e };
 const CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const NAME = /^[A-Z]{3}$/;
@@ -27,7 +27,7 @@ export function makeHost(db, clock = Date.now) {
       const code = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => CODE[b % 32]).join('');
       const p = await db.create(code, name); return { code, name: p.name, money: p.money, me: mine(p) };
     }
-    const p = await db.auth(String(q.code || ''), ['leave', 'me', 'rename', 'reward'].includes(q.op) ? null : q.kind || 'bots');
+    const p = await db.auth(String(q.code || ''), ['leave', 'me', 'rename', 'reward', 'spin'].includes(q.op) ? null : q.kind || 'bots');
     if (!p) throw oops('That player code does not exist.');
     const reply = async (s, since) => { const m = await db.auth(q.code, null); return { money: m.money, name: m.name, me: mine(m), clock: clock(), table: s && view(s, p.id, since) } };
     if (q.op === 'me') return reply(null);
@@ -36,6 +36,10 @@ export function makeHost(db, clock = Date.now) {
       const got = ['brownie', 'gift', 'atm'].includes(q.what) ? await db.reward(p.id, q.what) : null;
       if (!got) throw oops(q.what === 'atm' ? 'The bank machine only spots you when you are nearly broke.' : 'Not ready yet.');
       return { ...await reply(null), got };
+    }
+    if (q.op === 'spin') { // the reels are decided here, not on the phone
+      const { r, win } = pull(rint), pay = await db.spin(p.id, win); if (!pay) throw oops('Easy there. Let it stop first.');
+      return { ...await reply(null), got: { r, win, paid: pay.paid } };
     }
     if (q.op === 'guard') {
       const g = q.guard ? String(q.guard) : null; if (g && !owned(p, g)) throw oops('You have not won that one yet.');
@@ -92,6 +96,7 @@ export function memoryDb(clock = Date.now) {
     create: async (code, name) => { const p = { id: 'p' + P.length, code, name, money: 1000, look: P.length % 8, house: {}, at: clock(), hands: 0, stats: {}, guard: null, pan: 0, gift: true }; P.push(p); return copy(p) },
     auth: async (code, kind) => { const p = P.find(p => p.code === code); if (p && kind) p.at = clock(); return p ? { ...copy(p), house_left: Math.max(0, 500 - (p.house[Math.floor(clock() / 864e5)] || 0)), pan_in: Math.max(0, Math.ceil(((p.panT || 0) - clock()) / 1000)), atm_in: Math.max(0, Math.ceil(((p.atmT || 0) - clock()) / 1000)) } : null },
     rename: async (id, n) => { P.find(p => p.id === id).name = n }, gone: async id => { P.find(p => p.id === id).at = 0 },
+    spin: async (id, win) => { const p = P.find(p => p.id === id), now = clock(), day = Math.floor(now / 864e5), w = p.house[day] || 0; if (now - (p.spinT || -1e9) < 1500) return null; p.spinT = now; const paid = Math.min(win, 500 - w); p.house[day] = w + paid; p.money += paid; return { paid } },
     guard: async (id, g) => { P.find(p => p.id === id).guard = g },
     reward: async (id, what) => { const p = P.find(p => p.id === id), now = clock(); if (what === 'atm') { if (p.money >= 50 || now < (p.atmT || 0)) return null; p.atmT = now + 18e5; p.money += 200; return { got: 200 } }
       if (what === 'gift') { if (!p.gift) return null; p.gift = false; p.money += 250; return { got: 250 } }
