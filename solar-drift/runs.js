@@ -30,6 +30,8 @@ function startRun(kind){
     shake:0,flash:0,boom:0,thump:0,low:0,full:kind==='saturn-sprint'?0:1,sparks:[],pops:[],lean:0,count:4,level:0,wander:0,frameTime:16,
     rand(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296;}};
   run.wander=kind==='saturn-sprint'?0:run.rand()*tau;
+  run.best=ship.best[kind]||0;
+  if(kind==='saturn-sprint'){run.ghost=loadGhost();run.trace=[];run.traceAt=-1;run.ghostAt=0;}
   if(kind==='saturn-sprint')buildSprint();
   else if(kind==='shower'){addRide('build',3,36,44);addRide('drop',6,44,54);}
   else if(kind==='junk'){addRide('build',2,36,40);addRide('drop',5,40,50);}
@@ -37,6 +39,32 @@ function startRun(kind){
   if(RUNS[kind].burst)run.length=run.ride.at(-1).end;
   enterMode('run');
 }
+/* Saturn Sprint is the same course every time, so your fastest finish comes back as a ghost ship to race.
+   It lives in its own spot in storage, so the main save never changes shape. */
+const GHOST_KEY='solar-drift-ghost-v1';
+function loadGhost(){
+  try{const g=JSON.parse(localStorage.getItem(GHOST_KEY));return g&&g.t>0&&Array.isArray(g.p)&&g.p.length>1?g:null;}catch{return null;}
+}
+function saveGhost(){
+  try{localStorage.setItem(GHOST_KEY,JSON.stringify({t:+run.t.toFixed(2),p:run.trace}));}catch{}
+}
+// Where the ghost was at this moment of its run: [z, x, y], or null once it has finished.
+function ghostAt(t){
+  const p=run.ghost.p;
+  if(t>=p.at(-1)[0])return null;
+  let i=Math.min(run.ghostAt,p.length-2);while(i>0&&p[i][0]>t)i--;while(i<p.length-2&&p[i+1][0]<=t)i++;run.ghostAt=i;
+  const a=p[i],b=p[i+1],k=clamp((t-a[0])/Math.max(.001,b[0]-a[0]),0,1);
+  return [a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k,a[3]+(b[3]-a[3])*k];
+}
+// How far ahead (minus) or behind (plus) you are, in seconds, at this spot on the course.
+function ghostGap(){
+  const p=run.ghost.p,z=run.z;if(z<=p[0][1])return 0;
+  let lo=0,hi=p.length-1;if(z>=p[hi][1])return run.t-run.ghost.t;
+  while(hi-lo>1){const m=(lo+hi)>>1;if(p[m][1]<z)lo=m;else hi=m;}
+  const a=p[lo],b=p[hi],k=(z-a[1])/Math.max(.001,b[1]-a[1]);
+  return run.t-(a[0]+(b[0]-a[0])*k);
+}
+const gapText=g=>(g<0?'−':'+')+Math.abs(g).toFixed(1)+' s';
 function runScore(){
   if(run.kind==='saturn-sprint')return Math.round((run.finished?Math.max(0,90-run.t)*250:0)+run.gates*100+run.stars*25);
   return Math.round(Math.max(0,run.z)+run.points);
@@ -218,6 +246,7 @@ function runStep(dt){
   else if(sprint){
     const zone=run.next<=SPRINT.length?SPRINT[run.next]:null;
     run.speed=sprintSpeed(run.speed,run.z,dt);run.z+=run.speed*dt;
+    if(run.t-run.traceAt>=.1){run.traceAt=run.t;run.trace.push([+run.t.toFixed(2),+run.z.toFixed(1),+run.x.toFixed(2),+run.y.toFixed(2)]);}
     if(zone&&run.z>=zone[1]){
       // Crossing into a section. If the beat is not quite there yet, take the very next sixteenth.
       const now=Conductor.stage?Conductor.next:Math.ceil(run.pos),step=run.pending&&run.pending.step<=run.pos+1.2?run.pending.step:Math.max(Math.ceil(run.pos),now);
@@ -259,11 +288,16 @@ function runStep(dt){
       run.near++;if(!sprint&&!burst){run.points+=75;pop('CLOSE +75','#d9c2ff');}sound('near');
     }
   }
+  if(!sprint&&!burst&&run.best>0&&!run.beaten&&runScore()>run.best){run.beaten=true;pop('NEW BEST!','#ffe27a');sound('shield');}
   run.things=run.things.filter(o=>o.z>run.z-EYE+.5&&!(o.hit&&o.type!=='gate'));
   while(run.lights.length&&run.lights[0].z<run.z-EYE+1)run.lights.shift();
   if(sprint&&run.z>=COURSE||burst&&run.pos>=run.length){
     run.finished=true;run.over=.001;sound('finish');
-    if(sprint){const step=run.pending&&run.pending.step<=run.pos+1.2?run.pending.step:Math.max(Math.ceil(run.pos),Conductor.stage?Conductor.next:0);run.marks.push({name:'finish',step0:step});run.pending=null;run.endAt=[run.pos,step];}
+    if(sprint){
+      run.trace.push([+run.t.toFixed(2),COURSE,+run.x.toFixed(2),+run.y.toFixed(2)]);
+      run.ghostBeat=run.ghost?run.ghost.t-run.t:null;
+      if(!run.ghost||run.t<run.ghost.t)saveGhost();
+      const step=run.pending&&run.pending.step<=run.pos+1.2?run.pending.step:Math.max(Math.ceil(run.pos),Conductor.stage?Conductor.next:0);run.marks.push({name:'finish',step0:step});run.pending=null;run.endAt=[run.pos,step];}
   }
 }
 
@@ -361,7 +395,7 @@ function runFrame(time){
   ringDetail=4;
   if(sprint){
     const p=clamp(run.z/COURSE,0,1),r=size*(.022+.30*p**3.2);
-    drawGlobe(ctx,bodies.saturn,vx,vy-height*.05,r,.4,.2,r>70?240:96,.3,[-.5,.4,.75]);
+    drawGlobe(ctx,bodies.saturn,vx,vy-height*.05,r,.4,.2,detail(r,400),.3,[-.5,.4,.75]);
   }
   for(const [key,z,x,y,r] of FLYBYS[run.kind]||[]){
     const rz=z-run.z;if(rz<2||rz>FAR*3)continue;
@@ -422,9 +456,17 @@ function runFrame(time){
     const [x,y,s]=at(run.x,run.y,0);
     frameShip(time,{x,y,size:s*.62,tilt:run.lean,power:clamp(run.speed/70,.35,1)+.25*low});
   };
+  // Your fastest Saturn Sprint, flying the course again beside you.
+  const g=sprint&&run.ghost&&run.pos>=0?ghostAt(run.t):null,ghost=g&&g[0]-run.z<FAR&&g[0]-run.z>1.2-EYE?{rz:g[0]-run.z,x:g[1],y:g[2]}:null;
+  const drawGhost=()=>{
+    ghost.drawn=true;const [x,y,s]=at(ghost.x,ghost.y,ghost.rz),fade=clamp((FAR-ghost.rz)/40,0,1)*clamp((ghost.rz+EYE)/3,0,1);
+    ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.5*fade;const q=s*1.1;ctx.drawImage(glowOf(200),x-q,y-q,q*2,q*2);ctx.globalCompositeOperation='source-over';
+    ctx.globalAlpha=.42*fade;frameShip(time,{x,y,size:s*.62,tilt:0,power:.6});ctx.globalAlpha=1;
+  };
   const art=rocks(),halo=glowOf(look.hue+look.swing);
   for(let i=run.things.length-1;i>=0;i--){
     const o=run.things[i],rz=o.z-run.z;if(rz>FAR||rz<.5-EYE)continue; // not here yet, or already behind the camera
+    if(ghost&&!ghost.drawn&&rz<ghost.rz&&(ghost.rz>0||shipDrawn))drawGhost();
     if(rz<0&&!shipDrawn)drawShip();
     const drift=o.sx||o.sy?Math.sin((o.at-run.pos)*.09):0;   // swaying rocks are always back on their mark when you get there
     const [x,y,s]=at(o.x+(o.sx||0)*drift,o.y+(o.sy||0)*drift,rz),r=o.r*s;
@@ -439,7 +481,9 @@ function runFrame(time){
     }else{const q=r*2.06*(1+.16*thump);ctx.drawImage(gemOf(o.type),x-q,y-q,q*2,q*2);}
     ctx.globalAlpha=1;
   }
+  if(ghost&&!ghost.drawn&&ghost.rz>0)drawGhost();
   if(!shipDrawn)drawShip();
+  if(ghost&&!ghost.drawn)drawGhost();
   ctx.textAlign='center';
   run.pops=run.pops.filter(p=>run.t-p.born<.9);
   for(const p of run.pops){
@@ -461,11 +505,11 @@ function runFrame(time){
   if(run.paused)say('Paused','Tap to keep going',name);
   else if(run.pos<0)say(String(Math.ceil(-run.pos/TRACKS[run.kind].count)),matchMedia('(pointer:coarse)').matches?'Drag anywhere to steer':'Drag or use the arrow keys',name);
   else if(run.t<.7&&!run.over)say('GO!',sprint?'Fly through the rings':run.kind==='junk'?'Grab the shiny bits':'Dodge everything');
-  else if(run.finished)say(sprint?'Saturn!':'Nice!',sprint?run.t.toFixed(1)+' seconds':run.kind==='junk'?run.stars+' shiny bits':run.hits?run.hits+(run.hits===1?' dent':' dents'):'Not a scratch');
+  else if(run.finished)say(sprint?'Saturn!':'Nice!',sprint?run.t.toFixed(1)+' seconds'+(run.ghostBeat==null?'':run.ghostBeat>0?' · beat your ghost':' · ghost wins by '+(-run.ghostBeat).toFixed(1)+' s'):run.kind==='junk'?run.stars+' shiny bits':run.hits?run.hits+(run.hits===1?' dent':' dents'):'Not a scratch');
   ctx.textAlign='left';
   const left=burst?Math.max(0,(run.length-Math.max(0,run.pos))*run.step):0;
   setText('runMain',burst?Math.ceil(left)+' s':sprint?Math.max(0,run.t).toFixed(1)+' s':number(Math.max(0,runScore())));
-  setText('runSub',burst?(run.kind==='junk'?run.stars+' shiny bits':run.hits+(run.hits===1?' dent':' dents')):sprint?Math.round(run.speed)+' u/s · '+run.gates+' rings':run.streak>=5?'×'+Math.min(5,1+Math.floor(run.streak/5))+' stars':'Best '+number(ship.best[run.kind]||0));
+  setText('runSub',burst?(run.kind==='junk'?run.stars+' shiny bits':run.hits+(run.hits===1?' dent':' dents')):sprint?Math.round(run.speed)+' u/s · '+run.gates+' rings'+(run.ghost&&run.pos>=0&&!run.over?' · ghost '+gapText(ghostGap()):''):run.streak>=5?'×'+Math.min(5,1+Math.floor(run.streak/5))+' stars':'Best '+number(ship.best[run.kind]||0));
   setText('runShields',sprint||burst?'':'◆'.repeat(Math.max(0,run.shields))+'◇'.repeat(3-Math.max(0,run.shields)));
   $('runProgress').style.width=burst?clamp(run.pos/run.length*100,0,100)+'%':sprint?clamp(run.z/COURSE*100,0,100)+'%':'0';
 }
@@ -476,11 +520,17 @@ function showResults(){
   save();
   const finished=settleMissions();
   const line=kind==='saturn-sprint'?run.t.toFixed(1)+' seconds · '+run.gates+' rings · '+run.stars+' stars':number(run.z)+' distance · '+run.stars+' stars · '+run.near+' close calls';
-  openDialog(RUNS[kind].name,'<p class="big-score">'+number(score)+'</p><p class="centre">'+line+'</p><p class="centre">'+(record?(old?'New best! It was '+number(old)+'.':'Your first score on the board.'):'Your best is '+number(old)+'.')+'</p>'+finished.map(m=>'<p class="centre"><strong>Mission complete: '+m.name+' · +'+number(m.points)+'</strong></p>').join('')+
+  openDialog(RUNS[kind].name,'<p class="big-score">'+number(score)+'</p><p class="centre">'+line+'</p><p class="centre">'+(record?(old?'New best! It was '+number(old)+'.':'Your first score on the board.'):'Your best is '+number(old)+'.')+'</p>'+(kind==='saturn-sprint'&&run.finished?'<p class="centre">'+ghostLine()+'</p>':'')+finished.map(m=>'<p class="centre"><strong>Mission complete: '+m.name+' · +'+number(m.points)+'</strong></p>').join('')+
     '<div class="stack-buttons">'+(window.GlowScores&&score>0?'<button class="primary" data-do="post">🏆 Post my score</button>':'')+'<button data-do="again">Fly it again</button><button data-do="leave">Back to the ship</button></div>');
   const act={post:async()=>{await postScore(kind,score);if(mode==='run'){showRunMenuAfterPost(kind);}},again:()=>startRun(kind),leave:()=>enterMode('flight')};
   for(const b of dialog.querySelectorAll('[data-do]'))b.onclick=()=>{closingForAction=true;dialog.close();act[b.dataset.do]();};
   sound(finished.length?'mission':'scan');save();
+}
+function ghostLine(){
+  const beat=run.ghostBeat;
+  if(beat==null)return 'Your ghost ship will race you next time.';
+  if(beat>0)return 'You beat your ghost by '+beat.toFixed(1)+' s. This run is the new ghost.';
+  return 'Your ghost was '+(-beat).toFixed(1)+' s faster. It keeps its fastest run.';
 }
 function showRunMenuAfterPost(){enterMode('flight');openRuns();}
 function openRuns(){
