@@ -5623,11 +5623,13 @@ function Ag() {
   speed: N.speed,
   gold: Math.floor(N.gold) + 350,
   xp: N.xp + 180,
-  age: N.age,
   totalKills: N.totalKills + N.kills,
   totalTime: N.totalTime + N.time
  };
- jt++, i.age = Math.max(i.age, vn().minAge), Hr(), Object.assign(N, i), Co(N.age, !1), chain(), Fn()
+ // Each level starts in its own starting age, the same as picking it from level select. The army used to keep the age
+ // it ended the last level on, so a run that reached the top age played every later level maxed out with nothing to evolve.
+ // Gold and XP never drop below what a fresh start of the level gives.
+ jt++, Hr(), i.gold = Math.max(i.gold, N.gold), i.xp = Math.max(i.xp, N.xp), Object.assign(N, i), Co(N.age, !1), chain(), Fn()
 }
 
 function chain() {
@@ -5646,7 +5648,7 @@ function Cg() {
   e = i && jt + 1 < _n[Wt].missions.length,
   st = i ? N.hp >= 1900 ? 3 : N.hp >= 1000 ? 2 : 1 : 0;
  i && award(Wt, jt, st), re("#endStars").innerHTML = STAR(st);
- re("#result").textContent = i ? e ? "Level cleared" : "Campaign won" : "Defeat", re("#resultText").textContent = `${_n[Wt].name} \xB7 ${vn().name} \xB7 ${gn[xn].name} \xB7 ${N.totalKills+N.kills} kills \xB7 ${Math.floor((N.totalTime+N.time)/60)}m ${Math.floor((N.totalTime+N.time)%60)}s${e?`. Next: ${_n[Wt].missions[jt+1].name}, with +350 gold, +180 XP and a repaired base.`:i?"":". Evolve earlier, or fortify when the line breaks."}`, re("#nextMission").hidden = !e, Ro("epoch:run-end", {
+ re("#result").textContent = i ? e ? "Level cleared" : "Campaign won" : "Defeat", re("#resultText").textContent = `${_n[Wt].name} \xB7 ${vn().name} \xB7 ${gn[xn].name} \xB7 ${N.totalKills+N.kills} kills \xB7 ${Math.floor((N.totalTime+N.time)/60)}m ${Math.floor((N.totalTime+N.time)%60)}s${e?`. Next: ${_n[Wt].missions[jt+1].name}, with +350 gold, +180 XP and a repaired base. Your army starts that level at its starting age.`:i?"":". Evolve earlier, or fortify when the line breaks."}`, re("#nextMission").hidden = !e, Ro("epoch:run-end", {
   kills: N.totalKills + N.kills,
   age: N.age,
   sectors: jt - ST + (i ? 1 : 0),
