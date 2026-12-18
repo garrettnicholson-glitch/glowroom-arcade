@@ -20,7 +20,7 @@
  <div id="codebox"><button class="link" id="showcode" type="button">Show my player code</button><button class="link" id="usecode" type="button">Use a code from another device</button></div>
 </div></main>
 <main id="room" hidden>
- <header><div class="m"><b id="money">$1,000</b><span id="kind"></span></div><button class="ib" id="mus" type="button" aria-pressed="true">Music</button><button class="ib" id="snd" type="button" aria-pressed="true">Sound</button><button class="ib" id="up" type="button">Get up</button></header>
+ <header><div class="m"><b id="money">$1,000</b><span id="kind"></span></div><button class="ib" id="bChat" type="button" aria-expanded="false" aria-controls="chat">💬 Chat</button><button class="ib ic" id="mus" type="button" aria-label="Music" aria-pressed="true">🎵</button><button class="ib ic" id="snd" type="button" aria-label="Sound" aria-pressed="true">🔊</button><button class="ib" id="up" type="button">Get up</button></header>
  <div id="stage"><canvas id="still"></canvas><canvas id="fx"></canvas><div id="mid"><div id="pot"></div><div id="board"></div><div id="tell" aria-live="polite"></div></div>
   <div class="dock l"><button type="button" id="bAtm" aria-label="Bank machine">🏧</button><button type="button" id="bBar" aria-label="The bar and emotes">🍺</button></div>
   <div class="dock r"><button type="button" id="bSlots" aria-label="Slot machine" aria-pressed="false">🎰</button><button type="button" id="bHands" aria-label="Hand chart" aria-pressed="false">🃏</button></div>
@@ -33,6 +33,7 @@
   <div id="wait"><span id="waitT"></span><div id="pre" hidden><button type="button" data-p="cf" aria-pressed="false">Check or fold</button><button type="button" data-p="any" aria-pressed="false">Call any</button></div><button id="bust" type="button" hidden>Hit the bank machine</button><button id="nexth" type="button" hidden>Deal the next hand</button></div></div>
 </main>
 <dialog id="sheet" aria-labelledby="sheetT"><header><h2 id="sheetT"></h2><button type="button" id="sheetX" aria-label="Close">✕</button></header><div id="sheetB"></div></dialog>
+<section id="chat" aria-label="Table chat" hidden><form id="chatF"><input id="chatI" type="text" maxlength="140" autocomplete="off" enterkeyhint="send" placeholder="Say something" aria-label="Your message"><button type="submit">Send</button><button type="button" id="chatX" aria-label="Close chat">✕</button></form><ol id="chatL"></ol></section>
 <div id="toast" role="status" hidden></div>
 <script type="module" src="app.js"></script>
 </body></html>

@@ -79,7 +79,7 @@ export function leave(s, i, now) {
 }
 function drop(s, i) { // a folded player's chips stay in the pot after they get up
   const x = s.seats[i]; if (playing(s) && x.in && x.total) { s.orphan = (s.orphan || 0) + x.total; (s.orphans = s.orphans || []).push(x.total); s.deltas.push({ pid: x.pid, d: x.stack - x.start }) }
-  s.seats[i] = null; emit(s, { t: 'left', i });
+  s.seats[i] = null; emit(s, { t: 'left', i }); if (!s.seats.some(y => y && y.pid)) s.chat = []; // empty table, clean slate
 }
 function clean(s) { for (let i = 0; i < SEATS; i++) { const x = s.seats[i]; if (x && (x.gone || (x.stack < 1 && !x.add)) && !(x.pid && s.kind === 'bots')) drop(s, i) } }
 
@@ -172,6 +172,15 @@ export function emote(s, i, key, now, to) {
   if (s.kind === 'bots' && it.hold) { const b = s.seats.map((y, j) => j).filter(j => s.seats[j] && s.seats[j].bot); if (b.length && rint(10) < 6) { order(b[rint(b.length)]) } }
   return null;
 }
+// written messages. No word filter on purpose: it's a table of friends.
+const BACK = ['Big talk for a short stack.', 'Shut up and deal.', 'My grandma bluffs better.', 'Say it with chips.', 'I can hear you sweating.', 'You gonna bet or write a book?', 'That hurts. Call.', 'Buy me a beer and say that again.', 'Cool story. Raise.', "You're scaring the disco ball."];
+export function chat(s, i, text, now) {
+  const x = s.seats[i], m = String(text).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, c => c === '\u200d' ? c : ' ').replace(/\s+/g, ' ').trim().slice(0, 140); if (!m) return 'Type something first.';
+  if (now - (x.chAt || 0) < 700) return 'Slow down a second.'; x.chAt = now;
+  const add = (j, m) => { (s.chat = s.chat || []).push({ q: ++s.seq, i: j, n: s.seats[j].name, m }); if (s.chat.length > 40) s.chat.shift() };
+  add(i, m); if (s.kind === 'bots' && rint(10) < 6) { const b = s.seats.map((y, j) => j).filter(j => s.seats[j] && s.seats[j].bot); if (b.length) add(b[rint(b.length)], BACK[rint(BACK.length)]) }
+  return null;
+}
 function settle(s, now) {
   const L = s.seats.map((x, i) => ({ x, i })).filter(o => live(o.x)), solo = L.length === 1, wins = {}, names = {};
   const paid = s.seats.filter(x => x && x.in).map(x => x.total).concat(s.orphans || []);
@@ -240,7 +249,7 @@ export function tick(s, now, seen) {
   }
 }
 // what one player is allowed to see: their own two cards, never the deck or anyone else's
-export function view(s, pid, since) {
+export function view(s, pid, since, all) { // all: just sat down, so send the recent messages too
   const me = s.seats.findIndex(x => x && x.pid === pid), x = s.seats[me];
-  return { kind: s.kind, me, n: s.n, k: s.k, phase: s.phase, nextAt: s.nextAt, mine: x && x.in ? x.cards : [], legal: me >= 0 ? legal(s, me) : null, seq: s.seq, now: snap(s), frames: s.frames.filter(f => f.q > (since || 0)) };
+  return { kind: s.kind, me, n: s.n, k: s.k, phase: s.phase, nextAt: s.nextAt, mine: x && x.in ? x.cards : [], legal: me >= 0 ? legal(s, me) : null, seq: s.seq, now: snap(s), frames: s.frames.filter(f => f.q > (since || 0)), chat: (s.chat || []).filter(c => all || c.q > (since || 0)) };
 }
