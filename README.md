@@ -9,6 +9,9 @@ Games: Clover Glen, Little Lumberjack, Solar Drift, Bramble — Field & Feather,
 
 Archived: `family-fighters/` is still in the site (open /family-fighters/ directly) but is no longer on the hub. Dragon Eater took its cabinet.
 
+## Other players in the hub
+`hub-live.js` connects every open hub to a Supabase Realtime broadcast channel (`glowroom-hub`) over a plain WebSocket, with no database table and no library. Players see each other walk (name tag from the poker name, or GUEST plus a number), tap someone to throw an egg, pie or confetti, high-five or wave, and the pigeon button turns on peace mode so nobody can throw things at you. It is best effort: if the socket can't connect the hub is just single player. Positions and the display name are public to everyone in the hub. Mugging is not built yet; it would need a server-side poker function.
+
 ## Device preview
 Open `/preview/` to see one game running on a laptop, a tablet and a phone side by side, for testing. Pick a game from the row at the top; `/preview/?game=star-eater` opens straight to that game. Each device has a restart button, and the tablet and phone can be turned sideways. It isn't linked from the hub.
 
