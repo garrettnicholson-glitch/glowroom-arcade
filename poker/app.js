@@ -2,10 +2,12 @@ import { makeHost, memoryDb, NAME, BAD } from './host.js';
 import { rank, handName } from './engine.js';
 import { face, makeArt } from './art.js';
 import * as snd from './sound.js';
+import { ITEMS, GUARDS, level } from './goods.js';
+import { makePanels, float, picture } from './panels.js';
 const $ = id => document.getElementById(id), usd = n => '$' + Number(n).toLocaleString('en-US'), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e };
 const store = { get() { try { return JSON.parse(localStorage.getItem('glow-poker')) } catch (e) { return null } }, set(v) { try { localStorage.setItem('glow-poker', JSON.stringify(v)) } catch (e) { } } };
 const cfg = window.GLOW_SCORES || {}, HEAD = { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key, 'Content-Type': 'application/json' };
-let me = store.get(), money = me ? me.money ?? 1000 : 1000, local = null, buyin = 200;
+let me = store.get(), money = me ? me.money ?? 1000 : 1000, local = null, buyin = 200, prof = { hands: 0, money: 1000, stats: {}, pan: 0, pan_in: 1, atm_in: 1 };
 
 // ---------- talking to the dealer ----------
 async function post(path, body, ms = 12000) {
@@ -20,7 +22,7 @@ function keep() { if (me && !local) { me.money = money; store.set(me) } }
 // ---------- front door ----------
 const nm = $('nm'); nm.oninput = () => { nm.value = nm.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); $('err').textContent = '' };
 function door() {
-  $('cash').textContent = usd(money); $('purseL').textContent = me ? 'Your bankroll' : 'You start with'; $('nmL').hidden = !!me; $('showcode').hidden = !me;
+  $('cash').textContent = usd(money); $('purseL').textContent = me ? 'Bankroll, level ' + level(prof) : 'You start with'; $('nmL').hidden = !!me; $('showcode').hidden = !me; $('dTreats').parentNode.hidden = !me; $('dTreats').classList.toggle('dot', ui.ready());
   if (me) nm.value = me.name; else if (!nm.value) try { nm.value = (JSON.parse(localStorage.getItem('glow-initials')) || '').slice(0, 3) } catch (e) { }
   const B = $('buy'); B.textContent = ''; B.append(el('span', '', 'Bring')); const opts = [200, 500, 1000]; if (money < 200) opts[0] = money; if (buyin > money) buyin = opts[0];
   opts.forEach(v => { const b = el('button', v === buyin ? 'on' : '', usd(v)); b.type = 'button'; b.disabled = v > money || v < 10; b.onclick = () => { buyin = v; door() }; B.append(b) });
@@ -29,14 +31,15 @@ async function refresh() {
   if (!$('room').hidden) return; door();
   try {
     const [l, top, m] = await Promise.all([rpc('poker_lobby'), rpc('poker_top', { p_n: 10 }), me ? rpc('poker_me', { p_code: me.code }) : null]);
-    if (m && $('door').hidden === false) { money = m.money; me.name = m.name; keep(); if (document.activeElement !== nm) door(); else $('cash').textContent = usd(money) }
+    if (m && $('door').hidden === false) { money = m.money; know(m); me.name = m.name; keep(); if (document.activeElement !== nm) door(); else $('cash').textContent = usd(money) }
     const n = l.real.length; $('goreal').classList.toggle('lit', n > 0); $('realinfo').textContent = n ? (n === 1 ? l.real[0] + ' is sitting there right now.' : l.real.join(', ') + ' are playing right now.') + ' What you lose, they keep.' : 'What you lose, they keep. Nobody is there yet: sit down and the arcade lights up.';
     const O = $('top'); O.textContent = ''; let marked = false; top.forEach((r, i) => { const mine = !marked && m && r.name === m.name && r.money === m.money && m.hands > 0, li = el('li', mine ? 'me' : ''); if (mine) marked = true; li.append(el('i', '', i + 1), el('b', '', r.name), el('span', '', usd(r.money))); O.append(li) }); if (!top.length) O.append(el('li', '', 'Nobody has played a hand yet.'));
+    if (m && !greeted && $('room').hidden && !busy) { greeted = true; if (ui.ready()) ui.treats() }
   } catch (e) { if (!$('top').children.length) $('top').append(el('li', '', 'The board shows up when you have a signal.')) }
 }
 async function ensure() {
   const n = nm.value.toUpperCase(); if (!NAME.test(n) || BAD.includes(n)) { nm.focus(); throw new Error(BAD.includes(n) ? 'Try three different letters.' : 'Pick three letters first.') }
-  if (!me) { const r = await post('/functions/v1/poker', { op: 'new', name: n }); me = { code: r.code, name: r.name }; money = r.money; keep(); try { localStorage.setItem('glow-initials', JSON.stringify(n)) } catch (e) { } }
+  if (!me) { const r = await post('/functions/v1/poker', { op: 'new', name: n }); me = { code: r.code, name: r.name }; money = r.money; know(r.me); keep(); try { localStorage.setItem('glow-initials', JSON.stringify(n)) } catch (e) { } }
   else if (me.name !== n) { const r = await deal({ op: 'rename', name: n }); me.name = r.name; keep() }
 }
 let busy = false;
@@ -52,11 +55,11 @@ async function enter(kind) {
 }
 $('gobots').onclick = () => enter('bots'); $('goreal').onclick = () => enter('real');
 $('showcode').onclick = () => { const b = $('showcode'); b.textContent = 'Your code: ' + me.code + '. Keep it private: whoever has it has your money.'; try { navigator.clipboard.writeText(me.code).catch(() => { }) } catch (e) { } };
-$('usecode').onclick = async () => { const v = (prompt('Type the player code from your other device') || '').trim().toUpperCase(); if (!v) return; try { const m = await rpc('poker_me', { p_code: v }); if (!m) throw new Error('That player code does not exist.'); me = { code: v, name: m.name }; money = m.money; keep(); nm.value = m.name; $('err').textContent = ''; refresh() } catch (e) { $('err').textContent = e.message } };
+$('usecode').onclick = async () => { const v = (prompt('Type the player code from your other device') || '').trim().toUpperCase(); if (!v) return; try { const m = await rpc('poker_me', { p_code: v }); if (!m) throw new Error('That player code does not exist.'); me = { code: v, name: m.name }; money = m.money; know(m); keep(); nm.value = m.name; $('err').textContent = ''; refresh() } catch (e) { $('err').textContent = e.message } };
 
 // ---------- the room ----------
 const art = makeArt($('still'), $('fx')), stage = $('stage'); let kind = 'bots', V = null, S = null, queue = [], running = false, mine = {}, seq = 0, skew = 0, pollT = 0, beatT = 0, nextT = 0, shown = 1000, after = null, sid = 0, sending = false;
-const seats = Array.from({ length: 6 }, () => { const e = el('div', 'seat'); e.hidden = true; e.innerHTML = '<div class="hc"></div><div class="av"></div><div class="plate"><span></span><b></b></div>'; const bet = el('div', 'bet'); bet.hidden = true; stage.append(e, bet); return { e, bet, hc: e.children[0], av: e.children[1], nm: e.querySelector('span'), st: e.querySelector('b'), key: '', look: -1 } });
+const seats = Array.from({ length: 6 }, () => { const e = el('div', 'seat'); e.hidden = true; e.innerHTML = '<div class="hc"></div><div class="av"></div><div class="plate"><span></span><b></b></div>'; const bet = el('div', 'bet'), gd = el('div', 'gd'), hold = el('div', 'hold'); bet.hidden = true; e.append(gd, hold); stage.append(e, bet); return { e, bet, gd, hold, gk: '', ik: '', hc: e.children[0], av: e.children[1], nm: e.querySelector('span'), st: e.querySelector('b'), key: '', look: -1 } });
 const POS = [[0, 1], [-.98, .42], [-.88, -.6], [0, -1], [.88, -.6], [.98, .42]];
 const slot = i => (i - (V && V.me >= 0 ? V.me : 0) + 6) % 6;
 function place() {
@@ -77,14 +80,24 @@ function render(s, hits) {
     const u = seats[i]; u.e.hidden = !x; if (!x) { u.bet.hidden = true; return }
     if (u.look !== x.l) { u.look = x.l; u.av.innerHTML = face(x.l) } u.nm.textContent = i === my ? (local ? 'You' : me.name) : x.n; u.st.textContent = x.a && s.p !== 'done' ? 'All in' : usd(x.st);
     const cs = i === my ? (x.in && mine[s.n]) || [] : x.in && !x.f ? x.c || (s.p === 'idle' ? [] : [null, null]) : []; put(u.hc, cs, showWin && (i === my || x.c) ? showWin : null);
+    if (u.gk !== (x.g || '')) { u.gk = x.g || ''; const g = GUARDS.find(g => g[0] === x.g); u.gd.textContent = g ? g[1] : '' } if (u.ik !== (x.it || '')) { u.ik = x.it || ''; u.hold.textContent = ''; if (ITEMS[x.it]) u.hold.append(picture(x.it)) }
     u.e.classList.toggle('show', !!x.c); u.e.classList.toggle('out', !x.in && s.p !== 'idle' || x.f); u.e.classList.toggle('turn', s.t === i); u.e.classList.toggle('win', !!hits && hits.some(w => w.i === i));
     let d = u.e.querySelector('.dl'); if (s.btn === i && s.n) { if (!d) { d = el('div', 'dl', 'D'); d.title = 'Dealer'; u.e.append(d) } } else if (d) d.remove();
-    if (x.bt) { u.bet.textContent = usd(x.bt); if (u.bet.hidden) { u.bet.hidden = false; u.bet.style.opacity = 1 } u.bet.style.left = u.bx + 'px'; u.bet.style.top = u.by + 'px' } else u.bet.hidden = true;
+    if (x.bt) { if (u.bv !== x.bt) { u.bv = x.bt; u.bet.textContent = usd(x.bt); u.bet.append(stack(x.bt)) } if (u.bet.hidden) { u.bet.hidden = false; u.bet.style.opacity = 1 } u.bet.style.left = u.bx + 'px'; u.bet.style.top = u.by + 'px' } else u.bet.hidden = true;
   });
   put($('board'), s.b, showWin); $('pot').textContent = s.pot ? usd(s.pot) : '';
   if (!hits) { const m = mine[s.n], x = s.seats[my]; $('tell').textContent = m && x && x.in && !x.f && s.b.length ? handName(rank(m.concat(s.b))) : '' }
+  { const m = mine[s.n], x = s.seats[my], on = m && x && x.in && !x.f && s.p !== 'done'; ui.chart(on ? m : null, s.b, s.seats.filter((y, i) => y && i !== my && y.in && !y.f).length) }
   place();
 }
+// chips by value, biggest at the bottom, like a dealer would cut them
+const CHIP = [[500, '#7a2bd0'], [100, '#16041b'], [25, '#0a8448'], [5, '#e5157a'], [1, '#1660c8']];
+function stack(v) { const e = el('div', 'chips'); let n = 0; for (const [d, c] of CHIP) for (; v >= d && n < 7; v -= d, n++) { const i = el('i'); i.style.setProperty('--c', c); e.prepend(i) } return e }
+function fly(v, x1, y1, x2, y2, late) { const f = el('div', 'fly'); f.append(stack(v)); f.style.transform = `translate(${x1 - 11}px,${y1 - 12}px)`; stage.append(f); f.offsetWidth; setTimeout(() => { f.style.transform = `translate(${x2 - 11}px,${y2 - 12}px)`; f.style.opacity = 0 }, late || 20); setTimeout(() => f.remove(), 800 + (late || 0)) }
+const potAt = () => { const p = $('pot'), m = $('mid'); return [m.offsetLeft, m.offsetTop - m.offsetHeight / 2 + p.offsetHeight / 2] };
+function sweep() { if (!S) return; const [x, y] = potAt(); let any = false; S.seats.forEach((z, i) => { if (z && z.bt) { any = true; fly(z.bt, seats[i].bx, seats[i].by, x, y) } }); if (any) snd.play('chip') }
+function boom(t) { document.querySelectorAll('#boom').forEach(e => e.remove()); const b = el('div', '', t); b.id = 'boom'; stage.append(b); setTimeout(() => b.remove(), 2000) }
+const lights = s => stage.classList.toggle('allin', s.p !== 'done' && s.p !== 'idle' && s.seats.some(x => x && x.in && !x.f && x.a));
 function say(i, text, hot) { const u = seats[i].e; u.querySelectorAll('.say').forEach(x => x.remove()); const b = el('div', 'say' + (hot ? ' hot' : ''), text); u.append(b); setTimeout(() => b.remove(), 1500) }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function drain() {
@@ -92,31 +105,41 @@ async function drain() {
   while (queue.length && id === sid) {
     const { e, s } = queue.shift(), x = s.seats[V.me], fast = document.hidden || queue.length > 45 ? 0 : x && x.in && !x.f ? 1 : .55; let ms = 0;
     if (e.t === 'deal') { $('tell').textContent = ''; render(s); snd.play('card'); ms = 800 }
-    else if (e.t === 'act') { render(s); say(e.i, e.a === 'fold' ? 'Fold' : e.a === 'check' ? 'Check' : e.allin ? 'All in!' : e.a === 'call' ? 'Call ' + usd(e.v) : e.a === 'bet' ? 'Bet ' + usd(e.v) : 'Raise to ' + usd(e.v), e.allin || e.a === 'raise' || e.a === 'bet'); snd.play(e.a === 'fold' ? 'fold' : e.a === 'check' ? 'check' : 'chip'); ms = e.i === V.me ? 260 : 620 }
-    else if (e.t === 'street') { render(s); snd.play('card'); ms = 800 } else if (e.t === 'reveal') { render(s); snd.play('card'); ms = 1000 }
+    else if (e.t === 'act') { render(s); say(e.i, e.a === 'fold' ? 'Fold' : e.a === 'check' ? 'Check' : e.allin ? 'All in!' : e.a === 'call' ? 'Call ' + usd(e.v) : e.a === 'bet' ? 'Bet ' + usd(e.v) : 'Raise to ' + usd(e.v), e.allin || e.a === 'raise' || e.a === 'bet'); snd.play(e.a === 'fold' ? 'fold' : e.a === 'check' ? 'check' : 'chip'); ms = e.i === V.me ? 260 : 620; if (e.allin) { boom('All in!'); ms = Math.max(ms, 900) } }
+    else if (e.t === 'street') { sweep(); render(s); snd.play('card'); ms = 800 } else if (e.t === 'reveal') { render(s); snd.play('card'); ms = 1000 }
     else if (e.t === 'turn') { render(s); ms = s.seats[e.i] && s.seats[e.i].bot ? 420 : 0 }
-    else if (e.t === 'win') { render(s, e.w); won(e.w, s); ms = 900 } else if (e.t === 'left' || e.t === 'sit' || e.t === 'wait') { render(s); if (e.t === 'sit' && kind === 'real' && e.i !== V.me) say(e.i, 'Evening.') }
-    if (ms * fast) await wait(ms * fast);
+    else if (e.t === 'emote') { render(s); float(seats[e.i].e, e.e); if (ITEMS[e.e] && ITEMS[e.e].say) say(e.i, ITEMS[e.e].say); snd.play(e.e === 'joint' ? 'puff' : 'pop') }
+    else if (e.t === 'atm') { render(s); say(e.i, '🏧 +' + usd(e.v), true); snd.play('atm') }
+    else if (e.t === 'win') { const [px, py] = potAt(); sweep(); render(s, e.w); for (const w of e.w) { const u = seats[w.i].e; for (let k = 0; k < Math.min(5, 1 + w.v / 60); k++) fly(w.v, px + k * 9 - 18, py, u.offsetLeft + u.offsetWidth / 2, u.offsetTop + u.offsetHeight / 2, 380 + k * 70) } won(e.w, s); ms = 900 } else if (e.t === 'left' || e.t === 'sit' || e.t === 'wait') { render(s); if (e.t === 'sit' && kind === 'real' && e.i !== V.me) say(e.i, 'Evening.') }
+    lights(s); if (ms * fast) await wait(ms * fast);
   }
   running = false; if (id === sid) settled();
 }
 function won(w, s) {
   const m = w.find(x => x.i === V.me), b = w.slice().sort((a, b) => b.v - a.v)[0]; if (!b) return;
   $('tell').textContent = w.length > 1 && w[0].v === w[1].v ? 'Split pot: ' + b.h : (m && m === b ? 'You take ' : s.seats[b.i].n + ' takes ') + usd(b.v) + (b.h ? ' with ' + (/^(Pair|Straight|Flush|Full|Royal)/.test(b.h) ? 'a ' : /^Ace/.test(b.h) ? 'an ' : /high$/.test(b.h) ? 'a ' : '') + b.h.charAt(0).toLowerCase() + b.h.slice(1).replace(/\b(aces?|kings?|queens?|jacks?)\b/gi, t => t[0].toUpperCase() + t.slice(1).toLowerCase()) : '');
+  { const c = /^(Three|Straight|Flush|Full|Four|Royal)/.test(b.h || '') && (b.h.startsWith('Three') ? 'Trips!' : b.h.startsWith('Four') ? 'Quads!' : b.h.split(/,| to /)[0] + '!'); if (c) boom(c) }
   if (m) { snd.play('win'); const u = seats[V.me].e; art.celebrate(u.offsetLeft + u.offsetWidth / 2, u.offsetTop, Math.min(140, 24 + m.v / 4)) } else if (s.seats[V.me] && s.seats[V.me].in && !s.seats[V.me].f) snd.play('lose');
 }
 function settled() { // everything has been shown: now the buttons and the money can change
-  if (!V) return; render(V.now, S && V.phase === 'done' && lastWin(V)); bank(); const L = V.legal; $('play').hidden = !L; $('wait').hidden = !!L; clearTimeout(nextT); $('nexth').hidden = true;
-  if (L) { $('bc').textContent = L.owe ? (L.owe >= S.seats[V.me].st ? 'Call all in' : 'Call ' + usd(L.owe)) : 'Check'; $('bf').disabled = !L.owe; $('br').disabled = !L.raise; const A = $('amt'); A.min = L.min; A.max = L.max; A.step = 5; A.value = L.min; A.disabled = !L.raise || L.min >= L.max; $('size').style.opacity = L.raise ? 1 : .35; amount(L.min); if (after !== V.k) { after = V.k; snd.play('turn'); if (navigator.vibrate && kind === 'real') try { navigator.vibrate(60) } catch (e) { } } }
+  if (!V) return; lights(V.now); render(V.now, S && V.phase === 'done' && lastWin(V)); bank(); const L = V.legal; $('play').hidden = !L; $('wait').hidden = !!L; clearTimeout(nextT); $('nexth').hidden = true;
+  $('pre').hidden = $('bust').hidden = true; newGuards(); $('bTreats').hidden = !!local; $('bTreats').classList.toggle('dot', ui.ready());
+  if (L && pre && pre.n === V.n) { const p = pre.p; setPre(null); return move(p === 'cf' && L.owe ? 'fold' : 'call') } if (L) setPre(null);
+  if (L) { $('bc').textContent = L.owe ? (L.owe >= S.seats[V.me].st ? 'Call all in' : 'Call ' + usd(L.owe)) : 'Check'; $('bf').disabled = !L.owe; $('br').disabled = !L.raise; const A = $('amt'), was = after === V.k ? +$('br').dataset.v : L.min; A.min = L.min; A.max = L.max; A.step = 1; A.disabled = $('less').disabled = $('more').disabled = !L.raise || L.min >= L.max; $('size').style.opacity = L.raise ? 1 : .35; amount(was); if (after !== V.k) { after = V.k; snd.play('turn'); if (navigator.vibrate && kind === 'real') try { navigator.vibrate(60) } catch (e) { } } }
   else if (V.phase === 'done' && kind === 'bots') { $('waitT').textContent = ''; $('nexth').hidden = false; nextT = setTimeout(next, 6500) }
   else $('waitT').textContent = V.phase === 'idle' ? (S.seats.filter(Boolean).length > 1 ? 'Shuffling up.' : 'Waiting for somebody to sit down. The arcade is lit up so they can find you.') : V.phase === 'done' ? 'Next hand coming up.' : S.seats[V.me] && !S.seats[V.me].in ? 'You are in from the next hand.' : S.t >= 0 ? 'Waiting on ' + S.seats[S.t].n + '.' : '';
+  if (!L && kind === 'real') { const x = S.seats[V.me]; if (x && x.in && !x.f && !x.a && V.phase !== 'done' && V.phase !== 'idle') $('pre').hidden = false; if (x && V.phase === 'done' && !x.st && !x.add) { $('waitT').textContent = 'Cleaned out!'; $('bust').hidden = false } }
 }
 let winKeep = {}; const lastWin = v => winKeep[v.n] || [];
 function bank() { const b = $('money'); if (money !== shown) { b.className = money > shown ? 'up' : 'dn'; setTimeout(() => b.className = '', 1200) } shown = money; b.textContent = usd(money) }
-function amount(v) { if (!V || !V.legal) return; const L = V.legal; v = Math.max(L.min, Math.min(L.max, Math.round(v))); if (L.max - v < 5) v = L.max; $('amt').value = v; $('br').dataset.v = v; $('br').textContent = v >= L.max ? 'All in ' + usd(v) : (S.cur ? 'Raise to ' : 'Bet ') + usd(v) }
-$('amt').oninput = e => amount(+e.target.value); $('size').onclick = e => { const f = e.target.dataset.f; if (f == null || !V.legal || !V.legal.raise) return; amount(f === 'all' ? V.legal.max : f === '0' ? V.legal.min : Math.round((S.cur + f * (S.pot + V.legal.owe)) / 5) * 5) };
+function amount(v) { if (!V || !V.legal) return; const L = V.legal; v = Math.max(L.min, Math.min(L.max, Math.round(v))); if (L.max - v < 3) v = L.max; $('amt').value = v; $('br').dataset.v = v; $('br').textContent = v >= L.max ? 'All in ' + usd(v) : (S.cur ? 'Raise to ' : 'Bet ') + usd(v) }
+// dragging snaps to round numbers; the ends still reach the exact smallest and biggest bet
+$('amt').oninput = e => { const v = +e.target.value, L = V && V.legal; if (!L) return; const st = L.max - L.min > 1500 ? 25 : 5; amount(v <= L.min + 2 ? L.min : v >= L.max - 2 ? L.max : Math.round(v / st) * st) };
+for (const [id, d] of [['less', -1], ['more', 1]]) { let t; const b = $(id), go = () => amount(+$('br').dataset.v + d * 10), stop = () => clearTimeout(t); b.onclick = e => { if (!e.detail) go() }; b.onpointerdown = e => { if (b.disabled) return; go(); let w = 350; const rep = () => { go(); w = Math.max(45, w * .75); t = setTimeout(rep, w) }; t = setTimeout(rep, w); try { b.setPointerCapture(e.pointerId) } catch (x) { } }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = stop }
+let pre = null; function setPre(p) { pre = p && V ? { p, n: V.n } : null; for (const b of $('pre').children) b.setAttribute('aria-pressed', !!pre && b.dataset.p === pre.p) } $('pre').onclick = e => { const p = e.target.dataset.p; if (p) setPre(pre && pre.p === p ? null : p) };
+ $('size').onclick = e => { const f = e.target.dataset.f; if (f == null || !V.legal || !V.legal.raise) return; amount(f === 'all' ? V.legal.max : f === '0' ? V.legal.min : Math.round((S.cur + f * (S.pot + V.legal.owe)) / 5) * 5) };
 function take(r) {
-  if (r.clock) skew = r.clock - Date.now(); if (!r.table) return lost(r); V = r.table; if (!local) money = r.money; else money = r.money; keep();
+  if (r.clock) skew = r.clock - Date.now(); if (!local) know(r.me); if (!r.table) return lost(r); if (r.table.seq < seq) return; V = r.table; if (!local) money = r.money; else money = r.money; keep();
   if (V.mine.length) mine[V.n] = V.mine; for (const f of V.frames) if (f.q > seq) { if (f.e.t === 'win') winKeep = { [f.s.n]: f.e.w }; queue.push(f) } seq = Math.max(seq, V.seq); if (!running) drain();
 }
 function lost(r) { money = r.money ?? money; const broke = money < 10; shut(broke ? "You're cleaned out. Beat the computers to build it back up." : 'You got up from the table. Sit back down any time.') }
@@ -134,7 +157,15 @@ function open(k, r) {
   else if (!local) { const told = {}; const beat = async () => { if (id !== sid) return; if (!document.hidden) try { await rpc('poker_me', { p_code: me.code, p_here: true }); const l = await rpc('poker_lobby'); const who = l.real.join(', '); if (id === sid && who && !told[who] && money >= 10) { told[who] = 1; toast(who + (l.real.length > 1 ? ' are' : ' is') + ' at the real table.', 'Join', async () => { await quit(); enter('real') }) } } catch (e) { } if (id === sid) beatT = setTimeout(beat, 15000) }; beatT = setTimeout(beat, 4000) }
 }
 async function quit() { if (local) { shut(); return } const k = kind; shut(); try { await deal({ op: 'leave', kind: k }) } catch (e) { } refresh() }
-function shut(msg) { const was = local; sid++; clearTimeout(pollT); clearTimeout(beatT); clearTimeout(nextT); queue = []; running = false; local = null; V = null; $('room').hidden = true; $('door').hidden = false; if (was) money = me ? me.money ?? 1000 : 1000; else keep(); door(); $('err').textContent = msg || ''; refresh() }
+function shut(msg) { ui.close(); setPre(null); const was = local; sid++; clearTimeout(pollT); clearTimeout(beatT); clearTimeout(nextT); queue = []; running = false; local = null; V = null; $('room').hidden = true; $('door').hidden = false; if (was) money = me ? me.money ?? 1000 : 1000; else keep(); door(); $('err').textContent = msg || ''; refresh() }
+// ---------- sidebar, bar, bank machine, treats ----------
+const ui = makePanels({ prof: () => prof, money: () => money, online: () => !local && !!me, kind: () => kind, seat: () => S && V && S.seats[V.me], playing: () => !!(V && kind === 'real' && V.phase !== 'idle' && V.phase !== 'done'), toast: m => toast(m),
+  async call(q) { const id = sid, inRoom = !$('room').hidden, r = await deal({ ...q, kind: inRoom ? kind : 'real', since: seq }); if (!local) know(r.me); if (inRoom && id === sid && r.table) take(r); else if (inRoom && id === sid && q.op !== 'guard') throw new Error('You are not at the table any more.') },
+  async reward(what) { const r = await deal({ op: 'reward', what }); money = r.money; know(r.me); keep(); if (!$('room').hidden) bank(); door(); return r.got },
+  celebrate() { snd.wake(); snd.play('win'); if (!$('room').hidden) art.celebrate(art.w / 2, art.h / 2, 60) } });
+let greeted = false; function know(m) { if (m && m.stats) { prof = m; ui.synced() } }
+function newGuards() { if (local) return; const have = GUARDS.filter(g => g[4](prof) >= g[5]).map(g => g[0]); let old = []; try { old = JSON.parse(localStorage.getItem('glow-poker-guards')) || [] } catch (e) { } const fresh = have.filter(x => !old.includes(x)); if (!fresh.length) return; try { localStorage.setItem('glow-poker-guards', JSON.stringify(have)) } catch (e) { } const g = GUARDS.find(g => g[0] === fresh[0]); toast(fresh.length > 1 ? 'You won ' + fresh.length + ' card guards!' : 'New card guard: ' + g[2] + ' ' + g[1], 'Look', ui.cases) }
+$('bAtm').onclick = $('bust').onclick = ui.atm; $('bBar').onclick = ui.bar; $('bHands').onclick = () => { ui.rail(); if (S) render(S, V && V.phase === 'done' && !running ? lastWin(V) : null) }; $('bTreats').onclick = $('dTreats').onclick = ui.treats; $('dCase').onclick = ui.cases;
 $('up').onclick = quit;
 addEventListener('pagehide', () => { if (V && !local && kind === 'bots') try { fetch(cfg.url + '/functions/v1/poker', { method: 'POST', keepalive: true, headers: HEAD, body: JSON.stringify({ op: 'leave', kind, code: me.code }) }) } catch (e) { } });
 let toastT; function toast(m, btn, fn) { const t = $('toast'); clearTimeout(toastT); t.hidden = !m; if (!m) return; t.textContent = m; if (btn) { const b = el('button', '', btn); b.type = 'button'; b.onclick = () => { t.hidden = true; fn() }; t.append(b) } toastT = setTimeout(() => t.hidden = true, btn ? 12000 : 3500) }

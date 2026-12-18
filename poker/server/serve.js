@@ -12,6 +12,8 @@ export function makeServer(url, key) {
     create: (c, n) => call('rpc/poker_create', { p_code: c, p_name: n }),
     auth: (c, k) => call('rpc/poker_auth', { p_code: c, p_kind: k === 'real' || k === 'bots' ? k : null }),
     rename: (id, name) => patch(id, { name }),
+    guard: (id, guard) => patch(id, { guard }),
+    reward: (id, what) => call('rpc/poker_reward', { p_id: id, p_what: what }),
     gone: id => patch(id, { playing: null, playing_at: null }),
     reals: () => call('poker_tables?select=id,pids&kind=eq.real'),
     get: t => call('rpc/poker_get', { p_table: t }),

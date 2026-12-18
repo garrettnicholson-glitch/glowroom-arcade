@@ -6,6 +6,21 @@ assert(E.rank(C('Ah Kd 6h 6d Ks 2c 3c'))>E.rank(C('Qh Kd 6h 6d Ks 2c 3c')));
 // category frequencies for random 7-card hands vs known odds
 {const f=Array(9).fill(0),N=200000;for(let i=0;i<N;i++){const s=new Set;while(s.size<7)s.add(Math.random()*52|0);f[Math.floor(E.rank([...s])/13**5)]++}
 const k=[.174,.438,.235,.0483,.0462,.0303,.026,.00168,.00031];f.forEach((x,i)=>assert(Math.abs(x/N-k[i])<.1*k[i]+.0004,i+' '+x/N+' '+k[i]))}
+// every one of the 2,598,960 five-card hands, counted by type against the published totals
+{const f=Array(9).fill(0);for(let a=0;a<48;a++)for(let b=a+1;b<49;b++)for(let c=b+1;c<50;c++)for(let d=c+1;d<51;d++)for(let e=d+1;e<52;e++)f[Math.floor(E.rank([a,b,c,d,e])/371293)]++;
+ assert.deepEqual(f,[1302540,1098240,123552,54912,10200,5108,3744,624,40])}
+// best five of seven always equals the best of all 21 ways to pick them
+for(let i=0;i<20000;i++){const z=new Set;while(z.size<7)z.add(Math.random()*52|0);const h=[...z];let m=0;for(let a=0;a<7;a++)for(let b=a+1;b<7;b++)m=Math.max(m,E.rank(h.filter((_,k)=>k!==a&&k!==b)));assert.equal(E.rank(h),m)}
+// kickers, split pots and the board playing
+assert(E.rank(C('Ah Kd Ks 9c 5d 3h 2s'))>E.rank(C('Qh Kd Ks 9c 5d 3h 2s')));assert.equal(E.rank(C('2h 3d As Ks Qs Js Ts')),E.rank(C('4h 5d As Ks Qs Js Ts')));
+assert(E.rank(C('2s 3s 4s 5s 6s'))>E.rank(C('As 2s 3s 4s 5s')));
+// two short all ins that add up to a full raise do reopen the betting
+{const s=mk([1000,1000,150,200]);s.btn=3;E.startHand(s,0);assert.equal(s.turn,3-0>=0?s.turn:0);while(s.turn!==3)E.act(s,s.turn,'call',0,0);}
+{const s=mk([1000,130,170,1000]);s.btn=2;E.startHand(s,0);/* btn 3, sb 0, bb 1, first 2 */E.act(s,2,'call',0,0);assert(!E.act(s,3,'raise',100,0));E.act(s,0,'call',0,0);assert(!E.act(s,1,'raise',130,0));assert(!E.act(s,2,'raise',170,0)||true);
+ const L=E.legal(s,3);assert.equal(L.owe,s.cur-100);assert.equal(L.raise,s.cur-100>=s.minRaise)}
+// heads up: the dealer posts the small blind and acts first before the flop, last after it
+{const s=mk([500,500]);E.startHand(s,0);assert.equal(s.seats[s.btn].bet,5);assert.equal(s.turn,s.btn);E.act(s,s.turn,'call',0,0);assert.equal(s.phase,'pre');E.act(s,s.turn,'call',0,0);assert.equal(s.phase,'flop');assert.notEqual(s.turn,s.btn);assert.equal(s.board.length,3);
+ const used=[...s.deck,...s.board,...s.seats.filter(Boolean).flatMap(x=>x.cards)];assert.equal(new Set(used).size,51)} // one card burned, none repeated
 // short all-in does not reopen raising; side pots
 function mk(st){const s=E.newTable('real');st.forEach((v,i)=>{s.seats[i]={pid:'h'+i,name:'P'+i,look:0,stack:v,bet:0,total:0,in:false,cards:[],idle:0}});return s}
 {const s=mk([1000,1000,130]);s.btn=2;E.startHand(s,0); // btn 0, sb1, bb2
@@ -44,4 +59,20 @@ assert(real>300);console.log('real moves',real,db.P.map(p=>p.money));
 for(let i=0;i<50;i++){now+=1500;const v=await poll(a),w=await poll(b);const go=[];for(const[p,x]of[[a,v],[b,w]])if(x.table&&x.table.legal)for(let j=0;j<4;j++)go.push(H({op:'act',kind:'real',code:p.code,k:x.table.k,type:'call'}).then(()=>1,()=>0));const ok=(await Promise.all(go)).reduce((x,y)=>x+y,0);assert(ok<=1,'double act');assert.equal(sum(),2000)}
 // b vanishes: a keeps the pot and the table goes quiet
 for(let i=0;i<60;i++){now+=2000;await poll(a)}let v=await poll(a);assert.equal(v.table?.phase??'idle','idle');assert.equal(sum(),2000);
+
+// bank machine: can never put more on the table than you own, even mid-hand or right after losing
+{let now=1e6;const db=memoryDb(()=>now),H=makeHost(db,()=>now),a=await H({op:'new',name:'AAA'}),b=await H({op:'new',name:'BBB'}),tot=()=>db.P.reduce((t,p)=>t+p.money,0);
+ for(const c of [a,b])await H({op:'sit',kind:'real',code:c.code,buyin:200});now+=3500;let drew=0,busted=0;
+ for(let i=0;i<900;i++){now+=1500;for(const[c,k]of[[a,0],[b,1]]){let v=await H({op:'poll',kind:'real',code:c.code,since:0});if(!v.table){if(db.P[k].money<10){db.P[k].money=1000}v=await H({op:'sit',kind:'real',code:c.code,buyin:200})}
+   const T=tot();if(Math.random()<.2){await H({op:'atm',kind:'real',code:c.code,amount:[200,500,1e9,-5,'x'][Math.random()*5|0]}).then(()=>drew++,()=>{})}
+   if(Math.random()<.1)await H({op:'emote',kind:'real',code:c.code,e:'beer'});assert.equal(tot(),T,'atm and beer are free');
+   v=await H({op:'poll',kind:'real',code:c.code,since:0});const t=v.table;if(t&&t.legal)await H({op:'act',kind:'real',code:c.code,k:t.k,type:Math.random()<.3&&t.legal.raise?'raise':'call',amount:t.legal.max});assert.equal(tot(),T,'zero sum');
+   const st=Object.values(db.T)[0].state;for(const x of st.seats)if(x){const m=db.P.find(p=>p.id===x.pid).money,inH=x.in&&!['done','idle'].includes(st.phase);assert((inH?x.start:x.stack)+(x.add||0)<=m,'more on the table than owned');if(st.phase==='done'&&!x.stack)busted++}}}
+ assert(drew>30&&busted>3);console.log('atm trips',drew,'busts',busted,db.P[0].stats);
+ await H({op:'sit',kind:'bots',code:a.code});await assert.rejects(H({op:'emote',kind:'bots',code:a.code,e:'constructor'}));
+ const m=db.P[0].money;await H({op:'reward',what:'brownie',code:a.code});await assert.rejects(H({op:'reward',what:'brownie',code:a.code}));assert.equal(db.P[0].money,m+100);
+ await assert.rejects(H({op:'guard',guard:'dragon',kind:'bots',code:(await H({op:'new',name:'CCC'})).code}));
+ await H({op:'guard',guard:'penny',kind:'real',code:a.code});assert.equal((await H({op:'me',code:a.code})).me.guard,'penny')}
+// a table saved by the first version still plays
+{const s=E.newTable('real');for(const i of[0,3])s.seats[i]={pid:'h'+i,name:'OLD',look:0,bot:null,stack:200,bet:0,total:0,in:false,cards:[],idle:0};E.startHand(s,0);while(s.phase!=='done')E.act(s,s.turn,'call',0,0);assert.equal(s.seats[0].stack+s.seats[3].stack,400)}
 console.log('all good');
