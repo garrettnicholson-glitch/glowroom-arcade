@@ -28,6 +28,10 @@ body{display:grid;place-items:center;font-family:system-ui,-apple-system,sans-se
 #mus.on{color:#12091c;background:#ff7be5;box-shadow:0 0 22px #ff7be5aa}
 #inst{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:10px;z-index:6;width:40px;height:40px;padding:0;font:800 18px/1 system-ui,-apple-system,sans-serif;color:#c8f6ff;background:#0a1f2cb8;border:2px solid #2ee6ff;border-radius:50%;cursor:pointer;box-shadow:0 0 14px #2ee6ff55}
 #inst[hidden]{display:none}
+#cash{position:fixed;top:calc(56px + env(safe-area-inset-top,0px));right:10px;z-index:6;min-height:40px;padding:0 13px;font:800 16px/1 system-ui,-apple-system,sans-serif;color:#16041b;background:#ffb81c;border:2px solid #fff1d0;border-radius:20px;cursor:pointer;box-shadow:0 0 14px #ffb81c66}
+#live{position:fixed;top:calc(104px + env(safe-area-inset-top,0px));right:10px;z-index:6;min-height:44px;max-width:76vw;padding:0 15px;font:800 15px/1 system-ui,-apple-system,sans-serif;color:#fff;background:#e5157a;border:2px solid #fff;border-radius:22px;cursor:pointer;animation:live 1s infinite alternate}
+#live[hidden]{display:none}@keyframes live{to{box-shadow:0 0 34px 8px #ff6ab8;background:#ff6a1a}}@media(prefers-reduced-motion:reduce){#live{animation:none}}
+#cash:focus-visible,#live:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #ih{position:fixed;inset:0;z-index:8;background:rgba(7,4,13,.94);display:none;place-items:center;padding:16px}
 #ih.on{display:grid}
 #ih .sbcard{border-color:#2ee6ff;box-shadow:0 0 40px #2ee6ff44}
@@ -56,14 +60,15 @@ body{display:grid;place-items:center;font-family:system-ui,-apple-system,sans-se
 <button id="inst" type="button" hidden aria-label="Install the arcade as an app" title="Install app">⬇</button>
 <div id="ih"><div class="sbcard" role="dialog" aria-label="Install the arcade"><h2>INSTALL THE ARCADE</h2><p>Tap the <b>Share</b> button in Safari, then <b>Add to Home Screen</b>. It opens full screen like an app.</p><button id="ihclose" type="button" class="sbclose">Got it</button></div></div>
 <button id="mus" type="button" aria-pressed="false" aria-label="Music off" title="Music">♪</button>
+<button id="cash" type="button">$1,000</button>
+<button id="live" type="button" hidden></button>
 <div id="fade"></div>
-<div id="sb"><div class="sbcard" role="dialog" aria-label="High scores"><h2>HIGH SCORES</h2><div id="sbtabs"></div><div id="sbmodes"></div><ol id="sblist"></ol><div id="sbnote"></div><button id="sbclose" type="button">Close</button></div></div>
+<div id="sb"><div class="sbcard" role="dialog" aria-labelledby="sbtitle"><h2 id="sbtitle">HIGH SCORES</h2><div id="sbtabs"></div><div id="sbmodes"></div><ol id="sblist"></ol><div id="sbnote"></div><button id="sbclose" type="button">Close</button></div></div>
 <script src="glow-config.js"></script><script src="glow-scores.js"></script>
-<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;margin:0">Games: <a href="clover-glen/play.html" style="color:#ffcf88">Clover Glen</a>, <a href="little-lumberjack/play.html" style="color:#ffcf88">Little Lumberjack</a>, <a href="solar-drift/play.html" style="color:#ffcf88">Solar Drift</a>, <a href="bramble/play.html" style="color:#ffcf88">Bramble</a>, <a href="dragon-eater/play.html" style="color:#ffcf88">Dragon Eater</a>, <a href="epoch-warfront/play.html" style="color:#ffcf88">EPOCH</a>, <a href="moonlight-pop/play.html" style="color:#ffcf88">Moonlight Pop</a>, <a href="star-eater/play.html" style="color:#ffcf88">Star Eater</a>, <a href="terms-and-collisions/play.html" style="color:#ffcf88">Terms and Collisions</a>, <a href="neon-nova-84/play.html" style="color:#ffcf88">Neon Nova 84</a></p></noscript>
+<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;margin:0">Games: <a href="clover-glen/play.html" style="color:#ffcf88">Clover Glen</a>, <a href="little-lumberjack/play.html" style="color:#ffcf88">Little Lumberjack</a>, <a href="solar-drift/play.html" style="color:#ffcf88">Solar Drift</a>, <a href="bramble/play.html" style="color:#ffcf88">Bramble</a>, <a href="dragon-eater/play.html" style="color:#ffcf88">Dragon Eater</a>, <a href="epoch-warfront/play.html" style="color:#ffcf88">EPOCH</a>, <a href="moonlight-pop/play.html" style="color:#ffcf88">Moonlight Pop</a>, <a href="star-eater/play.html" style="color:#ffcf88">Star Eater</a>, <a href="terms-and-collisions/play.html" style="color:#ffcf88">Terms and Collisions</a>, <a href="neon-nova-84/play.html" style="color:#ffcf88">Neon Nova 84</a>, <a href="poker/play.html" style="color:#ffcf88">Funkhouse Hold'em</a></p></noscript>
 <script>
 (()=>{
 const W=180,H=296,WALL=54,SP=72;
-const EXTRA=2,WH=H+80*EXTRA; // the room is the screen plus EXTRA more rows below; the screen scrolls to follow you
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 cv.width=W;cv.height=H;
 const $=id=>document.getElementById(id);
@@ -99,13 +104,18 @@ const GAMES=[
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const sh=(h,k)=>{const c=rgb(h).map(v=>Math.min(255,Math.round(v*k)));return'rgb('+c+')'};
 const al=(h,a)=>'rgba('+rgb(h)+','+a+')';
-const ROWS=Array.from({length:3+EXTRA},(_,i)=>72+80*i);
-// Two cabinets per row on the sides, centre kept open as a path; SCORES sits at the back in the middle of row 1. A new game is one line in GAMES (rows grow via EXTRA).
-const SLOTS=[];for(let r=0;r<ROWS.length;r++)for(const c of [0,2])SLOTS.push({r:r+0,c});
+// Two cabinets per row on the sides, centre kept open as a path; SCORES sits at the back in the middle of row 1.
+// A new game is one line in GAMES: rows are added as needed, and the poker lounge (table, then its money board) always sits below the last row.
+const GROWS=Math.ceil(GAMES.length/2),ROWS=Array.from({length:GROWS},(_,i)=>72+80*i);
+const LOUNGE=72+80*GROWS+2,WH=LOUNGE+118; // the room is taller than the screen; the screen scrolls to follow you
+const SLOTS=[];for(let r=0;r<GROWS;r++)for(const c of [0,2])SLOTS.push({r:r+0,c});
 const cabs=GAMES.map((q,i)=>{const sl=SLOTS[i],x=18+sl.c*54,base=ROWS[sl.r];return Object.assign({},q,{x,base,cx:x+18,i})});
 // the high-score terminal sits in the empty middle slot of the bottom row
 const TERM={id:'scores',name:'High Scores',btn:'\uD83C\uDFC6 View High Scores',col:'#ffd84a',icon:'trophy',special:true,i:8,x:72,base:ROWS[0],cx:90};
 cabs.push(TERM);
+const POKER={id:'poker',name:"Funkhouse Hold'em",btn:'\u2660 Play Poker',col:'#ff9a2e',i:11,x:50,w:80,h:60,base:LOUNGE,cx:90,draw:drawPoker};
+const ROLLERS={id:'rollers',name:'High Rollers',btn:'\uD83D\uDCB5 Poker Money',col:'#ffd84a',special:true,open:()=>openPoker(),i:12,x:38,w:104,h:68,base:LOUNGE+86,cx:90,draw:drawRollers};
+cabs.push(POKER,ROLLERS);ROWS.push(POKER.base,ROLLERS.base);
 
 // ---------- glow sprites ----------
 const spr={};
@@ -160,16 +170,16 @@ try{const last=localStorage.getItem('glow-last'),c=cabs.find(c=>c.id===last);if(
 const keys={};let path=[],tgt=null,want=null,near=null,going=false,stuck=0,T=0,hintT=0;
 const joy={id:null,sx:0,sy:0,x:0,y:0,on:false,drag:false,t0:0};
 const dust=Array.from({length:Math.round(26*WH/H)},()=>({x:Math.random()*W,y:Math.random()*WH,vx:(Math.random()-.5)*3,vy:-1-Math.random()*3,ph:Math.random()*6}));
-const hits=(x,y)=>cabs.some(c=>x+4>c.x&&x-4<c.x+36&&y>c.base-12&&y-3<c.base);
-const zone=c=>P.y>=c.base+3&&P.y<=c.base+22&&Math.abs(P.x-c.cx)<=22;
+const hits=(x,y)=>cabs.some(c=>x+4>c.x&&x-4<c.x+(c.w||36)&&y>c.base-12&&y-3<c.base);
+const zone=c=>P.y>=c.base+(c===POKER?-24:3)&&P.y<=c.base+22&&Math.abs(P.x-c.cx)<=(c.w||36)/2+4;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // camera: scrolls only when you get near the top or bottom edge of the screen
-let cam=0;const MAXCAM=WH-H,camGoal=()=>clamp(clamp(cam,P.y-(H-20),P.y-56),0,MAXCAM);
+let cam=0;const MAXCAM=WH-H,camGoal=()=>P.y>LOUNGE-6?MAXCAM:clamp(clamp(cam,P.y-(H-20),P.y-56),0,MAXCAM);
 cam=camGoal();
 
 // ---------- drawing ----------
 // ---------- cabinet name plaques ----------
-const F3={A:"010101111101101",B:"110101110101110",C:"011100100100011",D:"110101101101110",E:"111100110100111",F:"111100110100100",G:"011100101101011",H:"101101111101101",I:"111010010010111",J:"001001001101010",K:"101101110101101",L:"100100100100111",M:"1000111011101011000110001",N:"110101101101101",O:"010101101101010",P:"110101110100100",R:"110101110101101",S:"011100010001110",T:"111010010010010",U:"101101101101111",V:"101101101101010",W:"1000110001101011101110001",Y:"101101010010010",Q:"010101101111011",X:"101101010101101",Z:"111001010100111",".":"00001","0":"111101101101111","1":"010110010010111","2":"111001111100111","3":"111001111001111","4":"101101111001001","5":"111100111001111","6":"111100111101111","7":"111001001001001","8":"111101111101111","9":"111101111001111"};
+const F3={A:"010101111101101",B:"110101110101110",C:"011100100100011",D:"110101101101110",E:"111100110100111",F:"111100110100100",G:"011100101101011",H:"101101111101101",I:"111010010010111",J:"001001001101010",K:"101101110101101",L:"100100100100111",M:"1000111011101011000110001",N:"110101101101101",O:"010101101101010",P:"110101110100100",R:"110101110101101",S:"011100010001110",T:"111010010010010",U:"101101101101111",V:"101101101101010",W:"1000110001101011101110001",Y:"101101010010010",Q:"010101101111011","$":"0111110100011100010111110",X:"101101010101101",Z:"111001010100111",".":"00001","0":"111101101101111","1":"010110010010111","2":"111001111100111","3":"111001111001111","4":"101101111001001","5":"111100111001111","6":"111100111101111","7":"111001001001001","8":"111101111101111","9":"111101111001111"};
 const LABEL={'clover-glen':'CLOVER GLEN','little-lumberjack':'LUMBERJACK','solar-drift':'SOLAR DRIFT','bramble':'BRAMBLE','dragon-eater':'DRAGON EATER','epoch-warfront':'EPOCH','moonlight-pop':'MOONLIGHT','star-eater':'STAR EATER','terms-and-collisions':'TERMS','neon-nova-84':'NEON NOVA','scores':'SCORES'};
 function gw(ch){return ch===' '?1:(F3[ch]?F3[ch].length/5:3)}
 function labelW(t){let w=0;for(const ch of t)w+=gw(ch)+1;return w-1}
@@ -215,6 +225,44 @@ function drawCab(c,isNear){
   const ay=top-8+Math.round(Math.sin(T*6)*1.5);g.fillStyle=col;g.fillRect(c.cx-3,ay,7,1);g.fillRect(c.cx-2,ay+1,5,1);g.fillRect(c.cx-1,ay+2,3,1);g.fillRect(c.cx,ay+3,1,1)}
  drawLabel(c,isNear);drawChamp(c);
 }
+// ---------- the poker lounge ----------
+let pk={bots:0,real:[],top:[],money:1000,name:'',place:null};
+try{const s=JSON.parse(localStorage.getItem('glow-poker'));if(s){pk.name=s.name||'';pk.money=s.money==null?1000:s.money}}catch(e){}
+const pkOn=()=>pk.bots+pk.real.length,FUNK=['#ff2d95','#ff9a2e','#ffe14a','#2ee6c8','#a45cff'];
+const oval=(cx,cy,rx,ry,fill)=>{g.fillStyle=fill;for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry+ry))));g.fillRect(cx-w,cy+y,w*2,1)}};
+function drawPoker(c,isNear){
+ const cx=c.cx,b=c.base,cy=b-15,n=pkOn(),fast=n?6:1.5;
+ g.fillStyle='rgba(0,0,0,.5)';g.fillRect(c.x+4,b-2,c.w-8,4);g.fillStyle='#5a0f3c';g.fillRect(cx-26,b-8,8,8);g.fillRect(cx+18,b-8,8,8);
+ // mirror ball on its string
+ g.fillStyle='#8a80b0';g.fillRect(cx,b-78,1,14);const by=b-60;for(let y=-5;y<=5;y++)for(let x=-5;x<=5;x++)if(x*x+y*y<29){const k=(x*7+y*13+Math.floor(T*fast))%5;g.fillStyle=k===0?'#fff':k<0?'#6d62a0':k===2?'#ff9ad0':'#b9b0e0';g.fillRect(cx+x,by+y,1,1)}
+ drawText('POKER',cx,b-50,n&&Math.floor(T*4)%2?'#ffffff':'#ffd84a');
+ // one person at the back of the table for everyone playing right now
+ const who=Math.min(6,n);for(let i=0;i<who;i++){const x=Math.round(cx+(i-(who-1)/2)*11),y=cy-17+(Math.floor(T*3+i*.7)%2);g.fillStyle=FUNK[i%5];g.fillRect(x-3,y+5,7,8);g.fillStyle=i%2?'#f2c9a0':'#8a4b2a';g.fillRect(x-2,y,5,5);g.fillStyle=i%3?'#2a1208':'#ffd76a';g.fillRect(x-3,y-3,7,3);g.fillRect(x-3,y,1,2);g.fillRect(x+3,y,1,2)}
+ oval(cx,cy+2,40,13,'#6b0a3c');oval(cx,cy,40,13,'#ffb81c');oval(cx,cy,39,12,'#d0146e');oval(cx,cy,34,9,'#ffb81c');oval(cx,cy,33,8,n?'#6a2cc0':'#43207a');
+ ['#e5157a','#ff6a1a','#ffb81c','#12b5a6'].forEach((k,i)=>{g.fillStyle=k;g.globalAlpha=n?.95:.6;for(let y=-7;y<=7;y++)g.fillRect(cx-8+i*3+Math.round(-y*.9),cy+y,3,1)});g.globalAlpha=1;
+ for(const[x,r]of[[-24,0],[-18,1],[17,1],[23,0]]){g.fillStyle='#fffdf6';g.fillRect(cx+x,cy-3,5,7);g.fillStyle=r?'#d4103f':'#1b1020';g.fillRect(cx+x+2,cy-1,1,3)}
+ for(let i=0;i<20;i++){const a=i/20*6.283;g.fillStyle=(i+Math.floor(T*(n?10:3)))%2?'#fff6c8':'#8a3a10';g.fillRect(Math.round(cx+Math.cos(a)*37),Math.round(cy+Math.sin(a)*10.5),1,1)}
+ if(isNear){const ay=b-90+Math.round(Math.sin(T*6)*1.5);g.fillStyle='#fff';g.fillRect(cx-3,ay,7,1);g.fillRect(cx-2,ay+1,5,1);g.fillRect(cx-1,ay+2,3,1);g.fillRect(cx,ay+3,1,1)}
+ drawText(n?n+' PLAYING NOW':'OPEN TABLE',cx,b+4,n?FUNK[Math.floor(T*6)%5]:isNear?'#ffffff':'#ff9a2e');
+}
+function drawRollers(c,isNear){
+ const x=c.x,t=c.base-c.h;g.fillStyle='#2a0a2e';g.fillRect(x,t,c.w,c.h);g.fillStyle='#16041b';g.fillRect(x+4,t+12,c.w-8,c.h-28);
+ g.fillStyle='#8a1250';g.fillRect(x+4,c.base-15,c.w-8,11);
+ for(let i=0;i<c.w;i+=4){g.fillStyle=(i/4+Math.floor(T*3))%2?'#ffd84a':'#8a4a10';g.fillRect(x+i+1,t+1,2,2);g.fillRect(x+c.w-3-i,c.base-3,2,2)}for(let i=4;i<c.h-4;i+=4){g.fillStyle=(i/4+Math.floor(T*3))%2?'#ffd84a':'#8a4a10';g.fillRect(x+c.w-3,t+i,2,2);g.fillRect(x+1,c.base-2-i,2,2)}
+ drawText('HIGH ROLLERS',c.cx,t+5,'#ffd84a');
+ for(let i=0;i<5;i++){const r=pk.top[i],y=t+15+i*7;drawText((i+1)+' '+(r?r.name:'...'),x+22,y,i?'#cbb8ff':'#ffffff');if(r)rightText('$'+fmtMoney(r.money),x+c.w-9,y,i?'#ffcf88':'#ffe14a')}
+ drawText('YOU',x+18,c.base-12,'#ffffff');rightText('$'+fmtMoney(pk.money),x+c.w-9,c.base-12,'#ffffff');
+ if(isNear){g.fillStyle='rgba(255,255,255,'+(.6+.4*Math.sin(T*8))+')';g.fillRect(x-1,t-1,c.w+2,1);g.fillRect(x-1,c.base,c.w+2,1);g.fillRect(x-1,t-1,1,c.h+2);g.fillRect(x+c.w,t-1,1,c.h+2)}
+}
+const fmtMoney=n=>n>=1e7?fmtChamp(n):String(n);
+function rightText(t,x,y,f){const w=labelW(t);drawText(t,x-w/2,y,f)}
+// when somebody is playing the whole corner goes off: spinning beams, colour washes and a hot table
+function pokerLights(){
+ const n=pkOn();if(!n)return;const cx=POKER.cx,by=POKER.base-60;
+ for(let i=0;i<10;i++){const a=i/10*6.283+T*.55,l=190,w=.1;g.globalAlpha=.2+.08*Math.sin(T*5+i);g.fillStyle=FUNK[i%5];g.beginPath();g.moveTo(cx,by);g.lineTo(cx+Math.cos(a-w)*l,by+Math.sin(a-w)*l);g.lineTo(cx+Math.cos(a+w)*l,by+Math.sin(a+w)*l);g.fill()}
+ const p=.8+.2*Math.sin(T*6);g.globalAlpha=.9*p;g.drawImage(glow(FUNK[Math.floor(T*2)%5]),cx-100,POKER.base-105,200,170);g.globalAlpha=.4*p;g.drawImage(glow('#fff1d0'),cx-50,POKER.base-48,100,66);g.globalAlpha=1;g.drawImage(glow('#ffffff'),cx-18,by-18,36,36);
+ for(let i=0;i<16;i++){const a=i*2.4+T*.4,r=30+(i*29)%80;g.globalAlpha=.6;g.fillStyle=FUNK[i%5];g.fillRect(Math.round(cx+Math.cos(a)*r),Math.round(by+30+Math.sin(a)*r*.7),2,2)}
+}
 function drawPlayer(){
  const x=Math.round(P.x),y=Math.round(P.y),f=P.face,st=Math.floor(P.t*10)%2,wk=P.moving&&st,bob=wk?-1:0;
  g.fillStyle='rgba(0,0,0,.45)';g.fillRect(x-4,y-1,8,2);
@@ -229,7 +277,7 @@ function drawCue(){const a=.3+.3*Math.sin(T*4);g.fillStyle='rgba(255,123,229,'+a
 function frame(){
  g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;
  const cy=Math.round(cam);g.drawImage(bg,0,-cy);g.translate(0,-cy);drawSign(T);
- const items=cabs.map(c=>({y:c.base,f:()=>drawCab(c,c===near)}));items.push({y:P.y,f:drawPlayer});
+ const items=cabs.map(c=>({y:c.base,f:()=>(c.draw||drawCab)(c,c===near)}));items.push({y:P.y,f:drawPlayer});
  items.sort((a,b)=>a.y-b.y).forEach(i=>i.f());
  // lights
  g.globalCompositeOperation='lighter';
@@ -237,6 +285,7 @@ function frame(){
  for(const c of cabs){const p=.75+.25*Math.sin(T*3+c.i*1.7),n=c===near?1.5:1;
   g.globalAlpha=.32*p*n;g.drawImage(glow(c.col),c.cx-36,c.base-25-36,72,72);
   g.globalAlpha=.34*n;g.drawImage(glow(c.col),c.cx-34,c.base+1,68,26)}
+ pokerLights();
  g.globalAlpha=.25;g.drawImage(glow('#2ee6ff'),P.x-14,P.y-14,28,28);
  // dust
  g.globalAlpha=1;for(const d of dust){g.fillStyle='rgba(255,210,255,'+(.15+.2*Math.sin(T*2+d.ph))+')';g.fillRect(d.x|0,d.y|0,1,1)}
@@ -269,12 +318,12 @@ function step(dt){
  if(want&&near===want)launch(want);
 }
 function launch(c){
- if(c.special){want=null;openBoard();return}
+ if(c.special){want=null;(c.open||openBoard)();return}
  if(going)return;going=true;try{MUS.stop()}catch(e){}
  try{localStorage.setItem('glow-last',c.id)}catch(e){}
  fade.style.opacity=1;setTimeout(()=>{location.href=c.id+'/play.html'},300);
 }
-addEventListener('pageshow',e=>{if(e.persisted){going=false;fade.style.opacity=0;want=null}});
+addEventListener('pageshow',e=>{if(e.persisted){pkLoad(true);going=false;fade.style.opacity=0;want=null}});
 playBtn.onclick=()=>{if(near)launch(near)};
 
 // ---------- high score terminal ----------
@@ -287,7 +336,7 @@ const modeName=m=>(m||'all').replace(/-/g,' ').toUpperCase();
 const NO_BOARD=new Set(['clover-glen']);
 const SUB={'epoch-warfront':[['firstlight-*','FIRST LIGHT'],['obsidian-*','OBSIDIAN SIEGE'],['skyforge-*','SKYFORGE GAUNTLET']]};
 function openBoard(){
- if(sbOpen)return;sbOpen=true;sbEl.classList.add('on');
+ if(sbOpen)return;sbOpen=true;pkShown=false;$('sbtitle').textContent='HIGH SCORES';sbTabs.style.display='';sbEl.classList.add('on');
  for(const k in keys)keys[k]=0;endJoy();
  let g0='';try{g0=localStorage.getItem('glow-last')||''}catch(e){}
  const BOARDS=GAMES.filter(q=>!NO_BOARD.has(q.id));
@@ -297,6 +346,23 @@ function openBoard(){
  pickGame(g0);
 }
 function closeBoard(){sbOpen=false;sbEl.classList.remove('on')}
+// ---------- poker: who is playing, your money, and the poker-only board ----------
+const cashEl=$('cash'),liveEl=$('live'),dollars=n=>'$'+Number(n).toLocaleString('en-US');
+function pkUI(){cashEl.textContent=dollars(pk.money);cashEl.setAttribute('aria-label','Your poker money: '+dollars(pk.money));const n=pkOn();liveEl.hidden=!n;liveEl.textContent='\u2660 '+(pk.real.length?pk.real.slice(0,2).join(' & ')+(pk.real.length>2?' +'+(pk.real.length-2):'')+' at the poker table':n===1?'Poker game on now':n+' playing poker')}
+const pkRpc=(fn,b)=>{const c=window.GLOW_SCORES;return fetch(c.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+c.key,'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(r=>{if(!r.ok)throw 0;return r.json()})};
+function pkLoad(all){
+ if(document.hidden||!window.GLOW_SCORES)return;
+ pkRpc('poker_lobby').then(l=>{pk.bots=l.bots;pk.real=l.real;pkUI()}).catch(()=>{});
+ if(!all)return;
+ pkRpc('poker_top',{p_n:10}).then(t=>{pk.top=t;if(pkShown)pkList()}).catch(()=>{});
+ let s=null;try{s=JSON.parse(localStorage.getItem('glow-poker'))}catch(e){}
+ if(s&&s.code)pkRpc('poker_me',{p_code:s.code}).then(m=>{if(!m)return;pk.money=m.money;pk.name=m.name;pk.place=m.place;pkUI();if(pkShown)pkList()}).catch(()=>{});
+}
+let pkShown=false,pkN=0;
+function pkList(){sbList.textContent='';const add=(a,b)=>{const li=mk('li');li.appendChild(mk('span',null,a));li.appendChild(mk('span',null,b));sbList.appendChild(li);return li};pk.top.forEach((r,i)=>add((i+1)+'. '+r.name,dollars(r.money)));
+ const y=add((pk.place?pk.place+'. ':'')+'You'+(pk.name?' ('+pk.name+')':''),dollars(pk.money));y.style.cssText='background:#e5157a;margin-top:8px';sbNote.textContent=pk.top.length?'':'Nobody has played a hand yet. Be the first!'}
+function openPoker(){if(sbOpen)return;sbOpen=pkShown=true;sbReq++;for(const k in keys)keys[k]=0;endJoy();sbEl.classList.add('on');$('sbtitle').textContent='POKER HIGH ROLLERS';sbTabs.textContent=sbModes.textContent='';sbTabs.style.display='none';pkList();pkLoad(true)}
+cashEl.onclick=openPoker;liveEl.onclick=()=>launch(POKER);pkUI();pkLoad(true);setInterval(()=>pkLoad(++pkN%3===0),10000);document.addEventListener('visibilitychange',()=>pkLoad(true));
 function pickGame(id){
  sbGame=id;const req=++sbReq;
  for(const b of sbTabs.children)b.classList.toggle('on',b.dataset.id===id);
@@ -331,7 +397,7 @@ addEventListener('keyup',e=>{if(KM[e.code])keys[KM[e.code]]=0});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;endJoy()});
 function endJoy(){joy.id=null;joy.on=false;joy.x=joy.y=0;ring.style.display='none'}
 function world(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height+Math.round(cam)]}
-const rowGaps=ROWS.map(b=>{const r=cabs.filter(c=>c.base===b).sort((p,q)=>p.x-q.x),e=[];let prev=0;for(const c of r){e.push((prev+c.x)/2);prev=c.x+36}e.push((prev+W)/2);return e});
+const rowGaps=ROWS.map(b=>{const r=cabs.filter(c=>c.base===b).sort((p,q)=>p.x-q.x),e=[];let prev=0;for(const c of r){e.push((prev+c.x)/2);prev=c.x+(c.w||36)}e.push((prev+W)/2);return e});
 const band=y=>ROWS.filter(b=>y>b).length;
 function setGoal(x,y){
  path=[];let a=band(P.y);const b=band(y),mid=(P.x+x)/2;
@@ -341,7 +407,7 @@ function setGoal(x,y){
 }
 function tap(e){
  const[wx,wy]=world(e);
- const c=cabs.find(c=>wx>=c.x&&wx<=c.x+36&&wy>=c.base-46&&wy<=c.base);
+ const c=cabs.find(c=>wx>=c.x&&wx<=c.x+(c.w||36)&&wy>=c.base-(c.h||46)&&wy<=c.base);
  if(c){setGoal(c.cx,c.base+8);want=c;return}
  want=null;setGoal(clamp(wx,7,W-7),clamp(wy,WALL+8,WH-4));
 }

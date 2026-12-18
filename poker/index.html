@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark"><link rel="icon" href="data:,">
+<title>Funkhouse Hold'em</title>
+<link rel="stylesheet" href="style.css">
+<script src="../glow-config.js"></script>
+</head><body>
+<main id="door"><div class="in">
+ <h1>Funkhouse Hold'em</h1>
+ <div class="purse"><div><div class="small" id="purseL">You start with</div><b id="cash">$1,000</b></div>
+  <label><span id="nmL">Your three letters</span><input id="nm" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your three letters"></label></div>
+ <p id="err" role="alert"></p>
+ <button class="go" id="gobots" type="button"><b>Play the computers</b><span>Lose and it's on the house. Win and you keep it.</span></button>
+ <button class="go" id="goreal" type="button"><b>Play real people</b><span id="realinfo">What you lose, they keep.</span></button>
+ <div class="buy" id="buy"><span>Bring</span></div>
+ <h2>High rollers</h2><ol id="top"></ol>
+ <p class="small">All play money. Your bankroll is saved and follows you on this device.</p>
+ <div id="codebox"><button class="link" id="showcode" type="button">Show my player code</button><button class="link" id="usecode" type="button">Use a code from another device</button></div>
+</div></main>
+<main id="room" hidden>
+ <header><div class="m"><b id="money">$1,000</b><span id="kind"></span></div><button class="ib" id="mus" type="button" aria-pressed="true">Music</button><button class="ib" id="snd" type="button" aria-pressed="true">Sound</button><button class="ib" id="up" type="button">Get up</button></header>
+ <div id="stage"><canvas id="still"></canvas><canvas id="fx"></canvas><div id="mid"><div id="pot"></div><div id="board"></div><div id="tell" aria-live="polite"></div></div></div>
+ <div id="ctl"><div id="play" hidden><div class="size" id="size"><button type="button" data-f="0">Min</button><button type="button" data-f=".5">½ pot</button><button type="button" data-f="1">Pot</button><input id="amt" type="range" aria-label="Bet size"><button type="button" data-f="all">All in</button></div>
+  <div class="acts"><button id="bf" type="button">Fold</button><button id="bc" type="button">Check</button><button id="br" type="button">Bet</button></div></div>
+  <div id="wait"><span id="waitT"></span><button id="nexth" type="button" hidden>Deal the next hand</button></div></div>
+</main>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body></html>
