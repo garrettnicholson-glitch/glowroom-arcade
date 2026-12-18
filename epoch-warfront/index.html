@@ -117,7 +117,10 @@ body.playing #supportRail{top:calc(var(--hud) - 4px);width:74px;gap:5px}#support
 @media(max-width:700px),(pointer:coarse) and (max-height:600px){body.playing nav #sound{font-size:0!important;width:34px}body.playing nav #sound::after{content:"♫";font-size:19px}body.playing nav #sound.off::after{opacity:.4;text-decoration:line-through}}
 .unit-art img{height:50px;width:75px;object-fit:contain;filter:drop-shadow(0 2px 4px #000a)}body.playing.minimal .unit small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:700px),(pointer:coarse) and (max-height:600px){.unit-art img{height:32px;width:48px}}
 .campaign-settings{grid-template-columns:minmax(0,1fr)!important}
-</style></head><body><canvas id="world"></canvas><div class="vignette"></div><header><a class="brand" href="#">EPOCH<span>VOID WARS</span></a><div class="operation"><i></i> OPERATION FIRST LIGHT <span> / </span> <b id="clock">00:00</b></div><nav><button id="sound" title="Toggle audio">♫ Sound off</button><button id="rain" title="Toggle weather" aria-label="Toggle weather">☂ Weather on</button><button id="speed" aria-label="Switch to triple speed" aria-pressed="false" title="Switch to 3× speed">1×</button><button id="pause" aria-label="Pause or resume">Ⅱ Pause</button><button id="help">? Field manual</button></nav></header><section class="topline"><div class="base"><small>01 / YOUR STRONGHOLD</small><h3>ASHEN ORDER <span id="hp">2,400</span></h3><div class="health"><i id="health"></i></div></div><div class="era"><small>THE AGE OF</small><h2 id="era">IRON & ASH</h2><div id="dots"></div><div id="hazChip" hidden></div></div><div class="base enemy"><small>HOSTILE STRONGHOLD / 02</small><h3><span id="ehp">2,400</span> <b id="enemyFaction">RIFT LEGION</b></h3><div class="health"><i id="ehealth"></i></div></div></section><div class="world-label left">VANGUARD TERRITORY <span>↗</span></div><div class="world-label right">CONTESTED ZONE <span>↙</span></div><div id="touchCamera" aria-label="Battlefield camera"><button id="zoomOut" aria-label="Zoom out">−</button><button id="homeView" aria-label="Reset battlefield view">⌂</button><button id="zoomIn" aria-label="Zoom in">+</button></div><section class="middle campaign-menu" aria-label="Campaign setup"><h1>Choose your war</h1><div id="campTabs" role="group" aria-label="Campaign"></div><div id="levelMap" role="group" aria-label="Level"></div><div class="brief"><p id="campaignBrief"></p><p class="twist"><b id="twistName"></b> <span id="twistTip"></span></p></div><div class="campaign-settings"><label class="sr">Campaign<select id="campaignSelect" tabindex="-1"><option value="firstlight">First Light</option><option value="obsidian">Obsidian Siege</option><option value="skyforge">Skyforge Gauntlet</option></select></label><label for="difficultySelect">Enemy difficulty<select id="difficultySelect"><option value="normal" selected>Normal</option><option value="hard">Hard</option><option value="nightmare">Nightmare</option></select></label></div><p id="difficultyBrief"></p><button id="start" class="primary"><span id="startLabel">Deploy</span></button></section><button id="missionToggle" aria-label="Show mission details" aria-expanded="false" aria-controls="missionHud">ⓘ</button><div id="missionHud"><span id="campaignProgress"></span><b id="missionLabel"></b><small id="missionObjective"></small><small id="twistHud"></small></div><div id="ageFlash" aria-hidden="true"></div><div id="ageReveal" aria-live="polite"><small></small><strong id="ageTitle"></strong><span id="ageSub"></span></div><div id="bossBar" hidden><b></b><div><i></i></div></div><div id="notice" role="status"></div><section class="command"><div class="economy"><small>War chest</small><strong><span class="gold">◈</span> <span id="gold">450</span></strong><div>+<span id="income">18</span> / second</div><small class="xp-label">Evolution <span id="xp">0 / 180 XP</span></small><div class="xp"><i id="xpbar"></i></div></div><div class="recruit"><div class="section-label">RECRUIT ARMY <span>SELECT TO DEPLOY · KEYS 1–4</span></div><div class="cards"><button class="unit" data-unit="0"><span class="key">1</span><div class="unit-art"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M19 39h10v19H17zM34 39h10l3 19H34z" fill="#344a5b"/><path d="M18 21h28l3 22H15z" fill="#526e85"/><path d="M8 20h14v12H6zM42 20h14l2 12H42z" fill="#aac8d7"/><path d="M23 8h18l3 17H21z" fill="#7f929e"/><path d="M24 15h17v4H24z" fill="#8ff0ff"/><path d="M28 23h9v9h-9z" fill="#c8b178"/><path d="M49 8v39M46 11h6M45 40h8" stroke="#a5efff" stroke-width="3"/></svg></div><b id="name0">Vanguard</b><small id="role0"></small><footer><span>◈ <i id="cost0">70</i></span></footer></button><button class="unit" data-unit="1"><span class="key">2</span><div class="unit-art"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M19 39h10v19H17zM34 39h10l3 19H34z" fill="#344a5b"/><path d="M18 21h28l3 22H15z" fill="#526e85"/><path d="M8 20h14v12H6zM42 20h14l2 12H42z" fill="#a4b4b8"/><path d="M23 8h18l3 17H21z" fill="#7f929e"/><path d="M24 15h17v4H24z" fill="#8ff0ff"/><path d="M28 23h9v9h-9z" fill="#c8b178"/><path d="M36 35h22v7H36zM47 31h5v4" fill="#aab5bc"/></svg></div><b id="name1">Longbow</b><small id="role1"></small><footer><span>◈ <i id="cost1">110</i></span></footer></button><button class="unit" data-unit="2"><span class="key">3</span><div class="unit-art"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M19 39h10v19H17zM34 39h10l3 19H34z" fill="#344a5b"/><path d="M18 21h28l3 22H15z" fill="#526e85"/><path d="M8 20h14v12H6zM42 20h14l2 12H42z" fill="#bbab86"/><path d="M23 8h18l3 17H21z" fill="#7f929e"/><path d="M24 15h17v4H24z" fill="#8ff0ff"/><path d="M28 23h9v9h-9z" fill="#c8b178"/><path d="M36 30h21v16H36z" fill="#889eac"/><path d="M51 32h10v4H51zM51 41h10v4H51z" fill="#9af1ff"/></svg></div><b id="name2">Ironclad</b><small id="role2"></small><footer><span>◈ <i id="cost2">200</i></span></footer></button><button class="unit" data-unit="3"><span class="key">4</span><div class="unit-art"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M19 39h10v19H17zM34 39h10l3 19H34z" fill="#344a5b"/><path d="M18 21h28l3 22H15z" fill="#526e85"/><path d="M8 20h14v12H6zM42 20h14l2 12H42z" fill="#a4b4b8"/><path d="M23 8h18l3 17H21z" fill="#7f929e"/><path d="M24 15h17v4H24z" fill="#8ff0ff"/><path d="M28 23h9v9h-9z" fill="#c8b178"/><path d="M36 35h22v7H36zM47 31h5v4" fill="#aab5bc"/></svg></div><b id="name3">Longbow</b><small id="role3"></small><footer><span>◈ <i id="cost3">110</i></span></footer></button></div></div></section><div class="bottom"><span><i></i> FRONTLINE ACTIVE <b id="units">0 UNITS DEPLOYED</b></span><span>DRAG TO PAN · SCROLL TO ZOOM <button id="resetCamera">↺ RESET VIEW</button></span></div><aside id="supportRail" aria-label="Battle support"><button id="strike" title="Skyfall strike"><span aria-hidden="true">◎</span><b>Strike</b><small id="cooldown">Ready</small></button><button id="turret" title="Fortify base"><span aria-hidden="true">♜</span><b>Fortify</b><small id="turretcost">◈ 250</small></button><button id="evolve" title="Evolve age"><span aria-hidden="true">ϟ</span><b>Evolve</b><small id="evolveCost">180 XP / ◈ 500</small></button></aside><dialog id="manual"><button class="close" aria-label="Close">×</button><h2>Field manual</h2><p>Recruit troops, push the lane and destroy the enemy stronghold before yours falls. Gold arrives every second. Kills pay gold and evolution XP.</p><p><b>1 to 4</b> recruit assault, ranged, heavy and support units.<br><b>Q</b> calls a strike. It changes with your age and recharges in 45 seconds.<br><b>F</b> buys a base turret and repairs 250. In Skyforge it is Last Stand: once per level it also wipes attackers on your half.<br><b>Space</b> pauses. The <b>1×</b> button triples battle speed.</p><p>Every level has its own twist, shown under your age with a countdown. Crowned champions are tougher and pay a bounty. At two thirds and one third health, each stronghold fires a shockwave that throws attackers back. The final level of each campaign has a boss, and the stronghold is shielded until it falls. Watch for the gold ring before a boss slams the ground.</p><p>Each war fields its own army. In Obsidian Siege, skeletons <b>rise again</b> once after dying, <b>drains life</b> units heal from damage they deal, <b>venom</b> keeps hurting for three seconds, and <b>splash</b> hits everyone near the target.</p><p>Clear a level to unlock the next. Stars depend on how healthy your base is at the end: 1,900 for three, 1,000 for two.</p><p>Drag to pan. Pinch, scroll or use + and − to zoom. On phones, ⌂ swaps between close and full view.</p><button class="primary close">Got it</button></dialog><div id="end" hidden><div id="endStars"></div><h1 id="result">Victory</h1><p id="resultText"></p><button id="nextMission" class="primary" hidden>Next level</button><button id="restart" class="primary">Level select</button></div><script src="../glow-config.js"></script><script src="../glow-scores.js"></script>
+#quit{display:block;margin:0 0 16px;min-height:44px;font-size:13px;padding:12px 18px;background:transparent;border:1px solid #ffffff40;border-radius:6px;color:#ffb8a8;font-weight:700}#quit[hidden]{display:none}
+/* Tablets: the same zoom and home buttons phones get (the home button swaps between close and full view). */
+@media (pointer:coarse) and (min-width:701px) and (min-height:601px){#touchCamera{display:flex;position:absolute;left:12px;right:auto;top:170px;z-index:2;gap:4px}#touchCamera button{width:44px;height:44px;background:#0a0f18b0;border:1px solid #ffffff30;border-radius:6px;font-size:22px}}
+</style></head><body><canvas id="world"></canvas><div class="vignette"></div><header><a class="brand" href="#">EPOCH<span>VOID WARS</span></a><div class="operation"><i></i> OPERATION FIRST LIGHT <span> / </span> <b id="clock">00:00</b></div><nav><button id="sound" title="Toggle audio">♫ Sound off</button><button id="rain" title="Toggle weather" aria-label="Toggle weather">☂ Weather on</button><button id="speed" aria-label="Switch to triple speed" aria-pressed="false" title="Switch to 3× speed">1×</button><button id="pause" aria-label="Pause or resume">Ⅱ Pause</button><button id="help">? Field manual</button></nav></header><section class="topline"><div class="base"><small>01 / YOUR STRONGHOLD</small><h3>ASHEN ORDER <span id="hp">2,400</span></h3><div class="health"><i id="health"></i></div></div><div class="era"><small>THE AGE OF</small><h2 id="era">IRON & ASH</h2><div id="dots"></div><div id="hazChip" hidden></div></div><div class="base enemy"><small>HOSTILE STRONGHOLD / 02</small><h3><span id="ehp">2,400</span> <b id="enemyFaction">RIFT LEGION</b></h3><div class="health"><i id="ehealth"></i></div></div></section><div class="world-label left">VANGUARD TERRITORY <span>↗</span></div><div class="world-label right">CONTESTED ZONE <span>↙</span></div><div id="touchCamera" aria-label="Battlefield camera"><button id="zoomOut" aria-label="Zoom out">−</button><button id="homeView" aria-label="Reset battlefield view">⌂</button><button id="zoomIn" aria-label="Zoom in">+</button></div><section class="middle campaign-menu" aria-label="Campaign setup"><h1>Choose your war</h1><div id="campTabs" role="group" aria-label="Campaign"></div><div id="levelMap" role="group" aria-label="Level"></div><div class="brief"><p id="campaignBrief"></p><p class="twist"><b id="twistName"></b> <span id="twistTip"></span></p></div><div class="campaign-settings"><label class="sr">Campaign<select id="campaignSelect" tabindex="-1"><option value="firstlight">First Light</option><option value="obsidian">Obsidian Siege</option><option value="skyforge">Skyforge Gauntlet</option></select></label><label for="difficultySelect">Enemy difficulty<select id="difficultySelect"><option value="normal" selected>Normal</option><option value="hard">Hard</option><option value="nightmare">Nightmare</option></select></label></div><p id="difficultyBrief"></p><button id="start" class="primary"><span id="startLabel">Deploy</span></button></section><button id="missionToggle" aria-label="Show mission details" aria-expanded="false" aria-controls="missionHud">ⓘ</button><div id="missionHud"><span id="campaignProgress"></span><b id="missionLabel"></b><small id="missionObjective"></small><small id="twistHud"></small></div><div id="ageFlash" aria-hidden="true"></div><div id="ageReveal" aria-live="polite"><small></small><strong id="ageTitle"></strong><span id="ageSub"></span></div><div id="bossBar" hidden><b></b><div><i></i></div></div><div id="notice" role="status"></div><section class="command"><div class="economy"><small>War chest</small><strong><span class="gold">◈</span> <span id="gold">450</span></strong><div>+<span id="income">18</span> / second</div><small class="xp-label">Evolution <span id="xp">0 / 180 XP</span></small><div class="xp"><i id="xpbar"></i></div></div><div class="recruit"><div class="section-label">RECRUIT ARMY <span>SELECT TO DEPLOY · KEYS 1–4</span></div><div class="cards"><button class="unit" data-unit="0"><span class="key">1</span><div class="unit-art"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M19 39h10v19H17zM34 39h10l3 19H34z" fill="#344a5b"/><path d="M18 21h28l3 22H15z" fill="#526e85"/><path d="M8 20h14v12H6zM42 20h14l2 12H42z" fill="#aac8d7"/><path d="M23 8h18l3 17H21z" fill="#7f929e"/><path d="M24 15h17v4H24z" fill="#8ff0ff"/><path d="M28 23h9v9h-9z" fill="#c8b178"/><path d="M49 8v39M46 11h6M45 40h8" stroke="#a5efff" stroke-width="3"/></svg></div><b id="name0">Vanguard</b><small id="role0"></small><footer><span>◈ <i id="cost0">70</i></span></footer></button><button class="unit" data-unit="1"><span class="key">2</span><div class="unit-art"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M19 39h10v19H17zM34 39h10l3 19H34z" fill="#344a5b"/><path d="M18 21h28l3 22H15z" fill="#526e85"/><path d="M8 20h14v12H6zM42 20h14l2 12H42z" fill="#a4b4b8"/><path d="M23 8h18l3 17H21z" fill="#7f929e"/><path d="M24 15h17v4H24z" fill="#8ff0ff"/><path d="M28 23h9v9h-9z" fill="#c8b178"/><path d="M36 35h22v7H36zM47 31h5v4" fill="#aab5bc"/></svg></div><b id="name1">Longbow</b><small id="role1"></small><footer><span>◈ <i id="cost1">110</i></span></footer></button><button class="unit" data-unit="2"><span class="key">3</span><div class="unit-art"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M19 39h10v19H17zM34 39h10l3 19H34z" fill="#344a5b"/><path d="M18 21h28l3 22H15z" fill="#526e85"/><path d="M8 20h14v12H6zM42 20h14l2 12H42z" fill="#bbab86"/><path d="M23 8h18l3 17H21z" fill="#7f929e"/><path d="M24 15h17v4H24z" fill="#8ff0ff"/><path d="M28 23h9v9h-9z" fill="#c8b178"/><path d="M36 30h21v16H36z" fill="#889eac"/><path d="M51 32h10v4H51zM51 41h10v4H51z" fill="#9af1ff"/></svg></div><b id="name2">Ironclad</b><small id="role2"></small><footer><span>◈ <i id="cost2">200</i></span></footer></button><button class="unit" data-unit="3"><span class="key">4</span><div class="unit-art"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M19 39h10v19H17zM34 39h10l3 19H34z" fill="#344a5b"/><path d="M18 21h28l3 22H15z" fill="#526e85"/><path d="M8 20h14v12H6zM42 20h14l2 12H42z" fill="#a4b4b8"/><path d="M23 8h18l3 17H21z" fill="#7f929e"/><path d="M24 15h17v4H24z" fill="#8ff0ff"/><path d="M28 23h9v9h-9z" fill="#c8b178"/><path d="M36 35h22v7H36zM47 31h5v4" fill="#aab5bc"/></svg></div><b id="name3">Longbow</b><small id="role3"></small><footer><span>◈ <i id="cost3">110</i></span></footer></button></div></div></section><div class="bottom"><span><i></i> FRONTLINE ACTIVE <b id="units">0 UNITS DEPLOYED</b></span><span>DRAG TO PAN · SCROLL TO ZOOM <button id="resetCamera">↺ RESET VIEW</button></span></div><aside id="supportRail" aria-label="Battle support"><button id="strike" title="Skyfall strike"><span aria-hidden="true">◎</span><b>Strike</b><small id="cooldown">Ready</small></button><button id="turret" title="Fortify base"><span aria-hidden="true">♜</span><b>Fortify</b><small id="turretcost">◈ 250</small></button><button id="evolve" title="Evolve age"><span aria-hidden="true">ϟ</span><b>Evolve</b><small id="evolveCost">180 XP / ◈ 500</small></button></aside><dialog id="manual"><button class="close" aria-label="Close">×</button><h2>Field manual</h2><button id="quit" type="button" hidden>Leave battle for level select</button><p>Recruit troops, push the lane and destroy the enemy stronghold before yours falls. Gold arrives every second. Kills pay gold and evolution XP.</p><p><b>1 to 4</b> recruit assault, ranged, heavy and support units.<br><b>Q</b> calls a strike. It changes with your age and recharges in 45 seconds.<br><b>F</b> buys a base turret and repairs 250. In Skyforge it is Last Stand: once per level it also wipes attackers on your half.<br><b>Space</b> pauses. The <b>1×</b> button triples battle speed.</p><p>Every level has its own twist, shown under your age with a countdown. Crowned champions are tougher and pay a bounty. At two thirds and one third health, each stronghold fires a shockwave that throws attackers back. The final level of each campaign has a boss, and the stronghold is shielded until it falls. Watch for the gold ring before a boss slams the ground.</p><p>Each war fields its own army. In Obsidian Siege, skeletons <b>rise again</b> once after dying, <b>drains life</b> units heal from damage they deal, <b>venom</b> keeps hurting for three seconds, and <b>splash</b> hits everyone near the target.</p><p>Clear a level to unlock the next. Stars depend on how healthy your base is at the end: 1,900 for three, 1,000 for two.</p><p>Drag to pan. Pinch, scroll or use + and − to zoom. On phones, ⌂ swaps between close and full view.</p><button class="primary close">Got it</button></dialog><div id="end" hidden><div id="endStars"></div><h1 id="result">Victory</h1><p id="resultText"></p><button id="nextMission" class="primary" hidden>Next level</button><button id="retry" class="primary" hidden>Try again</button><button id="restart" class="primary">Level select</button></div><script src="../glow-config.js"></script><script src="../glow-scores.js"></script>
 <script>/* Glowroom scoreboard: keep taps and keys on the score card from reaching the game */(function(){function g(){'keydown keyup keypress pointerdown pointerup mousedown mouseup touchstart touchend click'.split(' ').forEach(function(t){document.body.addEventListener(t,function(e){if(e.target&&e.target.closest&&e.target.closest('.gs-back'))e.stopPropagation()},{passive:true})})}document.body?g():addEventListener('DOMContentLoaded',g)})();</script>
 <script>/* No WebGL (graphics acceleration off, or a very old device): say so plainly instead of leaving a menu that does nothing. */(function(){function show(){if(document.getElementById("noGL"))return;var d=document.createElement("div");d.id="noGL";d.setAttribute("role","alert");d.style.cssText="position:fixed;inset:0;z-index:99;display:grid;place-content:center;gap:10px;padding:24px;text-align:center;background:#0b1014;color:#f3f2e9;font:15px/1.5 'DM Sans',sans-serif";d.innerHTML='<b style="font:700 30px/1.1 \'Barlow Condensed\',sans-serif;letter-spacing:.5px">3D graphics are turned off</b><span style="max-width:440px">EPOCH Warfront needs 3D graphics (WebGL), and this browser can\'t use them right now. Turn on <b>graphics acceleration</b> in your browser settings and reload, or try Chrome, Safari or Edge.</span>';document.body.append(d)}var ok=!1;try{var c=document.createElement("canvas");ok=!!(window.WebGLRenderingContext&&(c.getContext("webgl2")||c.getContext("webgl")))}catch(e){}ok||show();addEventListener("error",function(e){/WebGL/i.test(e.message||"")&&show()})})();</script>
 <script type="module">
@@ -3859,7 +3862,9 @@ var gn = {
    missions: [
     {name: "Shieldwall Pass", world: "highland", twist: "siege", brief: "Break the castle line. A turret covers the gate.", baseHP: 4200, minAge: 0, pace: 1.15, roster: [.3, .25, .2, .25], eTurrets: 1},
     {name: "Dune Sea", world: "dunes", twist: "sandstorm", brief: "Advance on the sun temple through the sandstorms.", baseHP: 4400, minAge: 1, pace: 1.6, roster: [.35, .25, .25, .15], eTurrets: 1},
-    {name: "Neon Frontline", world: "neon", twist: "artillery", brief: "Take the city block by block under enemy shelling.", baseHP: 4200, minAge: 2, pace: 2.05, roster: [.3, .3, .25, .15], eTurrets: 2},
+    // Neon Frontline had one wall turret too many: test bots won it about 60% of the time on Normal, against 100% for the
+    // final boss level after it. One turret, like Dune Sea, puts it back in order (about 90%).
+    {name: "Neon Frontline", world: "neon", twist: "artillery", brief: "Take the city block by block under enemy shelling.", baseHP: 4200, minAge: 2, pace: 2.05, roster: [.3, .3, .25, .15], eTurrets: 1},
     {name: "Gravity Spire", world: "orbit", twist: "pulse", brief: "Storm the orbital spire and scrap the Forge Titan.", baseHP: 5000, minAge: 2, pace: 2.05, roster: [.25, .25, .25, .25], eTurrets: 3, boss: {name: "Forge Titan", type: 2, age: 3}}]
   }
  };
@@ -4618,6 +4623,42 @@ function bake(g, shadow = !0) {
  }
  for (let k of kill) g.remove(k);
  return g
+}
+// First Light soldiers are built from 25 to 50 small boxes each, so a full lane of them cost 1,200+ draw calls a frame
+// (2,500 with shadows). Merge the pieces that never move on their own: one mesh per material on each joint. Joints and
+// anything the unit or its animation moves, hides or reshapes stay separate, so animation looks exactly the same.
+function slim(u) {
+ let keep = new Set, all = [], snap = o => [o.position.x, o.position.y, o.position.z, o.rotation.x, o.rotation.y, o.rotation.z, o.scale.x, o.scale.y, o.scale.z, +o.visible, o.geometry?.attributes.position?.version || 0].join();
+ for (let k in u) for (let o of [].concat(u[k])) o && o.isObject3D && keep.add(o);
+ u.g.traverse(o => o.isMesh && all.push([o, snap(o)]));
+ if (u.animate) for (let [x, a] of [[0, 0], [1.3, .5], [2.7, 1], [5.1, .2]]) { u.animate(x, a); for (let [o, s] of all) snap(o) !== s && keep.add(o) }
+ (function rec(o) {
+  let by = new Map;
+  for (let c of [...o.children]) {
+   if (c.children.length) { rec(c); continue }
+   let G = c.geometry, A = G && G.attributes;
+   if (!c.isMesh || c.isInstancedMesh || !c.visible || keep.has(c) || Object.keys(c.userData).length || Array.isArray(c.material) || !A.position || !A.normal || !A.uv || G.morphAttributes.position) continue;
+   c.updateMatrix();
+   if (c.matrix.determinant() <= 0) continue;
+   let k = [c.material.uuid, c.castShadow, c.receiveShadow, c.renderOrder].join();
+   by.has(k) || by.set(k, []), by.get(k).push(c)
+  }
+  for (let l of by.values()) {
+   if (l.length < 2) continue;
+   let ps = [], nm = [], uv = [], n = 0;
+   for (let c of l) {
+    let a = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone();
+    a.applyMatrix4(c.matrix), ps.push(a.attributes.position.array), nm.push(a.attributes.normal.array), uv.push(a.attributes.uv.array), n += a.attributes.position.count, a.dispose(), c.geometry !== QUAD && c.geometry.dispose(), o.remove(c)
+   }
+   let P = new Float32Array(n * 3), M = new Float32Array(n * 3), V = new Float32Array(n * 2), i = 0, j = 0;
+   ps.forEach((p, k) => { P.set(p, i), M.set(nm[k], i), V.set(uv[k], j), i += p.length, j += uv[k].length });
+   let b = new pt;
+   b.setAttribute("position", new ft(P, 3)), b.setAttribute("normal", new ft(M, 3)), b.setAttribute("uv", new ft(V, 2));
+   let me = new Et(b, l[0].material);
+   me.castShadow = l[0].castShadow, me.receiveShadow = l[0].receiveShadow, me.renderOrder = l[0].renderOrder, o.add(me)
+  }
+ })(u.g);
+ return u
 }
 function scrap(g) {
  g.traverse(o => {
@@ -5552,7 +5593,9 @@ function hazTick(dt) {
  if (HZ.cd > 0) return;
  HZ.cd = T.every;
  let front = _t.filter(u => u.side < 0 && u.hp > 0).sort((a, b) => b.g.position.x - a.g.position.x)[0];
- if (w === "eruption") { zt("Eruption! Watch the rings."); dn.impact(.5); for (let i = 0; i < 6; i++) later(i * .3, () => drop(RN(-17, 17), RN(-2, 2), "#ff7a24", .34)) }
+ // Lava bombs take .26 of max health (was .34). They hit both armies, but only you pay for lost troops, so on Hard
+ // Ember Rift (level 2) won about half the time and losses dragged on for 7 to 14 minutes.
+ if (w === "eruption") { zt("Eruption! Watch the rings."); dn.impact(.5); for (let i = 0; i < 6; i++) later(i * .3, () => drop(RN(-17, 17), RN(-2, 2), "#ff7a24", .26)) }
  if (w === "artillery") { let x = front ? front.g.position.x : -12; zt("Incoming artillery."); for (let i = 0; i < 3; i++) later(i * .45, () => drop(x - i * 3 + RN(-1, 1), RN(-2, 2), "#ff3fa0", .17, -1, 1.7)) }
  if (w === "blizzard") HZ.storm = 7, WLD.gust(7), zt("Whiteout! Both armies slowed.");
  if (w === "sandstorm") HZ.storm = 8, WLD.gust(8), zt("Sandstorm! Ranged attacks shortened.");
@@ -5704,7 +5747,7 @@ function Cg() {
   sectors: jt - ST + (i ? 1 : 0),
   final: !e,
   seconds: Math.max(1, Math.round(N.totalTime + N.time))
- }), re("#restart").textContent = i ? "Level select" : "Try again", Fn()
+ }), re("#retry").hidden = i, Fn()
 }
 
 function Jl() {
@@ -6033,7 +6076,7 @@ function rs() {
 }
 
 function uh(i) {
- if (N.running || rs(), N.paused || N.over) return;
+ if (N.running || rs(), N.paused || N.over) return void (N.paused && !N.over && zt("Paused. Resume to give orders."));
  let e = Ls[N.age].cost[i];
  if (N.gold < e) {
   zt("Insufficient gold. Your war chest replenishes every second.");
@@ -6139,7 +6182,7 @@ re("#sound").onclick = () => {
 };
 var ph = !1;
 re("#help").onclick = () => {
- ph = N.paused, N.running && !N.paused && Xr(), re("#manual").showModal()
+ ph = N.paused, re("#quit").hidden = !N.running || N.over, N.running && !N.paused && Xr(), re("#manual").showModal()
 };
 document.querySelectorAll(".close").forEach(i => i.onclick = () => re("#manual").close());
 re("#manual").onclose = () => {
@@ -6148,10 +6191,13 @@ re("#manual").onclose = () => {
 re("#campaignSelect").onchange = lh;
 re("#difficultySelect").onchange = lh;
 re("#nextMission").onclick = Ag;
-re("#restart").onclick = () => {
- let ev = new CustomEvent("epoch:leave", {cancelable: !0, detail: {go: Hr}});
- window.dispatchEvent(ev) && Hr()
-};
+// Leaving goes through "epoch:leave" so the scoreboard can send a run that had already cleared levels.
+const leave = go => window.dispatchEvent(new CustomEvent("epoch:leave", {cancelable: !0, detail: {go}})) && go();
+re("#restart").onclick = () => leave(Hr);
+// "Try again" after a defeat replays the same level straight away (it used to drop you on the level select).
+re("#retry").onclick = () => leave(() => (Hr(), rs()));
+// There was no way out of a battle except losing it or reloading. The field manual now has "Leave battle".
+re("#quit").onclick = () => { ph = !0, re("#manual").close(), leave(Hr) };
 re("#rain").onclick = () => {
  re("#rain").textContent = dn.toggleRain() ? "\u2602 Weather on" : "\u2602 Weather off"
 };
@@ -6210,8 +6256,9 @@ sn.style.touchAction = "none";
 function Io() {
  let i = sn.getBoundingClientRect(), f = CL((bg() ? 34 : 37) / (Math.tan(Math.PI * 42 / 360) * (i.width / Math.max(1, i.height))), 46, 220);
  CAM.full = f, CAM.idle = 9;
- // Phones start close on the action; pressing home swaps between close and full view.
- let close = bg() && f > 90 ? 74 : f;
+ // Phones and portrait tablets start close on the action (a full view leaves the lane tiny under a tall sky);
+ // pressing home swaps between close and full view.
+ let close = (bg() || i.width < i.height * .9) && f > 90 ? 74 : f;
  CAM.close = N?.running && !CAM.close, ti = CAM.close ? close : f, ei = ti < f ? -12 : bg() ? 0 : 2.5, ss()
 }
 re("#resetCamera").onclick = Io;
@@ -6242,6 +6289,7 @@ function Us(i, e, t = N.age) {
  let sky = Wt === "skyforge", u = Wt === "obsidian" ? UsObs(i, e, t) : UsNew(i, e, t, sky ? SKY.map[t] : t);
  sky && (reskin(u, i, e, t), u.g.scale.multiplyScalar(1.22), SKY.mult[t] !== 1 && (u.hp = u.max = u.hp * SKY.mult[t], u.damage *= SKY.mult[t]));
  u.barY = u.top ? u.top * 1.2 + .5 : (i === 2 && t === 1 && !sky ? 4 : 3.7 * u.g.scale.x) * 1.2 + .5, u.g.scale.multiplyScalar(1.2);
+ Wt === "firstlight" && t < 3 && slim(u);
  return N.running && (FX.ring(u.g.position.x, u.g.position.z, e < 0 ? "#6fd0ff" : "#ff7a50", 3.2, .45), FX.burst(u.g.position.x, .4, u.g.position.z, e < 0 ? "#bfeaff" : "#ffc0a0", 6, .5)), u
 }
 
