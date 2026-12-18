@@ -1,9 +1,10 @@
 import { makeHost, memoryDb, NAME, BAD } from './host.js';
-import { rank, handName } from './engine.js';
+import { rank, handName, TURN_MS } from './engine.js';
 import { face, makeArt } from './art.js';
 import * as snd from './sound.js';
 import { ITEMS, GUARDS, level } from './goods.js';
-import { makePanels, float, picture } from './panels.js';
+import { makeSlots } from './slots.js';
+import { makePanels, float, slide, picture } from './panels.js';
 const $ = id => document.getElementById(id), usd = n => '$' + Number(n).toLocaleString('en-US'), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e };
 const store = { get() { try { return JSON.parse(localStorage.getItem('glow-poker')) } catch (e) { return null } }, set(v) { try { localStorage.setItem('glow-poker', JSON.stringify(v)) } catch (e) { } } };
 const cfg = window.GLOW_SCORES || {}, HEAD = { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key, 'Content-Type': 'application/json' };
@@ -22,7 +23,7 @@ function keep() { if (me && !local) { me.money = money; store.set(me) } }
 // ---------- front door ----------
 const nm = $('nm'); nm.oninput = () => { nm.value = nm.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); $('err').textContent = '' };
 function door() {
-  $('cash').textContent = usd(money); $('purseL').textContent = me ? 'Bankroll, level ' + level(prof) : 'You start with'; $('nmL').hidden = !!me; $('showcode').hidden = !me; $('dTreats').parentNode.hidden = !me; $('dTreats').classList.toggle('dot', ui.ready());
+  $('cash').textContent = usd(money); $('purseL').textContent = me ? 'Bankroll, level ' + level(prof) : 'You start with'; $('nmL').hidden = !!me; $('showcode').hidden = !me; $('botinfo').textContent = !me || prof.house_left == null ? "Lose and it's on the house. Win and you keep it, up to $500 a day." : prof.house_left > 0 ? "Lose and it's on the house. You can still win " + usd(prof.house_left) + ' today.' : "You cleaned out the house today. Play for fun, it pays again tomorrow."; $('dTreats').parentNode.hidden = !me; $('dTreats').classList.toggle('dot', ui.ready());
   if (me) nm.value = me.name; else if (!nm.value) try { nm.value = (JSON.parse(localStorage.getItem('glow-initials')) || '').slice(0, 3) } catch (e) { }
   const B = $('buy'); B.textContent = ''; B.append(el('span', '', 'Bring')); const opts = [200, 500, 1000]; if (money < 200) opts[0] = money; if (buyin > money) buyin = opts[0];
   opts.forEach(v => { const b = el('button', v === buyin ? 'on' : '', usd(v)); b.type = 'button'; b.disabled = v > money || v < 10; b.onclick = () => { buyin = v; door() }; B.append(b) });
@@ -90,6 +91,15 @@ function render(s, hits) {
   { const m = mine[s.n], x = s.seats[my], on = m && x && x.in && !x.f && s.p !== 'done'; ui.chart(on ? m : null, s.b, s.seats.filter((y, i) => y && i !== my && y.in && !y.f).length) }
   place();
 }
+// somebody ordered: for themselves it floats up, for somebody else it slides over to them first
+function serve(e, s) {
+  const it = ITEMS[e.e]; if (!it) return; const name = i => i === V.me ? 'you' : s.seats[i] ? s.seats[i].n : 'them', cap = t => t[0].toUpperCase() + t.slice(1);
+  if (e.to === undefined) { float(seats[e.i].e, e.e); if (it.say) say(e.i, it.say); return }
+  const all = e.to === 'all', get = all ? s.seats.map((x, i) => i).filter(i => s.seats[i] && i !== e.i) : [e.to];
+  say(e.i, all ? (it.hold ? 'Round on me!' : it.i === 'joint' ? '' : it.i) : 'For ' + name(e.to), true); if (all) float(seats[e.i].e, e.e);
+  for (const k of get) slide(stage, seats[e.i].e, seats[k].e, e.e, () => { if (!seats[k].e.hidden) { float(seats[k].e, e.e); if (!all && it.hold) say(k, it.say) } });
+  if (e.i !== V.me && get.includes(V.me)) { const t = ITEMS[e.e].n.toLowerCase(), from = e.i; toast(cap(name(e.i)) + (it.hold ? (all ? ' bought a round: ' + t + ' for everybody.' : ' bought you ' + (/^(wings|rye)/.test(t) ? t : 'a ' + t) + '.') : ' sent you ' + it.i), it.hold ? 'Get them back' : 'Send it back', () => call({ op: 'emote', e: e.e, to: from }).catch(x => toast(x.message))) }
+}
 // chips by value, biggest at the bottom, like a dealer would cut them
 const CHIP = [[500, '#7a2bd0'], [100, '#16041b'], [25, '#0a8448'], [5, '#e5157a'], [1, '#1660c8']];
 function stack(v) { const e = el('div', 'chips'); let n = 0; for (const [d, c] of CHIP) for (; v >= d && n < 7; v -= d, n++) { const i = el('i'); i.style.setProperty('--c', c); e.prepend(i) } return e }
@@ -108,7 +118,7 @@ async function drain() {
     else if (e.t === 'act') { render(s); say(e.i, e.a === 'fold' ? 'Fold' : e.a === 'check' ? 'Check' : e.allin ? 'All in!' : e.a === 'call' ? 'Call ' + usd(e.v) : e.a === 'bet' ? 'Bet ' + usd(e.v) : 'Raise to ' + usd(e.v), e.allin || e.a === 'raise' || e.a === 'bet'); snd.play(e.a === 'fold' ? 'fold' : e.a === 'check' ? 'check' : 'chip'); ms = e.i === V.me ? 260 : 620; if (e.allin) { boom('All in!'); ms = Math.max(ms, 900) } }
     else if (e.t === 'street') { sweep(); render(s); snd.play('card'); ms = 800 } else if (e.t === 'reveal') { render(s); snd.play('card'); ms = 1000 }
     else if (e.t === 'turn') { render(s); ms = s.seats[e.i] && s.seats[e.i].bot ? 420 : 0 }
-    else if (e.t === 'emote') { render(s); float(seats[e.i].e, e.e); if (ITEMS[e.e] && ITEMS[e.e].say) say(e.i, ITEMS[e.e].say); snd.play(e.e === 'joint' ? 'puff' : 'pop') }
+    else if (e.t === 'emote') { render(s); serve(e, s); snd.play(e.e === 'joint' ? 'puff' : 'pop') }
     else if (e.t === 'atm') { render(s); say(e.i, '🏧 +' + usd(e.v), true); snd.play('atm') }
     else if (e.t === 'win') { const [px, py] = potAt(); sweep(); render(s, e.w); for (const w of e.w) { const u = seats[w.i].e; for (let k = 0; k < Math.min(5, 1 + w.v / 60); k++) fly(w.v, px + k * 9 - 18, py, u.offsetLeft + u.offsetWidth / 2, u.offsetTop + u.offsetHeight / 2, 380 + k * 70) } won(e.w, s); ms = 900 } else if (e.t === 'left' || e.t === 'sit' || e.t === 'wait') { render(s); if (e.t === 'sit' && kind === 'real' && e.i !== V.me) say(e.i, 'Evening.') }
     lights(s); if (ms * fast) await wait(ms * fast);
@@ -123,15 +133,15 @@ function won(w, s) {
 }
 function settled() { // everything has been shown: now the buttons and the money can change
   if (!V) return; lights(V.now); render(V.now, S && V.phase === 'done' && lastWin(V)); bank(); const L = V.legal; $('play').hidden = !L; $('wait').hidden = !!L; clearTimeout(nextT); $('nexth').hidden = true;
-  $('pre').hidden = $('bust').hidden = true; newGuards(); $('bTreats').hidden = !!local; $('bTreats').classList.toggle('dot', ui.ready());
+  $('pre').hidden = $('bust').hidden = true; newGuards(); slots.show(!L);
   if (L && pre && pre.n === V.n) { const p = pre.p; setPre(null); return move(p === 'cf' && L.owe ? 'fold' : 'call') } if (L) setPre(null);
-  if (L) { $('bc').textContent = L.owe ? (L.owe >= S.seats[V.me].st ? 'Call all in' : 'Call ' + usd(L.owe)) : 'Check'; $('bf').disabled = !L.owe; $('br').disabled = !L.raise; const A = $('amt'), was = after === V.k ? +$('br').dataset.v : L.min; A.min = L.min; A.max = L.max; A.step = 1; A.disabled = $('less').disabled = $('more').disabled = !L.raise || L.min >= L.max; $('size').style.opacity = L.raise ? 1 : .35; amount(was); if (after !== V.k) { after = V.k; snd.play('turn'); if (navigator.vibrate && kind === 'real') try { navigator.vibrate(60) } catch (e) { } } }
+  if (L) { $('bc').textContent = L.owe ? (L.owe >= S.seats[V.me].st ? 'Call all in' : 'Call ' + usd(L.owe)) : 'Check'; $('bf').disabled = !L.owe; $('br').disabled = !L.raise; const A = $('amt'), was = after === V.k ? +$('br').dataset.v : L.min; A.min = L.min; A.max = L.max; A.step = 1; A.disabled = $('less').disabled = $('more').disabled = !L.raise || L.min >= L.max; $('size').style.opacity = L.raise ? 1 : .35; amount(was); if (after !== V.k) { after = V.k; snd.play(kind === 'real' ? 'yours' : 'turn'); if (kind === 'real') buzz([90, 60, 90]) } }
   else if (V.phase === 'done' && kind === 'bots') { $('waitT').textContent = ''; $('nexth').hidden = false; nextT = setTimeout(next, 6500) }
   else $('waitT').textContent = V.phase === 'idle' ? (S.seats.filter(Boolean).length > 1 ? 'Shuffling up.' : 'Waiting for somebody to sit down. The arcade is lit up so they can find you.') : V.phase === 'done' ? 'Next hand coming up.' : S.seats[V.me] && !S.seats[V.me].in ? 'You are in from the next hand.' : S.t >= 0 ? 'Waiting on ' + S.seats[S.t].n + '.' : '';
   if (!L && kind === 'real') { const x = S.seats[V.me]; if (x && x.in && !x.f && !x.a && V.phase !== 'done' && V.phase !== 'idle') $('pre').hidden = false; if (x && V.phase === 'done' && !x.st && !x.add) { $('waitT').textContent = 'Cleaned out!'; $('bust').hidden = false } }
 }
 let winKeep = {}; const lastWin = v => winKeep[v.n] || [];
-function bank() { const b = $('money'); if (money !== shown) { b.className = money > shown ? 'up' : 'dn'; setTimeout(() => b.className = '', 1200) } shown = money; b.textContent = usd(money) }
+function bank() { if (!local && kind === 'bots') { $('kind').textContent = houseText(); if (prof.house_left === 0 && !dry) toast('You cleaned out the house for today! It pays again tomorrow. Your buddies still pay out.'); dry = prof.house_left === 0 } const b = $('money'); if (money !== shown) { b.className = money > shown ? 'up' : 'dn'; setTimeout(() => b.className = '', 1200) } shown = money; b.textContent = usd(money) }
 function amount(v) { if (!V || !V.legal) return; const L = V.legal; v = Math.max(L.min, Math.min(L.max, Math.round(v))); if (L.max - v < 3) v = L.max; $('amt').value = v; $('br').dataset.v = v; $('br').textContent = v >= L.max ? 'All in ' + usd(v) : (S.cur ? 'Raise to ' : 'Bet ') + usd(v) }
 // dragging snaps to round numbers; the ends still reach the exact smallest and biggest bet
 $('amt').oninput = e => { const v = +e.target.value, L = V && V.legal; if (!L) return; const st = L.max - L.min > 1500 ? 25 : 5; amount(v <= L.min + 2 ? L.min : v >= L.max - 2 ? L.max : Math.round(v / st) * st) };
@@ -143,7 +153,7 @@ function take(r) {
   if (V.mine.length) mine[V.n] = V.mine; for (const f of V.frames) if (f.q > seq) { if (f.e.t === 'win') winKeep = { [f.s.n]: f.e.w }; queue.push(f) } seq = Math.max(seq, V.seq); if (!running) drain();
 }
 function lost(r) { money = r.money ?? money; const broke = money < 10; shut(broke ? "You're cleaned out. Beat the computers to build it back up." : 'You got up from the table. Sit back down any time.') }
-async function send(q) { if (sending) return; sending = true; const id = sid; $('play').hidden = true; $('wait').hidden = false; $('waitT').textContent = ''; $('nexth').hidden = true; clearTimeout(nextT); try { const r = await deal({ kind, since: seq, ...q }); if (id === sid) take(r) } catch (e) { if (id === sid) { toast(e.message); if (e.net && !local) { const t = () => deal({ op: 'poll', kind, since: seq }).then(r => id === sid && take(r)).catch(() => id === sid && setTimeout(t, 3000)); setTimeout(t, 1500) } else settled() } } finally { sending = false } }
+async function send(q) { if (sending) return; sending = true; const id = sid; $('play').hidden = true; $('wait').hidden = false; $('waitT').textContent = ''; $('nexth').hidden = true; clearTimeout(nextT); slots.show(true); try { const r = await deal({ kind, since: seq, ...q }); if (id === sid) take(r) } catch (e) { if (id === sid) { toast(e.message); if (e.net && !local) { const t = () => deal({ op: 'poll', kind, since: seq }).then(r => id === sid && take(r)).catch(() => id === sid && setTimeout(t, 3000)); setTimeout(t, 1500) } else settled() } } finally { sending = false } }
 const move = (type, amount) => V && V.legal && send({ op: 'act', k: V.k, type, amount });
 $('bf').onclick = () => move('fold'); $('bc').onclick = () => move('call'); $('br').onclick = () => move('raise', +$('br').dataset.v);
 const next = () => V && V.phase === 'done' && !document.hidden ? send({ op: 'next', n: V.n }) : nextT = setTimeout(next, 2000); $('nexth').onclick = next;
@@ -151,24 +161,34 @@ addEventListener('keydown', e => { if ($('room').hidden || !V || !V.legal || $('
 
 function open(k, r) {
   sid++; kind = k; queue = []; running = false; sending = false; mine = {}; winKeep = {}; seq = 0; after = null; V = S = null; $('door').hidden = true; $('room').hidden = false; $('play').hidden = true; $('wait').hidden = false; $('waitT').textContent = ''; $('nexth').hidden = true; $('tell').textContent = ''; toast();
-  shown = local ? r.money : money; $('money').textContent = usd(shown); $('kind').textContent = local ? "Practice: no signal, so it won't be saved" : k === 'bots' ? 'House money' : 'For keeps'; art.size();
+  shown = local ? r.money : money; $('money').textContent = usd(shown); $('kind').textContent = local ? "Practice: no signal, so it won't be saved" : k === 'bots' ? houseText() : 'For keeps'; art.size();
   if (r.table.phase !== 'done' && !r.table.frames.some(f => f.e.t === 'deal') && k === 'bots') r.table.frames = []; seq = 0; take(r); const id = sid;
   if (k === 'real') { const poll = async () => { if (id !== sid) return; if (!sending && !document.hidden) try { const q = await deal({ op: 'poll', kind, since: seq }); if (id === sid && !sending) take(q) } catch (e) { } if (id === sid) pollT = setTimeout(poll, V && V.phase === 'idle' ? 2500 : 1400) }; pollT = setTimeout(poll, 1400) }
   else if (!local) { const told = {}; const beat = async () => { if (id !== sid) return; if (!document.hidden) try { await rpc('poker_me', { p_code: me.code, p_here: true }); const l = await rpc('poker_lobby'); const who = l.real.join(', '); if (id === sid && who && !told[who] && money >= 10) { told[who] = 1; toast(who + (l.real.length > 1 ? ' are' : ' is') + ' at the real table.', 'Join', async () => { await quit(); enter('real') }) } } catch (e) { } if (id === sid) beatT = setTimeout(beat, 15000) }; beatT = setTimeout(beat, 4000) }
 }
 async function quit() { if (local) { shut(); return } const k = kind; shut(); try { await deal({ op: 'leave', kind: k }) } catch (e) { } refresh() }
-function shut(msg) { ui.close(); setPre(null); const was = local; sid++; clearTimeout(pollT); clearTimeout(beatT); clearTimeout(nextT); queue = []; running = false; local = null; V = null; $('room').hidden = true; $('door').hidden = false; if (was) money = me ? me.money ?? 1000 : 1000; else keep(); door(); $('err').textContent = msg || ''; refresh() }
+function shut(msg) { ui.close(); slots.stop(); setPre(null); const was = local; sid++; clearTimeout(pollT); clearTimeout(beatT); clearTimeout(nextT); queue = []; running = false; local = null; V = null; $('room').hidden = true; $('door').hidden = false; if (was) money = me ? me.money ?? 1000 : 1000; else keep(); door(); $('err').textContent = msg || ''; refresh() }
 // ---------- sidebar, bar, bank machine, treats ----------
-const ui = makePanels({ prof: () => prof, money: () => money, online: () => !local && !!me, kind: () => kind, seat: () => S && V && S.seats[V.me], playing: () => !!(V && kind === 'real' && V.phase !== 'idle' && V.phase !== 'done'), toast: m => toast(m),
-  async call(q) { const id = sid, inRoom = !$('room').hidden, r = await deal({ ...q, kind: inRoom ? kind : 'real', since: seq }); if (!local) know(r.me); if (inRoom && id === sid && r.table) take(r); else if (inRoom && id === sid && q.op !== 'guard') throw new Error('You are not at the table any more.') },
+const call = async q => { const id = sid, inRoom = !$('room').hidden, r = await deal({ ...q, kind: inRoom ? kind : 'real', since: seq }); if (!local) know(r.me); if (inRoom && id === sid && r.table) take(r); else if (inRoom && id === sid && q.op !== 'guard') throw new Error('You are not at the table any more.') };
+const ui = makePanels({ call, others: () => !S || !V ? [] : S.seats.map((x, i) => x && i !== V.me && !x.gone && { i, n: x.n, pic: face(x.l) }).filter(Boolean), prof: () => prof, money: () => money, online: () => !local && !!me, kind: () => kind, seat: () => S && V && S.seats[V.me], playing: () => !!(V && kind === 'real' && V.phase !== 'idle' && V.phase !== 'done'), toast: m => toast(m),
   async reward(what) { const r = await deal({ op: 'reward', what }); money = r.money; know(r.me); keep(); if (!$('room').hidden) bank(); door(); return r.got },
   celebrate() { snd.wake(); snd.play('win'); if (!$('room').hidden) art.celebrate(art.w / 2, art.h / 2, 60) } });
-let greeted = false; function know(m) { if (m && m.stats) { prof = m; ui.synced() } }
+const houseText = () => prof.house_left == null ? 'House money' : prof.house_left > 0 ? usd(prof.house_left) + ' left today' : 'Just for fun today';
+let greeted = false, dry = false; function know(m) { if (m && m.stats) { prof = m; ui.synced() } }
 function newGuards() { if (local) return; const have = GUARDS.filter(g => g[4](prof) >= g[5]).map(g => g[0]); let old = []; try { old = JSON.parse(localStorage.getItem('glow-poker-guards')) || [] } catch (e) { } const fresh = have.filter(x => !old.includes(x)); if (!fresh.length) return; try { localStorage.setItem('glow-poker-guards', JSON.stringify(have)) } catch (e) { } const g = GUARDS.find(g => g[0] === fresh[0]); toast(fresh.length > 1 ? 'You won ' + fresh.length + ' card guards!' : 'New card guard: ' + g[2] + ' ' + g[1], 'Look', ui.cases) }
-$('bAtm').onclick = $('bust').onclick = ui.atm; $('bBar').onclick = ui.bar; $('bHands').onclick = () => { ui.rail(); if (S) render(S, V && V.phase === 'done' && !running ? lastWin(V) : null) }; $('bTreats').onclick = $('dTreats').onclick = ui.treats; $('dCase').onclick = ui.cases;
+$('bAtm').onclick = $('bust').onclick = ui.atm; $('bBar').onclick = () => ui.bar(); seats.forEach((u, i) => { u.e.onclick = () => { if (V) i === V.me ? ui.cases() : ui.bar(i) } }); $('bHands').onclick = () => { ui.rail(); if (S) render(S, V && V.phase === 'done' && !running ? lastWin(V) : null) }; $('dTreats').onclick = ui.treats;
+const slots = makeSlots({ snd: k => snd.play(k), left: () => local ? 1 : prof.house_left, async spin() { const r = await deal({ op: 'spin' }); if (r.money != null) money = r.money; if (!local) know(r.me); keep(); return r.got }, paid(r, three) { if (!$('room').hidden) { bank(); if (three) art.celebrate(art.w / 2, art.h * .8, r.paid >= 100 ? 140 : 50); if (r.paid >= 50) boom(r.r[0] === 'eagle' ? 'Jackpot!' : usd(r.paid) + '!') } } });
+const slotBtn = () => { $('bSlots').setAttribute('aria-pressed', slots.on); $('ctl').classList.toggle('sl', slots.on) }; try { slots.toggle(localStorage.getItem('glow-poker-slots') === '1') } catch (e) { } slotBtn();
+$('bSlots').onclick = () => { slots.toggle(); slotBtn(); try { localStorage.setItem('glow-poker-slots', slots.on ? '1' : '0') } catch (e) { } const turn = !$('play').hidden; slots.show(!turn); if (slots.on && turn) toast('Screaming Eagle is loaded. It pops up as soon as your turn is done.') }; $('dCase').onclick = ui.cases;
 $('up').onclick = quit;
 addEventListener('pagehide', () => { if (V && !local && kind === 'bots') try { fetch(cfg.url + '/functions/v1/poker', { method: 'POST', keepalive: true, headers: HEAD, body: JSON.stringify({ op: 'leave', kind, code: me.code }) }) } catch (e) { } });
 let toastT; function toast(m, btn, fn) { const t = $('toast'); clearTimeout(toastT); t.hidden = !m; if (!m) return; t.textContent = m; if (btn) { const b = el('button', '', btn); b.type = 'button'; b.onclick = () => { t.hidden = true; fn() }; t.append(b) } toastT = setTimeout(() => t.hidden = true, btn ? 12000 : 3500) }
 for (const [id, k] of [['mus', 'music'], ['snd', 'sound']]) { const b = $(id), ui = () => { b.classList.toggle('off', !snd.on[k]); b.setAttribute('aria-pressed', snd.on[k]) }; b.onclick = () => { snd.toggle(k); ui() }; ui() }
-setInterval(() => { if (!V || !S || S.t < 0 || $('room').hidden) return; seats[S.t].e.style.setProperty('--p', kind === 'real' ? Math.max(0, Math.min(1, (S.dl - Date.now() - skew) / 25000)) : 1) }, 100);
+function buzz(p) { if (navigator.vibrate) try { navigator.vibrate(p) } catch (e) { } }
+let lastN = 0; setInterval(() => { // the last ten seconds of your turn get loud
+  const mineNow = kind === 'real' && !local && V && V.legal && S && S.t === V.me && !$('play').hidden && !$('room').hidden && !sending, ms = mineNow ? S.dl - Date.now() - skew : 99999, n = Math.max(0, Math.ceil(ms / 1000)), hot = n <= 10;
+  $('room').classList.toggle('panic', hot); $('room').classList.toggle('last', n <= 5); $('count').hidden = !hot; if (!hot) { lastN = 0; return }
+  $('count').style.setProperty('--w', Math.max(0, ms / 100) + '%'); if (n === lastN) return; lastN = n; $('count').textContent = n ? 'Your turn! ' + n : "Time's up"; if (n) { snd.alarm(n); buzz(n <= 3 ? [120, 60, 120, 60, 120] : n <= 5 ? [150, 80, 150] : n === 10 ? [200, 80, 200] : 90) }
+}, 100);
+setInterval(() => { if (!V || !S || S.t < 0 || $('room').hidden) return; seats[S.t].e.style.setProperty('--p', kind === 'real' ? Math.max(0, Math.min(1, (S.dl - Date.now() - skew) / TURN_MS)) : 1) }, 100);
 setInterval(() => { if (!document.hidden) refresh() }, 12000); refresh();

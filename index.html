@@ -30,7 +30,7 @@ body{display:grid;place-items:center;font-family:system-ui,-apple-system,sans-se
 #inst[hidden]{display:none}
 #cash{position:fixed;top:calc(56px + env(safe-area-inset-top,0px));right:10px;z-index:6;min-height:40px;padding:0 13px;font:800 16px/1 system-ui,-apple-system,sans-serif;color:#16041b;background:#ffb81c;border:2px solid #fff1d0;border-radius:20px;cursor:pointer;box-shadow:0 0 14px #ffb81c66}
 #live{position:fixed;top:calc(104px + env(safe-area-inset-top,0px));right:10px;z-index:6;min-height:44px;max-width:76vw;padding:0 15px;font:800 15px/1 system-ui,-apple-system,sans-serif;color:#fff;background:#e5157a;border:2px solid #fff;border-radius:22px;cursor:pointer;animation:live 1s infinite alternate}
-#live[hidden]{display:none}@keyframes live{to{box-shadow:0 0 34px 8px #ff6ab8;background:#ff6a1a}}@media(prefers-reduced-motion:reduce){#live{animation:none}}
+#gift{position:fixed;top:calc(56px + env(safe-area-inset-top,0px));left:10px;z-index:6;width:52px;height:52px;padding:0;font-size:28px;line-height:1;background:#16041b;border:2px solid #ffb81c;border-radius:16px;cursor:pointer;box-shadow:0 0 22px #ffb81c88;animation:wig 1.6s infinite}@keyframes wig{0%,60%,100%{transform:none}68%,84%{transform:rotate(-12deg)}76%,92%{transform:rotate(12deg)}}#live[hidden],#gift[hidden]{display:none}@keyframes live{to{box-shadow:0 0 34px 8px #ff6ab8;background:#ff6a1a}}@media(prefers-reduced-motion:reduce){#gift{animation:none}#live{animation:none}}
 #cash:focus-visible,#live:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #ih{position:fixed;inset:0;z-index:8;background:rgba(7,4,13,.94);display:none;place-items:center;padding:16px}
 #ih.on{display:grid}
@@ -62,6 +62,7 @@ body{display:grid;place-items:center;font-family:system-ui,-apple-system,sans-se
 <button id="mus" type="button" aria-pressed="false" aria-label="Music off" title="Music">♪</button>
 <button id="cash" type="button">$1,000</button>
 <button id="live" type="button" hidden></button>
+<button id="gift" type="button" hidden aria-label="Your poker treats are ready" title="Treats">&#127873;</button>
 <div id="fade"></div>
 <div id="sb"><div class="sbcard" role="dialog" aria-labelledby="sbtitle"><h2 id="sbtitle">HIGH SCORES</h2><div id="sbtabs"></div><div id="sbmodes"></div><ol id="sblist"></ol><div id="sbnote"></div><button id="sbclose" type="button">Close</button></div></div>
 <script src="glow-config.js"></script><script src="glow-scores.js"></script>
@@ -347,8 +348,8 @@ function openBoard(){
 }
 function closeBoard(){sbOpen=false;sbEl.classList.remove('on')}
 // ---------- poker: who is playing, your money, and the poker-only board ----------
-const cashEl=$('cash'),liveEl=$('live'),dollars=n=>'$'+Number(n).toLocaleString('en-US');
-function pkUI(){cashEl.textContent=(pk.treat?'\uD83C\uDF81 ':'')+dollars(pk.money);cashEl.setAttribute('aria-label','Your poker money: '+dollars(pk.money));const n=pkOn();liveEl.hidden=!n;liveEl.textContent='\u2660 '+(pk.real.length?pk.real.slice(0,2).join(' & ')+(pk.real.length>2?' +'+(pk.real.length-2):'')+' at the poker table':n===1?'Poker game on now':n+' playing poker')}
+const cashEl=$('cash'),liveEl=$('live'),giftEl=$('gift'),dollars=n=>'$'+Number(n).toLocaleString('en-US');
+function pkUI(){cashEl.textContent=dollars(pk.money);giftEl.hidden=!pk.treat;cashEl.setAttribute('aria-label','Your poker money: '+dollars(pk.money));const n=pkOn();liveEl.hidden=!n;liveEl.textContent='\u2660 '+(pk.real.length?pk.real.slice(0,2).join(' & ')+(pk.real.length>2?' +'+(pk.real.length-2):'')+' at the poker table':n===1?'Poker game on now':n+' playing poker')}
 const pkRpc=(fn,b)=>{const c=window.GLOW_SCORES;return fetch(c.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+c.key,'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(r=>{if(!r.ok)throw 0;return r.json()})};
 function pkLoad(all){
  if(document.hidden||!window.GLOW_SCORES)return;
@@ -362,7 +363,7 @@ let pkShown=false,pkN=0;
 function pkList(){sbList.textContent='';const add=(a,b)=>{const li=mk('li');li.appendChild(mk('span',null,a));li.appendChild(mk('span',null,b));sbList.appendChild(li);return li};pk.top.forEach((r,i)=>add((i+1)+'. '+r.name,dollars(r.money)));
  const y=add((pk.place?pk.place+'. ':'')+'You'+(pk.name?' ('+pk.name+')':''),dollars(pk.money));y.style.cssText='background:#e5157a;margin-top:8px';sbNote.textContent=pk.top.length?'':'Nobody has played a hand yet. Be the first!'}
 function openPoker(){if(sbOpen)return;sbOpen=pkShown=true;sbReq++;for(const k in keys)keys[k]=0;endJoy();sbEl.classList.add('on');$('sbtitle').textContent='POKER HIGH ROLLERS';sbTabs.textContent=sbModes.textContent='';sbTabs.style.display='none';pkList();pkLoad(true)}
-cashEl.onclick=openPoker;liveEl.onclick=()=>launch(POKER);pkUI();pkLoad(true);setInterval(()=>pkLoad(++pkN%3===0),10000);document.addEventListener('visibilitychange',()=>pkLoad(true));
+cashEl.onclick=openPoker;giftEl.onclick=()=>launch(POKER);liveEl.onclick=()=>launch(POKER);pkUI();pkLoad(true);setInterval(()=>pkLoad(++pkN%3===0),10000);document.addEventListener('visibilitychange',()=>pkLoad(true));
 function pickGame(id){
  sbGame=id;const req=++sbReq;
  for(const b of sbTabs.children)b.classList.toggle('on',b.dataset.id===id);

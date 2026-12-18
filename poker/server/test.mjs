@@ -47,6 +47,7 @@ for(let i=0;i<4000;i++){now+=1000;const t=r.table;assert(!JSON.stringify(r).incl
  else{assert(t.legal);const L=t.legal;const st=t.mine.length&&E.equity(t.mine,t.now.b,2,60);r=await H({op:'act',kind:'bots',code:a.code,k:t.k,type:st>.5&&L.raise?'raise':st>.25||!L.owe?'call':'fold',amount:Math.min(L.max,L.min*2),since:t.seq})}}
 console.log('bot hands',hands,'won',ups,'money/hand',((money-1000)/hands).toFixed(2));
 const ev={};for(const t of Object.values(db.T))for(const f of t.state.frames)ev[f.e.a||f.e.t]=(ev[f.e.a||f.e.t]||0)+1;console.log(ev);
+assert(Math.floor(now/864e5)<1&&money===1500,'daily cap');assert.equal((await H({op:'me',code:a.code})).me.house_left,0);now+=864e5;assert.equal((await H({op:'me',code:a.code})).me.house_left,500);
 await assert.rejects(H({op:'act',kind:'bots',code:a.code,k:-1,type:'fold'}));
 // real table: two people, zero sum, timeouts, walking away, going broke
 db.P[0].money=1000;const b=await H({op:'new',name:'RAY'}),sum=()=>db.P.reduce((t,p)=>t+p.money,0);
@@ -75,4 +76,11 @@ for(let i=0;i<60;i++){now+=2000;await poll(a)}let v=await poll(a);assert.equal(v
  await H({op:'guard',guard:'penny',kind:'real',code:a.code});assert.equal((await H({op:'me',code:a.code})).me.guard,'penny')}
 // a table saved by the first version still plays
 {const s=E.newTable('real');for(const i of[0,3])s.seats[i]={pid:'h'+i,name:'OLD',look:0,bot:null,stack:200,bet:0,total:0,in:false,cards:[],idle:0};E.startHand(s,0);while(s.phase!=='done')E.act(s,s.turn,'call',0,0);assert.equal(s.seats[0].stack+s.seats[3].stack,400)}
+// buying for each other: lands on them, costs nobody anything, and can't be aimed at an empty chair
+{let now=1e6;const db=memoryDb(()=>now),H=makeHost(db,()=>now),a=await H({op:'new',name:'AAA'}),b=await H({op:'new',name:'BBB'});for(const c of[a,b])await H({op:'sit',kind:'real',code:c.code,buyin:200});const st=()=>Object.values(db.T)[0].state,em=(c,e,to)=>{now+=2000;return H({op:'emote',kind:'real',code:c.code,e,to})};
+ await em(a,'joint',3);assert.equal(st().seats[3].item,'joint');assert(!st().seats[0].item);assert.equal(db.P[0].stats.bought,1);await em(b,'beer','all');assert.equal(st().seats[0].item,'beer');assert.equal(st().seats[3].item,'beer');
+ await assert.rejects(em(a,'beer',1));await assert.rejects(em(a,'beer',99));await em(a,'beer','__proto__');await em(a,'fish',3);assert.equal(st().seats[3].item,'beer');assert.deepEqual(db.P.map(p=>[p.money,p.hands]),[[1000,0],[1000,0]])}
+// slot machine: pays what it says on average, never takes, and stops at the daily limit
+{const{pull}=await import('../goods.js');let t=0,hit=0;const N=400000;for(let i=0;i<N;i++){const x=pull(n=>Math.random()*n|0);t+=x.win;hit+=x.win>0}console.log('slots: average',(t/N).toFixed(2),'a pull, wins',(hit/N*100).toFixed(0)+'%');assert(t/N>1.2&&t/N<2);
+ let now=1e6;const db=memoryDb(()=>now),H=makeHost(db,()=>now),a=await H({op:'new',name:'AAA'});let m=1000,sum=0;for(let i=0;i<3000;i++){now+=2000;const r=await H({op:'spin',code:a.code});assert(r.money===m+r.got.paid&&r.got.paid>=0);m=r.money;sum+=r.got.paid;assert.equal(r.got.r.length,3)}assert.equal(sum,500);await assert.rejects(H({op:'spin',code:a.code}))}
 console.log('all good');
