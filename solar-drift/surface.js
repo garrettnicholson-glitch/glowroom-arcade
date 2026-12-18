@@ -228,7 +228,7 @@ function surfaceSky(time,turn){
   if(walk.key==='moon'){
     sky(turn*.5+.4,.12);
     const r=Math.min(width,height)*.15,x=width*.74-Math.sin(turn)*width*.22,y=height*.27;
-    drawGlobe(ctx,bodies.earth,x,y,r,.6+time*.00002,.2,104,.3,[-.6,.35,.7]);
+    drawGlobe(ctx,bodies.earth,x,y,r,.6+time*.00002,.2,detail(r,240),.3,[-.6,.35,.7]);
     return;
   }
   const g=ctx.createLinearGradient(0,0,0,height);

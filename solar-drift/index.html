@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Fly the solar system, enter orbit, and survey real planetary landmarks.">
 <title>Solar Drift</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%AA%90%3C/text%3E%3C/svg%3E">
 <meta name="claude:search" content="Solar Drift is a space exploration game for phones and computers. Fly a small ship around the solar system, bump into odd aliens with favours to ask, then land on the Moon and Mars and walk around them as a tiny astronaut. Find hidden space dogs, scan real landmarks, or play two arcade runs. Dark neon look with a live lo-fi soundtrack.">
 <style>
 :root{color-scheme:dark;--ink:#e6eef6;--soft:#a5b7c9;--edge:#283c50;--accent:#97e9ee;--panel:#0b1420e9;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}*{box-sizing:border-box}html,body{width:100%;height:100%;overflow:hidden;margin:0;background:#040711;color:var(--ink);font-family:system-ui,sans-serif}button,select,input{font:inherit}button,select{color:inherit;background:#111f2e;border:1px solid var(--edge);border-radius:7px;padding:9px 12px;cursor:pointer}button:hover,button:focus-visible{border-color:var(--accent);color:var(--accent)}button:disabled{opacity:.42;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}[hidden]{display:none!important}button span{margin-left:5px}#space{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#space:active{cursor:grabbing}header{position:fixed;z-index:2;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 20px;background:#080e18ee;border-bottom:1px solid #253446}.brand{display:flex;gap:9px;align-items:center;font-weight:800;letter-spacing:.13em;line-height:1.1}.brand span{color:var(--accent)}.brand .mark{font-size:25px}.brand small{display:block;color:var(--soft);font:9px var(--mono);letter-spacing:.1em;margin-top:4px}nav,.utilities,.maneuvers,.map-tools{display:flex;gap:6px;align-items:center}nav button[aria-pressed="true"],#cruise[aria-pressed="true"]{background:#16343e;color:#b6f8f4;border-color:#397784}.panel{position:fixed;z-index:1;pointer-events:auto;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:15px;box-shadow:0 10px 30px #0004}.mission,.catalog,.survey{top:82px;left:20px;width:238px}.telemetry,.detail{top:82px;right:20px;width:211px}.cap{font:700 11px var(--mono);letter-spacing:.12em;color:var(--accent);margin:0 0 9px}.dot,footer i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);margin-right:4px}h1,h2{margin:0 0 6px;font-weight:650;line-height:1.05}h1{font-size:26px}h2{font-size:23px}p{font-size:14px;color:var(--soft);margin:8px 0;line-height:1.45}.plain{padding:4px 0;background:transparent;border:0;color:var(--accent);font-size:13px}.rule{border-top:1px solid var(--edge)}dl{margin:9px 0}dl div{display:flex;justify-content:space-between;gap:6px;margin:7px 0;font:12px var(--mono)}dt{color:var(--soft)}dd{margin:0}.guidance{font-size:12px;color:#a8dbd9}.primary{color:#07141c;background:#9aebec;border-color:#aef3f1;font-weight:700}.primary:hover,.primary:focus-visible{background:#c3fbfa;color:#07141c}.bottom{position:fixed;z-index:1;bottom:37px;left:0;right:0;display:flex;justify-content:center;pointer-events:none}.flight-controls{position:static;min-width:290px;max-width:95vw;padding:10px 12px}.flight-controls label{display:flex;justify-content:space-between;font:700 10px var(--mono);letter-spacing:.1em;color:var(--soft)}output{color:var(--accent)}input[type=range]{width:100%;margin:7px 0;accent-color:var(--accent)}.maneuvers{justify-content:center;flex-wrap:wrap}.maneuvers button{min-height:38px}kbd{font:10px var(--mono);color:var(--soft);padding-left:4px}footer{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-between;padding:8px 20px;color:var(--soft);font:10px var(--mono);letter-spacing:.06em;pointer-events:none;background:#080e18a8}.catalog label,.survey label{font-size:12px;color:var(--soft)}select{display:block;width:100%;margin:5px 0 8px}.map-tools{justify-content:space-between;gap:4px}.map-tools button{font-size:12px;padding:6px}.map-tools label{white-space:nowrap}.detail #portrait{float:right;width:70px;height:54px;margin:-5px -5px 0 4px}.detail p{clear:left}.detail .primary,.survey .primary{width:100%}#viewTools{position:fixed;right:20px;bottom:42px;display:flex;gap:5px}#viewTools button{width:45px;height:42px;font-size:20px}#feedback{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);max-width:88vw;color:#ddfcfa;font:13px var(--mono);pointer-events:none;text-align:center;text-shadow:0 2px 5px #000}dialog{max-width:min(530px,92vw);max-height:85dvh;overflow:auto;border:1px solid #46677e;border-radius:12px;background:#0b1521;color:var(--ink);padding:20px}dialog::backdrop{background:#0009}.dialog-head{display:flex;justify-content:space-between;gap:30px;align-items:center}.dialog-head h2{margin:0}dialog li{margin:7px 0}dialog a{color:var(--accent)}dialog .entry{border-top:1px solid var(--edge);padding:8px 0}dialog .entry strong{display:block}dialog .routes{display:flex;gap:8px;flex-wrap:wrap}
@@ -302,6 +303,18 @@ async function loadTextures(onload){
   await Promise.all([worker(),worker(),worker()]);
   loadRings().catch(()=>{});
 }
+const globeShapes=new Map();
+function globeShape(quality){
+  // Where each pixel sits on the ball never changes for a given size, so it is worked out once.
+  let s=globeShapes.get(quality);if(s)return s;
+  const n=quality*quality,sx=new Float32Array(n),sy=new Float32Array(n),sz=new Float32Array(n),alpha=new Uint8ClampedArray(n),inside=[];
+  for(let y=0;y<quality;y++)for(let x=0;x<quality;x++){
+    const i=y*quality+x,u=(2*x+1)/quality-1,v=1-(2*y+1)/quality,r=u*u+v*v;
+    if(r>1)continue;
+    sx[i]=u;sy[i]=v;sz[i]=Math.sqrt(1-r);alpha[i]=clamp((1-Math.sqrt(r))*quality*.8,0,1)*255;inside.push(i);
+  }
+  s={sx,sy,sz,alpha,inside:Int32Array.from(inside)};globeShapes.set(quality,s);return s;
+}
 function globe(b,yaw,pitch,quality,sun){
   const step=quality>130?.035:.14;
   yaw=Math.round(yaw/step)*step; pitch=Math.round(pitch/step)*step;
@@ -315,34 +328,39 @@ function globe(b,yaw,pitch,quality,sun){
   const ctx=img.getContext('2d'), raster=ctx.createImageData(quality,quality), pixels=raster.data;
   const texture=textures[b.key], clouds=b.key==='earth'?textures['earth-clouds']:null;
   const rgb=[b.color.slice(1,3),b.color.slice(3,5),b.color.slice(5,7)].map(x=>parseInt(x,16));
-  const [right,up,forward]=basis(yaw,pitch);
-  for(let y=0;y<quality;y++) for(let x=0;x<quality;x++){
-    const sx=(2*x+1)/quality-1, sy=1-(2*y+1)/quality, r=sx*sx+sy*sy;
-    if(r>1) continue;
-    const z=Math.sqrt(1-r);
+  const [right,up,forward]=basis(yaw,pitch),{sx:SX,sy:SY,sz:SZ,alpha,inside}=globeShape(quality);
+  const giant=b.kind.includes('GIANT'),star=b.key==='sun',pluto=b.key==='pluto',tw=texture?.width,th=texture?.height,td=texture?.data;
+  for(let k=0;k<inside.length;k++){
+    const p=inside[k],sx=SX[p],sy=SY[p],z=SZ[p];
     const nx=right[0]*sx+up[0]*sy+forward[0]*z;
     const ny=up[1]*sy+forward[1]*z;
     const nz=right[2]*sx+up[2]*sy+forward[2]*z;
-    const lon=Math.atan2(nx,nz), lat=Math.asin(clamp(ny,-1,1));
+    const lon=Math.atan2(nx,nz), lat=Math.asin(ny>1?1:ny<-1?-1:ny);
     const incidence=sx*sun[0]+sy*sun[1]+z*sun[2];
-    const illumination=b.key==='sun'?1:Math.min(1,.19+Math.max(0,incidence)*.94);
-    const noise=.86+.09*Math.sin(nx*79+ny*38)*Math.sin(nz*64-ny*21)+.1*Math.cos(ny*17+nz*4)*Math.sin(nx*19+nz*12);
-    const band=b.kind.includes('GIANT')?.95+.09*Math.sin(lat*68)+.06*Math.sin(lat*139):noise;
-    const i=4*(y*quality+x);
+    const illumination=star?1:Math.min(1,.19+Math.max(0,incidence)*.94);
+    const i=4*p;
     if(texture){
-      const tx=Math.floor(((lon/tau+.5+1)%1)*texture.width);
-      const ty=clamp(Math.floor((.5-lat/Math.PI)*texture.height),0,texture.height-1);
-      const offset=4*(tx+ty*texture.width);
-      const unobserved=b.key==='pluto'&&texture.data[offset]+texture.data[offset+1]+texture.data[offset+2]<14;
-      let cloud=0;
-      if(clouds){
-        const cx=Math.floor(((lon/tau+.5+1)%1)*clouds.width);
-        const cy=clamp(Math.floor((.5-lat/Math.PI)*clouds.height),0,clouds.height-1);
-        cloud=Math.max(0,(clouds.data[4*(cx+cy*clouds.width)]/255-.12)*.71);
+      const tx=Math.floor(((lon/tau+.5+1)%1)*tw);
+      const ty=clamp(Math.floor((.5-lat/Math.PI)*th),0,th-1);
+      const offset=4*(tx+ty*tw);
+      if(pluto&&td[offset]+td[offset+1]+td[offset+2]<14){
+        // The part of Pluto nobody has photographed: plain colour with a little texture.
+        const band=.86+.09*Math.sin(nx*79+ny*38)*Math.sin(nz*64-ny*21)+.1*Math.cos(ny*17+nz*4)*Math.sin(nx*19+nz*12);
+        for(let c=0;c<3;c++)pixels[i+c]=rgb[c]*band*.46*illumination;
+      }else{
+        let cloud=0;
+        if(clouds){
+          const cx=Math.floor(((lon/tau+.5+1)%1)*clouds.width);
+          const cy=clamp(Math.floor((.5-lat/Math.PI)*clouds.height),0,clouds.height-1);
+          cloud=Math.max(0,(clouds.data[4*(cx+cy*clouds.width)]/255-.12)*.71);
+        }
+        for(let c=0;c<3;c++)pixels[i+c]=(td[offset+c]*(1-cloud)+cloud*(c===2?248:238))*illumination;
       }
-      for(let c=0;c<3;c++)pixels[i+c]=(unobserved?rgb[c]*band*.46:texture.data[offset+c]*(1-cloud)+cloud*(c===2?248:238))*illumination;
-    }else for(let c=0;c<3;c++) pixels[i+c]=rgb[c]*illumination*band;
-    pixels[i+3]=clamp((1-Math.sqrt(r))*quality*.8,0,1)*255;
+    }else{
+      const band=giant?.95+.09*Math.sin(lat*68)+.06*Math.sin(lat*139):.86+.09*Math.sin(nx*79+ny*38)*Math.sin(nz*64-ny*21)+.1*Math.cos(ny*17+nz*4)*Math.sin(nx*19+nz*12);
+      for(let c=0;c<3;c++)pixels[i+c]=rgb[c]*illumination*band;
+    }
+    pixels[i+3]=alpha[p];
   }
   ctx.putImageData(raster,0,0);
   const pixelsNeeded=quality*quality;
@@ -352,6 +370,9 @@ function globe(b,yaw,pitch,quality,sun){
   cachedPixels+=pixelsNeeded;
   globeCache.set(cacheKey,img);return img;
 }
+// Bigger on screen, and sharper screens, get a finer picture, up to a cap. A few fixed sizes keep the cache useful.
+const DETAIL=[48,72,104,160,240,320,400,480];
+function detail(r,top){const want=2*r*pixelRatio*.8;return DETAIL.find(q=>q>=want&&q<=top)||top;}
 function drawGlobe(ctx,b,x,y,r,yaw=0,pitch=0,quality=56,ringTilt=.36,sun=[-.52,.43,.74]){
   if(r<1||!Number.isFinite(r)) return;
   if(['earth','titan','sun','venus','neptune'].includes(b.key)){
@@ -495,7 +516,7 @@ let braking=false, align=false, enginePower=0, retroPower=0;
 let goHeld=false, gliding=velocity>1, leaving=null, bank=0;
 const boosting=()=>goHeld||inputs.has('Space');
 let mapYaw=.05,mapPitch=1.04,mapZoom=1,mapCenter=[0,0,0];
-let surveyYaw=0,surveyPitch=0,surveyZoom=1,featureIndex=0, showPaths=true;
+let surveyYaw=0,surveyPitch=0,surveyZoom=1,featureIndex=0, showPaths=true, surveyLast=[0,0], surveyMoved=0;
 let backdrop=null;
 let width=0,height=0,pixelRatio=1,points=[],last=performance.now(),lastSave=last,flashUntil=0;
 const inputs=new Set(), pointers=new Map();
@@ -844,7 +865,7 @@ function sky(yaw,pitch,roll=0,wash=null){
 }
 function label(x,y,text,active=false){
   ctx.font=(active?'700 ':'')+'12px ui-monospace, monospace';
-  ctx.strokeStyle='#050a13';ctx.lineWidth=4;ctx.strokeText(text,x,y);
+  ctx.strokeStyle='#050a13';ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeText(text,x,y);   // round corners, or M and W grow spikes
   ctx.fillStyle=active?'#b7f8f3':'#b2c5d9';ctx.fillText(text,x,y);
 }
 function mapScale(){return Math.min(width*.91,height*.65)/810*mapZoom;}
@@ -946,7 +967,7 @@ function flightFrame(time){
     const view=unit(mul(d,-1)), yaw=Math.atan2(view[0],view[2]),pitch=Math.asin(view[1]);
     const local=basis(yaw,pitch), light=unit(mul(b.pos,-1));
     const sun=[dot(light,local[0]),dot(light,local[1]),dot(light,local[2])];
-    drawGlobe(ctx,b,px,py,r,yaw,pitch,r>180?320:r>92?160:r>46?104:48,.16+Math.abs(view[1])*.63,sun);
+    drawGlobe(ctx,b,px,py,r,yaw,pitch,detail(r,400),.16+Math.abs(view[1])*.63,sun);
     if(b.key!==ship.target&&r>15&&r<width*.23&&px>25&&px<width-75&&py>205&&py<height*.64)label(px+r+7,py,b.name);
   }
   const view={right,up,forward,f,cx,cy};drawDust(view);drawMeeting(time,view);
@@ -1036,7 +1057,9 @@ function surveyFrame(){
   const b=bodies[ship.orbit];if(!b)return;
   const r=Math.min(width,height)*.315*surveyZoom,cx=width*(width<680?.5:.55),cy=height*(width<680?.43:.53);
   const ringTilt=clamp(.2+Math.abs(Math.sin(surveyPitch+.22))*.61,.1,.78);
-  drawGlobe(ctx,b,cx,cy,r,surveyYaw,surveyPitch,r>380?480:r>200?360:220,ringTilt);
+  // While the globe is turning it is drawn a little softer, then sharp as soon as it settles.
+  if(surveyYaw!==surveyLast[0]||surveyPitch!==surveyLast[1]){surveyLast=[surveyYaw,surveyPitch];surveyMoved=performance.now();}
+  drawGlobe(ctx,b,cx,cy,r,surveyYaw,surveyPitch,detail(r,performance.now()-surveyMoved<260?240:480),ringTilt);
   if(b.key==='saturn'&&surveyZoom>.49){
     for(const [name,distance,angle,side] of [['B ring',1.71,.65,1],['Cassini Division',1.99,2.27,-1],['A ring',2.15,1.14,1]]){
       const dx=Math.cos(angle)*r*distance,dy=Math.sin(angle)*r*distance*ringTilt;
@@ -1186,6 +1209,10 @@ window.addEventListener('keydown',event=>{
 });
 const WALK_KEYS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump'};
 window.addEventListener('keyup',event=>{inputs.delete(event.code);walkKeys.delete(WALK_KEYS[event.code]);});
+// A button clicked with the mouse or a finger keeps the focus, and the browser presses it again when Space comes back up.
+// That switched Cruise on in the middle of hand flying and lost the hand-flown bonus. Let go of that focus once the click
+// is done. Keyboard users (Tab, then Space or Enter) keep theirs, because their clicks carry no pointer.
+document.addEventListener('click',event=>{const b=event.target.closest?.('button');if(b&&event.detail>0&&!b.closest('dialog,#talk'))b.blur();});
 function clearHeldControls(){
   inputs.clear();pointers.clear();walkKeys.clear();goHeld=false;
 }
