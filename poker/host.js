@@ -1,6 +1,6 @@
 // Takes a player's request, runs the table, saves the result. Used by the server (with the real
 // database) and by the browser (with a throwaway one) when there is no signal.
-import { newTable, sit, fillBots, leave, startHand, act, atm, emote, tick, view, BB, MAXBUY, SEATS } from './engine.js';
+import { newTable, sit, fillBots, leave, startHand, act, atm, chat, emote, tick, view, BB, MAXBUY, SEATS } from './engine.js';
 import { owned } from './goods.js';
 const oops = m => { const e = new Error(m); e.say = m; return e };
 const CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -29,7 +29,7 @@ export function makeHost(db, clock = Date.now) {
     }
     const p = await db.auth(String(q.code || ''), ['leave', 'me', 'rename', 'reward', 'spin'].includes(q.op) ? null : q.kind || 'bots');
     if (!p) throw oops('That player code does not exist.');
-    const reply = async (s, since) => { const m = await db.auth(q.code, null); return { money: m.money, name: m.name, me: mine(m), clock: clock(), table: s && view(s, p.id, since) } };
+    const reply = async (s, since) => { const m = await db.auth(q.code, null); return { money: m.money, name: m.name, me: mine(m), clock: clock(), table: s && view(s, p.id, since, q.op === 'sit') } };
     if (q.op === 'me') return reply(null);
     if (q.op === 'rename') { if (!NAME.test(name) || BAD.includes(name)) throw oops('Pick three different letters.'); await db.rename(p.id, name); return reply(null) }
     if (q.op === 'reward') {
@@ -71,9 +71,10 @@ export function makeHost(db, clock = Date.now) {
     });
     return reply(s, q.since);
     function move(s, now, row) {
-      if (!['act', 'atm', 'emote', 'guard'].includes(q.op)) return;
+      if (!['act', 'atm', 'chat', 'emote', 'guard'].includes(q.op)) return;
       const i = s.seats.findIndex(x => x && x.pid === p.id); if (i < 0) return q.op === 'guard' ? null : 'You are not at this table.';
       if (q.op === 'guard') { s.seats[i].guard = q.guard || null; return }
+      if (q.op === 'chat') return chat(s, i, String(q.text ?? '').slice(0, 600), now);
       if (q.op === 'emote') return emote(s, i, String(q.e), now, q.to === 'all' || Number.isInteger(q.to) ? q.to : undefined);
       if (q.op === 'atm') { // the bankroll is read together with the table, so a hand that just ended is never counted twice
         const cash = (row && row.cash && row.cash[p.id]) ?? p.money, owed = s.deltas.reduce((t, d) => t + (d.pid === p.id ? d.d : 0), 0);
