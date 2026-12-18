@@ -15,10 +15,11 @@ export const GUARDS = [ // [id, picture, name, how you get it, how far along you
   ['crown', '👑', 'High roller', 'Hold $5,000', p => p.money, 5000], ['rocket', '🚀', 'Four on the floor', 'Win with four of a kind or better', p => s(p, 'quad'), 1], ['dragon', '🐉', 'Table dragon', 'Win 100 hands', p => s(p, 'win'), 100]];
 export const owned = (p, id) => { const g = GUARDS.find(g => g[0] === id); return !!g && g[4](p) >= g[5] };
 export const level = p => 1 + Math.floor(Math.sqrt((p.hands || 0) / 4));
-// The slot machine: 20 stops on each reel. [how many stops, what three of them pay, what two pay]
-export const REELS = { steak: [5, 10, 2], axe: [5, 15, 3], truck: [4, 25, 0], gun: [3, 50, 0], bear: [2, 100, 0], eagle: [1, 500, 0] };
+// The slot machine: 20 stops on each reel. [how many stops, three of them pay this many times your bet, two pay this many]
+// Adds up to 99.4% back over time: about as even as a machine gets. Must match poker_pull in server/schema-5-slot-bets.sql.
+export const REELS = { steak: [5, 4, 1], axe: [5, 5, 1], truck: [4, 7, 2], gun: [3, 15, 2], bear: [2, 30, 3], eagle: [1, 100, 5] }, BETS = [0, 5, 10, 25, 50];
 const STOPS = Object.entries(REELS).flatMap(([k, v]) => Array(v[0]).fill(k));
 export function pull(rnd) { // rnd(n) gives a whole number from 0 to n-1
-  const r = [0, 0, 0].map(() => STOPS[rnd(STOPS.length)]); let win = 0;
-  for (const k in REELS) { const n = r.filter(x => x === k).length; if (n === 3) win = REELS[k][1]; else if (n === 2) win = REELS[k][2] } return { r, win };
+  const r = [0, 0, 0].map(() => STOPS[rnd(STOPS.length)]); let mult = 0;
+  for (const k in REELS) { const n = r.filter(x => x === k).length; if (n === 3) mult = REELS[k][1]; else if (n === 2) mult = REELS[k][2] } return { r, mult };
 }

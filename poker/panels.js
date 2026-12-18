@@ -82,5 +82,5 @@ export function makePanels(app) { // app: { prof, money, online, seat, kind, cal
   const pref = () => { try { return localStorage.getItem('glow-poker-rail') } catch (e) { return null } };
   function railSet(on, save) { rail.hidden = !on; $('bHands').setAttribute('aria-pressed', on); key = ''; if (save) try { localStorage.setItem('glow-poker-rail', on ? '1' : '0') } catch (e) { } }
   railSet(pref() ? pref() === '1' : innerWidth >= 1250);
-  return { atm, bar, cases, treats, close, chart, ready, synced() { base = Date.now(); if (show && show.live) show.live() }, rail: () => railSet(rail.hidden, true), get open() { return dlg.open } };
+  return { atm, bar, cases, treats, close, sheet: (t, draw) => open(t, () => draw(body)), chart, ready, synced() { base = Date.now(); if (show && show.live) show.live() }, rail: () => railSet(rail.hidden, true), get open() { return dlg.open } };
 }
