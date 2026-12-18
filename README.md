@@ -1,8 +1,11 @@
 # Glowroom Arcade
 
-A browser arcade: one walkable neon hub and ten games. Static files only, no build step.
+A browser arcade: one walkable neon hub and eleven games. Static files only, no build step.
 
-Games: Clover Glen, Little Lumberjack, Solar Drift, Bramble — Field & Feather, Dragon Eater, EPOCH — Warfront, Moonlight Pop, Star Eater, Terms and Collisions, Neon Nova 84.
+Games: Clover Glen, Little Lumberjack, Solar Drift, Bramble — Field & Feather, Dragon Eater, EPOCH — Warfront, Moonlight Pop, Star Eater, Terms and Collisions, Neon Nova 84, Funkhouse Hold'em.
+
+## Poker
+`poker/` is Texas Hold'em. Everyone starts with $1,000 of play money, kept in the same Supabase project as the scores. Against the computers you keep what you win and losses are free; at the real-people table, what you lose the winner keeps. Cards are dealt and money is moved on the server (edge function `poker`, whose code is `poker/server/`, `poker/host.js` and `poker/engine.js`), so nobody can peek at cards or edit their bankroll. After changing `engine.js` or `host.js`, redeploy the function too: the site and the server share those files. The hub lights up the table while anyone is playing, and the High Rollers board at the bottom is poker only.
 
 Archived: `family-fighters/` is still in the site (open /family-fighters/ directly) but is no longer on the hub. Dragon Eater took its cabinet.
 
