@@ -93,6 +93,7 @@ export function wildTick(s,dt){
  const r=s.roundup||(s.roundup={armed:false,running:false,elapsed:0});
  if(n>0&&!r.running)r.missed=false;
  if(n===0&&!r.running){r.armed=ready&&!s.fox&&s.sold>0&&!r.missed;r.elapsed=0}
+ if(r.armed&&!s.roundupIntro){s.roundupIntro=true;say('roundup-intro','The whole flock is grown! Walk up behind them and herd them into the collection yard quickly for a round-up bonus.')}
  if(r.armed&&!r.running){const cx=s.sheep.reduce((v,a)=>v+a.x,0)/all,cz=s.sheep.reduce((v,a)=>v+a.z,0)/all;
   if(Math.hypot(cx-8,cz)<22&&Math.hypot(s.player.x-cx,s.player.z-cz)<8)r.running=true}
  if(r.running&&r.elapsed>60){r.missed=true;r.armed=r.running=false}
