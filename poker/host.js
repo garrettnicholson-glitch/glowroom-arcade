@@ -73,7 +73,7 @@ export function makeHost(db, clock = Date.now) {
       if (!['act', 'atm', 'emote', 'guard'].includes(q.op)) return;
       const i = s.seats.findIndex(x => x && x.pid === p.id); if (i < 0) return q.op === 'guard' ? null : 'You are not at this table.';
       if (q.op === 'guard') { s.seats[i].guard = q.guard || null; return }
-      if (q.op === 'emote') return emote(s, i, String(q.e), now);
+      if (q.op === 'emote') return emote(s, i, String(q.e), now, q.to === 'all' || Number.isInteger(q.to) ? q.to : undefined);
       if (q.op === 'atm') { // the bankroll is read together with the table, so a hand that just ended is never counted twice
         const cash = (row && row.cash && row.cash[p.id]) ?? p.money, owed = s.deltas.reduce((t, d) => t + (d.pid === p.id ? d.d : 0), 0);
         return atm(s, i, q.amount, cash + owed, now);

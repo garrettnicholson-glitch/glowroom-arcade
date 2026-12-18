@@ -6,6 +6,11 @@ const btn = (c, x, fn) => { const b = el('button', c, x); b.type = 'button'; b.o
 const JOINT = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 47 46 21l5 6-35 25q-5 2-4-5z" fill="#fff8e6" stroke="#b9a98a" stroke-width="1.5"/><path d="M12 47l8-6 4 6-8 5q-5 2-4-5z" fill="#d9b46a"/><path d="M46 21l4-3q5 2 5 6l-4 3z" fill="#ff5a1a"/><path d="M50 18q5 1 5 6" fill="none" stroke="#ffe14a" stroke-width="2.5"/><path class="smk" d="M54 15q-6-4 0-8t-1-7" fill="none" stroke="#dfe8ee" stroke-width="3" stroke-linecap="round"/></svg>';
 export const picture = key => { const e = el('span', 'pic'); if (ITEMS[key].i === 'joint') e.innerHTML = JOINT; else e.textContent = ITEMS[key].i; return e };
 // an emote floats up from the seat that sent it
+export function slide(stage, from, to, key, done) { // slides an order down the bar from one seat to another
+  const at = s => [s.offsetLeft + s.offsetWidth / 2, s.offsetTop + s.offsetHeight / 2], [x1, y1] = at(from), [x2, y2] = at(to), e = el('div', 'slideby'); e.append(picture(key)); stage.append(e);
+  const a = e.animate([{ transform: `translate(${x1}px,${y1}px) translate(-50%,-50%) scale(.6)` }, { transform: `translate(${(x1 + x2) / 2}px,${(y1 + y2) / 2 - 40}px) translate(-50%,-50%) scale(1.5) rotate(10deg)`, offset: .55 }, { transform: `translate(${x2}px,${y2}px) translate(-50%,-50%) scale(1)` }], { duration: 850, easing: 'cubic-bezier(.4,0,.3,1)' });
+  const end = () => { e.remove(); done() }; a.onfinish = end; a.oncancel = () => e.remove();
+}
 export function float(seat, key) {
   const e = el('div', 'float' + (key === 'joint' ? ' smoke' : '')); e.append(picture(key)); e.style.setProperty('--dx', (Math.random() * 50 - 25) + 'px'); seat.append(e); setTimeout(() => e.remove(), 2800);
 }
@@ -31,10 +36,13 @@ export function makePanels(app) { // app: { prof, money, online, seat, kind, cal
     });
     const take = (v, b) => run(async () => { await app.call({ op: 'atm', amount: v }); close() }, b);
   }
-  function bar() {
-    open('The bar', () => {
-      body.textContent = ''; body.append(el('p', 'sub', 'On the house. The whole table sees it.')); const a = el('div', 'menu'), b = el('div', 'faces');
-      for (const k in ITEMS) { const it = ITEMS[k], x = btn('', '', () => { app.call({ op: 'emote', e: k }).catch(e => app.toast(e.message)); close() }); x.append(picture(k)); if (it.hold) { x.append(el('span', '', it.n)); a.append(x) } else { x.setAttribute('aria-label', it.n); b.append(x) } }
+  function bar(to) { // `to` is who it's for: a seat number, 'all', or nobody (yourself)
+    open('The bar', function draw() {
+      body.textContent = ''; const who = app.others(); if (to !== 'all' && !who.some(w => w.i === to)) to = undefined;
+      const f = el('div', 'for'); f.setAttribute('role', 'group'); f.setAttribute('aria-label', 'Who is it for?'); const pick = (v, t, pic) => { const b = btn(v === to ? 'on' : '', '', () => { to = v; draw() }); b.setAttribute('aria-pressed', v === to); const p = el('span', 'mug'); if (pic) p.innerHTML = pic; else p.textContent = v === 'all' ? '🍻' : '🙋'; b.append(p, el('span', '', t)); f.append(b) };
+      pick(undefined, 'Me'); for (const w of who) pick(w.i, w.n, w.pic); if (who.length) pick('all', 'Whole table');
+      const t = who.find(w => w.i === to), tab = (app.prof().stats || {}).bought || 0; body.append(f, el('p', 'sub', (to === 'all' ? 'A round for the whole table.' : t ? 'Send one to ' + t.n + '.' : 'Get yourself something, or tap somebody to buy for them.') + (tab ? ' You have bought ' + tab + ' so far.' : ''))); const a = el('div', 'menu'), b = el('div', 'faces');
+      for (const k in ITEMS) { const it = ITEMS[k], x = btn('', '', () => { app.call({ op: 'emote', e: k, to }).catch(e => app.toast(e.message)); close() }); x.append(picture(k)); if (it.hold) { x.append(el('span', '', it.n)); a.append(x) } else { x.setAttribute('aria-label', it.n); b.append(x) } }
       body.append(a, b);
     });
   }

@@ -75,4 +75,8 @@ for(let i=0;i<60;i++){now+=2000;await poll(a)}let v=await poll(a);assert.equal(v
  await H({op:'guard',guard:'penny',kind:'real',code:a.code});assert.equal((await H({op:'me',code:a.code})).me.guard,'penny')}
 // a table saved by the first version still plays
 {const s=E.newTable('real');for(const i of[0,3])s.seats[i]={pid:'h'+i,name:'OLD',look:0,bot:null,stack:200,bet:0,total:0,in:false,cards:[],idle:0};E.startHand(s,0);while(s.phase!=='done')E.act(s,s.turn,'call',0,0);assert.equal(s.seats[0].stack+s.seats[3].stack,400)}
+// buying for each other: lands on them, costs nobody anything, and can't be aimed at an empty chair
+{let now=1e6;const db=memoryDb(()=>now),H=makeHost(db,()=>now),a=await H({op:'new',name:'AAA'}),b=await H({op:'new',name:'BBB'});for(const c of[a,b])await H({op:'sit',kind:'real',code:c.code,buyin:200});const st=()=>Object.values(db.T)[0].state,em=(c,e,to)=>{now+=2000;return H({op:'emote',kind:'real',code:c.code,e,to})};
+ await em(a,'joint',3);assert.equal(st().seats[3].item,'joint');assert(!st().seats[0].item);assert.equal(db.P[0].stats.bought,1);await em(b,'beer','all');assert.equal(st().seats[0].item,'beer');assert.equal(st().seats[3].item,'beer');
+ await assert.rejects(em(a,'beer',1));await assert.rejects(em(a,'beer',99));await em(a,'beer','__proto__');await em(a,'fish',3);assert.equal(st().seats[3].item,'beer');assert.deepEqual(db.P.map(p=>[p.money,p.hands]),[[1000,0],[1000,0]])}
 console.log('all good');

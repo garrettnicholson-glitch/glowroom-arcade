@@ -3,7 +3,7 @@ import { rank, handName } from './engine.js';
 import { face, makeArt } from './art.js';
 import * as snd from './sound.js';
 import { ITEMS, GUARDS, level } from './goods.js';
-import { makePanels, float, picture } from './panels.js';
+import { makePanels, float, slide, picture } from './panels.js';
 const $ = id => document.getElementById(id), usd = n => '$' + Number(n).toLocaleString('en-US'), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e };
 const store = { get() { try { return JSON.parse(localStorage.getItem('glow-poker')) } catch (e) { return null } }, set(v) { try { localStorage.setItem('glow-poker', JSON.stringify(v)) } catch (e) { } } };
 const cfg = window.GLOW_SCORES || {}, HEAD = { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key, 'Content-Type': 'application/json' };
@@ -90,6 +90,15 @@ function render(s, hits) {
   { const m = mine[s.n], x = s.seats[my], on = m && x && x.in && !x.f && s.p !== 'done'; ui.chart(on ? m : null, s.b, s.seats.filter((y, i) => y && i !== my && y.in && !y.f).length) }
   place();
 }
+// somebody ordered: for themselves it floats up, for somebody else it slides over to them first
+function serve(e, s) {
+  const it = ITEMS[e.e]; if (!it) return; const name = i => i === V.me ? 'you' : s.seats[i] ? s.seats[i].n : 'them', cap = t => t[0].toUpperCase() + t.slice(1);
+  if (e.to === undefined) { float(seats[e.i].e, e.e); if (it.say) say(e.i, it.say); return }
+  const all = e.to === 'all', get = all ? s.seats.map((x, i) => i).filter(i => s.seats[i] && i !== e.i) : [e.to];
+  say(e.i, all ? (it.hold ? 'Round on me!' : it.i === 'joint' ? '' : it.i) : 'For ' + name(e.to), true); if (all) float(seats[e.i].e, e.e);
+  for (const k of get) slide(stage, seats[e.i].e, seats[k].e, e.e, () => { if (!seats[k].e.hidden) { float(seats[k].e, e.e); if (!all && it.hold) say(k, it.say) } });
+  if (e.i !== V.me && get.includes(V.me)) { const t = ITEMS[e.e].n.toLowerCase(), from = e.i; toast(cap(name(e.i)) + (it.hold ? (all ? ' bought a round: ' + t + ' for everybody.' : ' bought you ' + (/^(wings|rye)/.test(t) ? t : 'a ' + t) + '.') : ' sent you ' + it.i), it.hold ? 'Get them back' : 'Send it back', () => call({ op: 'emote', e: e.e, to: from }).catch(x => toast(x.message))) }
+}
 // chips by value, biggest at the bottom, like a dealer would cut them
 const CHIP = [[500, '#7a2bd0'], [100, '#16041b'], [25, '#0a8448'], [5, '#e5157a'], [1, '#1660c8']];
 function stack(v) { const e = el('div', 'chips'); let n = 0; for (const [d, c] of CHIP) for (; v >= d && n < 7; v -= d, n++) { const i = el('i'); i.style.setProperty('--c', c); e.prepend(i) } return e }
@@ -108,7 +117,7 @@ async function drain() {
     else if (e.t === 'act') { render(s); say(e.i, e.a === 'fold' ? 'Fold' : e.a === 'check' ? 'Check' : e.allin ? 'All in!' : e.a === 'call' ? 'Call ' + usd(e.v) : e.a === 'bet' ? 'Bet ' + usd(e.v) : 'Raise to ' + usd(e.v), e.allin || e.a === 'raise' || e.a === 'bet'); snd.play(e.a === 'fold' ? 'fold' : e.a === 'check' ? 'check' : 'chip'); ms = e.i === V.me ? 260 : 620; if (e.allin) { boom('All in!'); ms = Math.max(ms, 900) } }
     else if (e.t === 'street') { sweep(); render(s); snd.play('card'); ms = 800 } else if (e.t === 'reveal') { render(s); snd.play('card'); ms = 1000 }
     else if (e.t === 'turn') { render(s); ms = s.seats[e.i] && s.seats[e.i].bot ? 420 : 0 }
-    else if (e.t === 'emote') { render(s); float(seats[e.i].e, e.e); if (ITEMS[e.e] && ITEMS[e.e].say) say(e.i, ITEMS[e.e].say); snd.play(e.e === 'joint' ? 'puff' : 'pop') }
+    else if (e.t === 'emote') { render(s); serve(e, s); snd.play(e.e === 'joint' ? 'puff' : 'pop') }
     else if (e.t === 'atm') { render(s); say(e.i, '🏧 +' + usd(e.v), true); snd.play('atm') }
     else if (e.t === 'win') { const [px, py] = potAt(); sweep(); render(s, e.w); for (const w of e.w) { const u = seats[w.i].e; for (let k = 0; k < Math.min(5, 1 + w.v / 60); k++) fly(w.v, px + k * 9 - 18, py, u.offsetLeft + u.offsetWidth / 2, u.offsetTop + u.offsetHeight / 2, 380 + k * 70) } won(e.w, s); ms = 900 } else if (e.t === 'left' || e.t === 'sit' || e.t === 'wait') { render(s); if (e.t === 'sit' && kind === 'real' && e.i !== V.me) say(e.i, 'Evening.') }
     lights(s); if (ms * fast) await wait(ms * fast);
@@ -125,7 +134,7 @@ function settled() { // everything has been shown: now the buttons and the money
   if (!V) return; lights(V.now); render(V.now, S && V.phase === 'done' && lastWin(V)); bank(); const L = V.legal; $('play').hidden = !L; $('wait').hidden = !!L; clearTimeout(nextT); $('nexth').hidden = true;
   $('pre').hidden = $('bust').hidden = true; newGuards(); $('bTreats').hidden = !!local; $('bTreats').classList.toggle('dot', ui.ready());
   if (L && pre && pre.n === V.n) { const p = pre.p; setPre(null); return move(p === 'cf' && L.owe ? 'fold' : 'call') } if (L) setPre(null);
-  if (L) { $('bc').textContent = L.owe ? (L.owe >= S.seats[V.me].st ? 'Call all in' : 'Call ' + usd(L.owe)) : 'Check'; $('bf').disabled = !L.owe; $('br').disabled = !L.raise; const A = $('amt'), was = after === V.k ? +$('br').dataset.v : L.min; A.min = L.min; A.max = L.max; A.step = 1; A.disabled = $('less').disabled = $('more').disabled = !L.raise || L.min >= L.max; $('size').style.opacity = L.raise ? 1 : .35; amount(was); if (after !== V.k) { after = V.k; snd.play('turn'); if (navigator.vibrate && kind === 'real') try { navigator.vibrate(60) } catch (e) { } } }
+  if (L) { $('bc').textContent = L.owe ? (L.owe >= S.seats[V.me].st ? 'Call all in' : 'Call ' + usd(L.owe)) : 'Check'; $('bf').disabled = !L.owe; $('br').disabled = !L.raise; const A = $('amt'), was = after === V.k ? +$('br').dataset.v : L.min; A.min = L.min; A.max = L.max; A.step = 1; A.disabled = $('less').disabled = $('more').disabled = !L.raise || L.min >= L.max; $('size').style.opacity = L.raise ? 1 : .35; amount(was); if (after !== V.k) { after = V.k; snd.play(kind === 'real' ? 'yours' : 'turn'); if (kind === 'real') buzz([90, 60, 90]) } }
   else if (V.phase === 'done' && kind === 'bots') { $('waitT').textContent = ''; $('nexth').hidden = false; nextT = setTimeout(next, 6500) }
   else $('waitT').textContent = V.phase === 'idle' ? (S.seats.filter(Boolean).length > 1 ? 'Shuffling up.' : 'Waiting for somebody to sit down. The arcade is lit up so they can find you.') : V.phase === 'done' ? 'Next hand coming up.' : S.seats[V.me] && !S.seats[V.me].in ? 'You are in from the next hand.' : S.t >= 0 ? 'Waiting on ' + S.seats[S.t].n + '.' : '';
   if (!L && kind === 'real') { const x = S.seats[V.me]; if (x && x.in && !x.f && !x.a && V.phase !== 'done' && V.phase !== 'idle') $('pre').hidden = false; if (x && V.phase === 'done' && !x.st && !x.add) { $('waitT').textContent = 'Cleaned out!'; $('bust').hidden = false } }
@@ -159,16 +168,22 @@ function open(k, r) {
 async function quit() { if (local) { shut(); return } const k = kind; shut(); try { await deal({ op: 'leave', kind: k }) } catch (e) { } refresh() }
 function shut(msg) { ui.close(); setPre(null); const was = local; sid++; clearTimeout(pollT); clearTimeout(beatT); clearTimeout(nextT); queue = []; running = false; local = null; V = null; $('room').hidden = true; $('door').hidden = false; if (was) money = me ? me.money ?? 1000 : 1000; else keep(); door(); $('err').textContent = msg || ''; refresh() }
 // ---------- sidebar, bar, bank machine, treats ----------
-const ui = makePanels({ prof: () => prof, money: () => money, online: () => !local && !!me, kind: () => kind, seat: () => S && V && S.seats[V.me], playing: () => !!(V && kind === 'real' && V.phase !== 'idle' && V.phase !== 'done'), toast: m => toast(m),
-  async call(q) { const id = sid, inRoom = !$('room').hidden, r = await deal({ ...q, kind: inRoom ? kind : 'real', since: seq }); if (!local) know(r.me); if (inRoom && id === sid && r.table) take(r); else if (inRoom && id === sid && q.op !== 'guard') throw new Error('You are not at the table any more.') },
+const call = async q => { const id = sid, inRoom = !$('room').hidden, r = await deal({ ...q, kind: inRoom ? kind : 'real', since: seq }); if (!local) know(r.me); if (inRoom && id === sid && r.table) take(r); else if (inRoom && id === sid && q.op !== 'guard') throw new Error('You are not at the table any more.') };
+const ui = makePanels({ call, others: () => !S || !V ? [] : S.seats.map((x, i) => x && i !== V.me && !x.gone && { i, n: x.n, pic: face(x.l) }).filter(Boolean), prof: () => prof, money: () => money, online: () => !local && !!me, kind: () => kind, seat: () => S && V && S.seats[V.me], playing: () => !!(V && kind === 'real' && V.phase !== 'idle' && V.phase !== 'done'), toast: m => toast(m),
   async reward(what) { const r = await deal({ op: 'reward', what }); money = r.money; know(r.me); keep(); if (!$('room').hidden) bank(); door(); return r.got },
   celebrate() { snd.wake(); snd.play('win'); if (!$('room').hidden) art.celebrate(art.w / 2, art.h / 2, 60) } });
 let greeted = false; function know(m) { if (m && m.stats) { prof = m; ui.synced() } }
 function newGuards() { if (local) return; const have = GUARDS.filter(g => g[4](prof) >= g[5]).map(g => g[0]); let old = []; try { old = JSON.parse(localStorage.getItem('glow-poker-guards')) || [] } catch (e) { } const fresh = have.filter(x => !old.includes(x)); if (!fresh.length) return; try { localStorage.setItem('glow-poker-guards', JSON.stringify(have)) } catch (e) { } const g = GUARDS.find(g => g[0] === fresh[0]); toast(fresh.length > 1 ? 'You won ' + fresh.length + ' card guards!' : 'New card guard: ' + g[2] + ' ' + g[1], 'Look', ui.cases) }
-$('bAtm').onclick = $('bust').onclick = ui.atm; $('bBar').onclick = ui.bar; $('bHands').onclick = () => { ui.rail(); if (S) render(S, V && V.phase === 'done' && !running ? lastWin(V) : null) }; $('bTreats').onclick = $('dTreats').onclick = ui.treats; $('dCase').onclick = ui.cases;
+$('bAtm').onclick = $('bust').onclick = ui.atm; $('bBar').onclick = () => ui.bar(); seats.forEach((u, i) => { u.e.onclick = () => { if (V) i === V.me ? ui.cases() : ui.bar(i) } }); $('bHands').onclick = () => { ui.rail(); if (S) render(S, V && V.phase === 'done' && !running ? lastWin(V) : null) }; $('bTreats').onclick = $('dTreats').onclick = ui.treats; $('dCase').onclick = ui.cases;
 $('up').onclick = quit;
 addEventListener('pagehide', () => { if (V && !local && kind === 'bots') try { fetch(cfg.url + '/functions/v1/poker', { method: 'POST', keepalive: true, headers: HEAD, body: JSON.stringify({ op: 'leave', kind, code: me.code }) }) } catch (e) { } });
 let toastT; function toast(m, btn, fn) { const t = $('toast'); clearTimeout(toastT); t.hidden = !m; if (!m) return; t.textContent = m; if (btn) { const b = el('button', '', btn); b.type = 'button'; b.onclick = () => { t.hidden = true; fn() }; t.append(b) } toastT = setTimeout(() => t.hidden = true, btn ? 12000 : 3500) }
 for (const [id, k] of [['mus', 'music'], ['snd', 'sound']]) { const b = $(id), ui = () => { b.classList.toggle('off', !snd.on[k]); b.setAttribute('aria-pressed', snd.on[k]) }; b.onclick = () => { snd.toggle(k); ui() }; ui() }
+function buzz(p) { if (navigator.vibrate) try { navigator.vibrate(p) } catch (e) { } }
+let lastN = 0; setInterval(() => { // the last ten seconds of your turn get loud
+  const mineNow = kind === 'real' && !local && V && V.legal && S && S.t === V.me && !$('play').hidden && !$('room').hidden && !sending, ms = mineNow ? S.dl - Date.now() - skew : 99999, n = Math.max(0, Math.ceil(ms / 1000)), hot = n <= 10;
+  $('room').classList.toggle('panic', hot); $('room').classList.toggle('last', n <= 5); $('count').hidden = !hot; if (!hot) { lastN = 0; return }
+  $('count').style.setProperty('--w', Math.max(0, ms / 100) + '%'); if (n === lastN) return; lastN = n; $('count').textContent = n ? 'Your turn! ' + n : "Time's up"; if (n) { snd.alarm(n); buzz(n <= 3 ? [120, 60, 120, 60, 120] : n <= 5 ? [150, 80, 150] : n === 10 ? [200, 80, 200] : 90) }
+}, 100);
 setInterval(() => { if (!V || !S || S.t < 0 || $('room').hidden) return; seats[S.t].e.style.setProperty('--p', kind === 'real' ? Math.max(0, Math.min(1, (S.dl - Date.now() - skew) / 25000)) : 1) }, 100);
 setInterval(() => { if (!document.hidden) refresh() }, 12000); refresh();

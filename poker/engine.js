@@ -156,12 +156,20 @@ export function atm(s, i, amt, cash, now) {
   if (inHand) x.add = (x.add || 0) + amt; else { x.stack += amt; if (s.phase === 'idle') s.nextAt = Math.max(s.nextAt, now + 2000) }
   emit(s, { t: 'atm', i, v: amt, later: inHand }); return null;
 }
-export function emote(s, i, key, now) {
+// `to` is a seat number, 'all' for a round, or nothing for yourself
+export function emote(s, i, key, now, to) {
   const x = s.seats[i], it = Object.hasOwn(ITEMS, key) && ITEMS[key]; if (!it) return 'They are out of that.';
   if (now - (x.emAt || 0) < 1200) return null; x.emAt = now;
-  const order = (y, j) => { if (it.hold) { y.item = key; y.itemN = s.n } emit(s, { t: 'emote', i: j, e: key }) };
-  order(x, i); if (it.hold && x.pid) s.deltas.push({ pid: x.pid, d: 0, x: true, s: { drink: 1 } });
-  if (s.kind === 'bots' && it.hold) { const b = s.seats.map((y, j) => j).filter(j => s.seats[j] && s.seats[j].bot); if (b.length && rint(10) < 6) { const j = b[rint(b.length)]; order(s.seats[j], j) } }
+  if (to === i) to = undefined;
+  if (to !== undefined && to !== 'all' && !(Number.isInteger(to) && s.seats[to])) return 'They just got up.';
+  const order = (j, to) => { // seat j orders, for itself or for somebody else
+    const get = to === 'all' ? s.seats.map((y, k) => k).filter(k => s.seats[k]) : [to === undefined ? j : to];
+    if (it.hold) for (const k of get) { s.seats[k].item = key; s.seats[k].itemN = s.n }
+    emit(s, to === undefined ? { t: 'emote', i: j, e: key } : { t: 'emote', i: j, e: key, to });
+  };
+  order(i, to); if (it.hold && x.pid) s.deltas.push({ pid: x.pid, d: 0, x: true, s: to === undefined ? { drink: 1 } : { drink: 1, bought: to === 'all' ? Math.max(1, s.seats.filter(Boolean).length - 1) : 1 } });
+  if (Number.isInteger(to) && s.seats[to].bot) { if (rint(10) < 6) order(to, i); return null } // computers usually get you back
+  if (s.kind === 'bots' && it.hold) { const b = s.seats.map((y, j) => j).filter(j => s.seats[j] && s.seats[j].bot); if (b.length && rint(10) < 6) { order(b[rint(b.length)]) } }
   return null;
 }
 function settle(s, now) {

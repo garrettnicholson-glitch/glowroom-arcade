@@ -24,9 +24,15 @@ function beat(n, t) {
   if (WAH[s]) for (const m of CH[bar]) tone(t, SD * .8, 'square', hz(m), hz(m), .045, mus, ['bandpass', s % 4 ? 900 : 2600, s % 4 ? 2600 : 800, 4]);
   if (big && HORN[(n % 32)]) for (const m of [64, 67, 71, 76]) tone(t, SD * 1.3, 'sawtooth', hz(m + (bar > 1 ? 5 : 0)), hz(m + (bar > 1 ? 5 : 0)), .06, mus, ['lowpass', 3200, 900, 1]);
 }
+// turn alarm: skips the normal sound level and turns the band down so it cuts through. n is seconds left.
+export function alarm(n) {
+  if (!c || c.state !== 'running') return; const t = c.currentTime; if (on.music) { mus.gain.cancelScheduledValues(t); mus.gain.setTargetAtTime(.1, t, .03); mus.gain.setTargetAtTime(.42, t + 1.2, .3) } if (!on.sound) return;
+  const hi = n <= 5, beeps = n === 10 ? [0, .13, .26] : n <= 3 ? [0, .22, .44, .66] : hi ? [0, .3] : [0];
+  for (const d of beeps) { tone(t + d, .13, 'square', hi ? 1480 : 1050, hi ? 1480 : 1050, .6, c.destination); tone(t + d, .15, 'triangle', hi ? 2960 : 2100, hi ? 2960 : 2100, .5, c.destination) }
+}
 export function play(k) {
   if (!c || !on.sound || c.state !== 'running') return; const t = c.currentTime;
-  if (k === 'card') noise(t, .07, 'highpass', 2500, .35, sfx); else if (k === 'chip') for (let i = 0; i < 4; i++) tone(t + i * .045, .06, 'triangle', 2300 + i * 260, 2100, .16, sfx);
+  if (k === 'yours') [784, 1047, 1568].forEach((f, i) => { tone(t + i * .11, .3, 'triangle', f, f, .6, c.destination); tone(t + i * .11, .2, 'square', f, f, .14, c.destination) }); else if (k === 'card') noise(t, .07, 'highpass', 2500, .35, sfx); else if (k === 'chip') for (let i = 0; i < 4; i++) tone(t + i * .045, .06, 'triangle', 2300 + i * 260, 2100, .16, sfx);
   else if (k === 'check') { noise(t, .04, 'lowpass', 600, .8, sfx); noise(t + .1, .04, 'lowpass', 600, .8, sfx) } else if (k === 'fold') noise(t, .16, 'bandpass', 900, .22, sfx);
   else if (k === 'pop') { tone(t, .09, 'sine', 300, 900, .35, sfx); noise(t + .05, .25, 'highpass', 5000, .08, sfx) } else if (k === 'puff') { noise(t, .5, 'bandpass', 700, .25, sfx); noise(t + .6, .9, 'lowpass', 500, .4, sfx) }
   else if (k === 'atm') { for (let i = 0; i < 3; i++) tone(t + i * .12, .07, 'square', 1200, 1200, .08, sfx); for (let i = 0; i < 9; i++) noise(t + .45 + i * .06, .04, 'bandpass', 3000, .3, sfx) } else if (k === 'turn') { tone(t, .12, 'sine', 660, 660, .25, sfx); tone(t + .1, .2, 'sine', 990, 990, .25, sfx) } else if (k === 'win') [64, 67, 71, 76, 79, 83].forEach((m, i) => tone(t + i * .07, .35, 'sawtooth', hz(m), hz(m), .13, sfx, ['lowpass', 4000, 900, 2]));
