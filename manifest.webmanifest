@@ -1,7 +1,7 @@
 {
   "name": "Glowroom Arcade",
   "short_name": "Glowroom",
-  "description": "A walkable neon arcade with ten games, made for phones.",
+  "description": "A walkable neon arcade with twelve games, made for phones.",
   "start_url": "./?source=app",
   "scope": "./",
   "display": "standalone",
