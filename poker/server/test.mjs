@@ -1,4 +1,5 @@
 import * as E from '../engine.js'; import {makeHost,memoryDb} from '../host.js'; import assert from 'assert';
+E.RULES.bonus=0; // most checks need chips to add up exactly; the house bonus has its own
 const C=t=>t.split(' ').map(x=>'23456789TJQKA'.indexOf(x[0])*4+'shdc'.indexOf(x[1]));
 const nm=t=>E.handName(E.rank(C(t)));
 for(const [t,w] of [['As Ks Qs Js Ts 2h 3d','Royal flush'],['As 2s 3s 4s 5s Kh Kd','Straight flush'],['Ah Ad As Ac Kd Kh 2s','Four Aces'],['Ah Ad As Kc Kd Kh 2s','Full house, Aces over Kings'],['Ah Ad As Kc Kd Qh Qs','Full house, Aces over Kings'],['2h 4h 6h 8h Th Ac As','Flush, 10 high'],['Ah 2d 3s 4c 5d 9h 9s','Straight to the 5'],['Ah Kd Qs Jc Td 2h 3s','Straight to the Ace'],['6h 6d 6s Ac Kd 2h 3s','Three 6s'],['6h 6d Ks Kc 2d 2h 3s','Two pair, Kings and 6s'],['6h 6d Ks Qc 2d 9h 3s','Pair of 6s'],['Ah Jd 9s 7c 5d 3h 2s','Ace high']])assert.equal(nm(t),w,t);
@@ -88,4 +89,11 @@ for(let i=0;i<60;i++){now+=2000;await poll(a)}let v=await poll(a);assert.equal(v
  const t='fuck you <img src=x onerror=alert(1)> 👨‍👩‍👧 "ok"';r=await go(a,{op:'chat',text:t,since:ra.table.seq});const v=await go(b,{op:'poll',since:ra.table.seq});assert.deepEqual(v.table.chat.map(x=>[x.n,x.m]),[['AAA',t]]);assert.equal((await go(b,{op:'poll',since:v.table.seq})).table.chat.length,0);
  await go(b,{op:'chat',text:'a\n\n  b\u0000'+'z'.repeat(900)});const n=await go(c,{op:'sit'});assert.equal(n.table.chat.length,2);assert(n.table.chat[1].m.startsWith('a b z')&&n.table.chat[1].m.length===140);await assert.rejects(go(a,{op:'chat',text:'   '}));await H({op:'chat',kind:'real',code:a.code,text:'1'}).catch(()=>{});await assert.rejects(H({op:'chat',kind:'real',code:a.code,text:'2'}));
  for(let i=0;i<60;i++)await go(b,{op:'chat',text:'m'+i});assert(Object.values(db.T)[0].state.chat.length===40);assert(!JSON.stringify(n).includes('"pid"'));for(const p of[a,b,c])await go(p,{op:'leave'});now+=9e4;await go(a,{op:'sit'});for(let i=0;i<40;i++)await go(a,{op:'poll'});assert.deepEqual(db.P.map(p=>p.money).reduce((x,y)=>x+y),3000)}
+// house bonus: only lands at the real table, only after a flop, grows while nobody claims it, and is the only money created
+{E.RULES.bonus=1;let paid=0,rolled=0,big=0;for(let g=0;g<3000;g++){const s=mk([500,500,500]);let pot=0;for(let h=0;h<4;h++){for(const x of s.seats)if(x)x.stack=500;s.deltas=[];E.startHand(s,0);assert(s.bonus>=50&&s.bonus<=200);assert(s.bonus===(pot?Math.min(200,pot+25):50));pot=s.bonus;big=Math.max(big,pot);
+  while(s.phase!=='done')E.act(s,s.turn,Math.random()<.45?'fold':'call',0,0);const w=s.frames[s.frames.length-1].e,d=s.deltas.reduce((t,x)=>t+x.d,0);assert.equal(d,w.bo);if(w.bo){assert(s.board.length>=3);assert.equal(w.bo,pot);paid++;pot=0}else{assert(!s.board.length);rolled++}}}
+ assert(paid>500&&rolled>500&&big>100);const b=E.newTable('bots');E.sit(b,{pid:'h',name:'P',look:0,stack:200},0);E.startHand(b,0);assert(!b.bonus);E.RULES.bonus=0}
+// streaks count hands won in a row; a slow all in pushes the next hand back
+{const s=mk([1000,1000]);let k=[0,0];for(let h=0;h<30;h++){if(s.seats.filter(Boolean).length<2||!E.startHand(s,0))break;while(s.phase!=='done')E.act(s,s.turn,Math.random()<.3?'fold':'call',0,0);const w=s.frames[s.frames.length-1].e.w.map(x=>x.i);s.seats.forEach((x,i)=>{if(x){k[i]=w.includes(i)?k[i]+1:0;assert.equal(x.streak,k[i])}})}
+ const a=mk([300,300]);E.startHand(a,0);E.act(a,a.turn,'raise',300,0);E.act(a,a.turn,'call',0,0);assert.equal(a.phase,'done');assert.equal(a.nextAt,E.NEXT_MS+2000+3*2300)}
 console.log('all good');

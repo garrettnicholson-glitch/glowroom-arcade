@@ -10,7 +10,8 @@ export function wake() {
 }
 export function toggle(k) { on[k] = !on[k]; set('glow-poker-' + k, on[k]); wake(); if (c) (k === 'music' ? mus : sfx).gain.setTargetAtTime(on[k] ? (k === 'music' ? .42 : .7) : 0, c.currentTime, .05) }
 document.addEventListener('visibilitychange', () => { if (c) document.hidden ? c.suspend() : c.resume() });
-const SD = 60 / 106 / 4, hz = m => 440 * 2 ** ((m - 69) / 12);
+let SD = 60 / 106 / 4, hot = 0; export function heat(h) { hot = h; SD = 60 / [106, 109, 114, 120][h] / 4 } // the band plays up as the pot grows
+const hz = m => 440 * 2 ** ((m - 69) / 12);
 const env = (t, a, d, p, to) => { const g = c.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); g.connect(to); return g };
 const noise = (t, d, type, f, p, to) => { const n = c.createBufferSource(), q = c.createBiquadFilter(); n.buffer = nb; q.type = type; q.frequency.value = f; n.connect(q); q.connect(env(t, .002, d, p, to)); n.start(t, Math.random() * .5); n.stop(t + d + .05) };
 const tone = (t, d, type, f0, f1, p, to, fl) => { const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + d); let out = env(t, .004, d, p, to); if (fl) { const q = c.createBiquadFilter(); q.type = fl[0]; q.Q.value = fl[3]; q.frequency.setValueAtTime(fl[1], t); q.frequency.exponentialRampToValueAtTime(fl[2], t + d); q.connect(out); out = q } o.connect(out); o.start(t); o.stop(t + d + .05) };
@@ -22,12 +23,14 @@ function beat(n, t) {
   noise(t, s % 4 === 2 ? .12 : .03, 'highpass', 8000, s % 4 === 2 ? .16 : .09, mus);
   const b = BASS[bar][s]; if (b) tone(t, SD * 1.7, 'sawtooth', hz(b), hz(b), .42, mus, ['lowpass', 1500, 180, 7]);
   if (WAH[s]) for (const m of CH[bar]) tone(t, SD * .8, 'square', hz(m), hz(m), .045, mus, ['bandpass', s % 4 ? 900 : 2600, s % 4 ? 2600 : 800, 4]);
-  if (big && HORN[(n % 32)]) for (const m of [64, 67, 71, 76]) tone(t, SD * 1.3, 'sawtooth', hz(m + (bar > 1 ? 5 : 0)), hz(m + (bar > 1 ? 5 : 0)), .06, mus, ['lowpass', 3200, 900, 1]);
+  if (hot > 0 && (s === 4 || s === 12)) for (const d of [0, .012, .026]) noise(t + d, .09, 'bandpass', 1300, .28, mus);
+  if (hot > 1 && s % 2) noise(t, .025, 'highpass', 9500, .1, mus); if (hot > 2 && (s === 6 || s === 14)) tone(t, .2, 'sine', 150, 46, .8, mus);
+  if ((big || hot > 1) && HORN[(n % 32)]) for (const m of [64, 67, 71, 76]) tone(t, SD * 1.3, 'sawtooth', hz(m + (bar > 1 ? 5 : 0)), hz(m + (bar > 1 ? 5 : 0)), .06, mus, ['lowpass', 3200, 900, 1]);
 }
 // turn alarm: skips the normal sound level and turns the band down so it cuts through. n is seconds left.
 export function alarm(n) {
   if (!c || c.state !== 'running') return; const t = c.currentTime; if (on.music) { mus.gain.cancelScheduledValues(t); mus.gain.setTargetAtTime(.1, t, .03); mus.gain.setTargetAtTime(.42, t + 1.2, .3) } if (!on.sound) return;
-  const hi = n <= 5, beeps = n === 10 ? [0, .13, .26] : n <= 3 ? [0, .22, .44, .66] : hi ? [0, .3] : [0];
+  const hi = n <= 5, beeps = n === 8 ? [0, .13, .26] : n <= 3 ? [0, .22, .44, .66] : hi ? [0, .3] : [0];
   for (const d of beeps) { tone(t + d, .13, 'square', hi ? 1480 : 1050, hi ? 1480 : 1050, .6, c.destination); tone(t + d, .15, 'triangle', hi ? 2960 : 2100, hi ? 2960 : 2100, .5, c.destination) }
 }
 function scream(t, p) { // a raptor's long falling "keeeeer", with the rasp and the shake
@@ -40,7 +43,13 @@ const shot = t => { noise(t, .09, 'highpass', 1500, 1, sfx); noise(t, .5, 'lowpa
 const growl = t => { for (const f of [62, 67, 94]) tone(t, 1.5, 'sawtooth', f, f * .7, .4, sfx, ['lowpass', 900, 260, 5]); noise(t, 1.3, 'bandpass', 420, .7, sfx) };
 export function play(k) {
   if (!c || !on.sound || c.state !== 'running') return; const t = c.currentTime;
-  if (k === 'eagle') scream(t, .55); else if (k === 'lever') { noise(t, .05, 'lowpass', 900, .5, sfx); tone(t, .12, 'triangle', 190, 90, .4, sfx) } else if (k === 'clunk') { noise(t, .05, 'lowpass', 1400, .55, sfx); tone(t, .08, 'square', 95, 60, .3, sfx) } else if (k === 'guns') [0, .16, .32, .6].forEach(d => shot(t + d)); else if (k === 'bear') growl(t); else if (k === 'jackpot') { scream(t, .7); scream(t + .7, .7); scream(t + 1.5, .7);[1.1, 1.25, 1.4, 2.1].forEach(d => shot(t + d)); growl(t + 2.3) }
+  if (k === 'power') { tone(t, 1.5, 'sawtooth', 48, 190, .3, sfx, ['lowpass', 250, 2200, 3]); noise(t + .1, 1.2, 'bandpass', 2600, .07, sfx); for (let i = 0; i < 9; i++) tone(t + .12 + i * .12, .05, 'triangle', 900 + i * 150, 900 + i * 150, .13, sfx);[52, 59, 64, 68, 71].forEach(m => tone(t + 1.35, .9, 'sawtooth', hz(m), hz(m), .13, sfx, ['lowpass', 4200, 700, 1])); noise(t + 1.35, .7, 'highpass', 5000, .3, sfx) }
+  else if (k === 'rise') tone(t, .55, 'sawtooth', 160, 620, .16, sfx, ['lowpass', 500, 3800, 4]);
+  else if (k === 'drum' || k === 'drum2') { const d = k === 'drum2' ? 1.45 : .75, n = k === 'drum2' ? 34 : 17; for (let i = 0; i < n; i++) noise(t + d * i / n, .05, 'bandpass', 900 + i * 12, .12 + .4 * i / n, sfx); for (let i = 0; i < (k === 'drum2' ? 4 : 2); i++) { tone(t + i * .36, .14, 'sine', 70, 44, .9, sfx); tone(t + i * .36 + .13, .12, 'sine', 62, 40, .6, sfx) } }
+  else if (k === 'slam') { tone(t, .35, 'sine', 120, 34, 1, sfx); noise(t, .12, 'lowpass', 1600, .9, sfx); noise(t, .5, 'highpass', 6000, .2, sfx) }
+  else if (k === 'bonus') [76, 80, 83, 88, 83, 88, 92].forEach((m, i) => tone(t + i * .075, .22, 'square', hz(m), hz(m), .1, sfx, ['lowpass', 5000, 1500, 1]));
+  else if (k === 'bigwin') { [64, 64, 64, 68, 71, 76].forEach((m, i) => { const d = [0, .14, .28, .42, .62, .84][i]; for (const o of [0, 4, 7]) tone(t + d, i === 5 ? 1.1 : .2, 'sawtooth', hz(m + o), hz(m + o), .11, sfx, ['lowpass', 4500, 1000, 1]) }); for (let i = 0; i < 26; i++) tone(t + .2 + i * .055, .07, 'triangle', 1900 + Math.random() * 1500, 1800, .12, sfx) }
+  else if (k === 'eagle') scream(t, .55); else if (k === 'lever') { noise(t, .05, 'lowpass', 900, .5, sfx); tone(t, .12, 'triangle', 190, 90, .4, sfx) } else if (k === 'clunk') { noise(t, .05, 'lowpass', 1400, .55, sfx); tone(t, .08, 'square', 95, 60, .3, sfx) } else if (k === 'guns') [0, .16, .32, .6].forEach(d => shot(t + d)); else if (k === 'bear') growl(t); else if (k === 'jackpot') { scream(t, .7); scream(t + .7, .7); scream(t + 1.5, .7);[1.1, 1.25, 1.4, 2.1].forEach(d => shot(t + d)); growl(t + 2.3) }
   else if (k === 'yours') [784, 1047, 1568].forEach((f, i) => { tone(t + i * .11, .3, 'triangle', f, f, .6, c.destination); tone(t + i * .11, .2, 'square', f, f, .14, c.destination) }); else if (k === 'card') noise(t, .07, 'highpass', 2500, .35, sfx); else if (k === 'chip') for (let i = 0; i < 4; i++) tone(t + i * .045, .06, 'triangle', 2300 + i * 260, 2100, .16, sfx);
   else if (k === 'check') { noise(t, .04, 'lowpass', 600, .8, sfx); noise(t + .1, .04, 'lowpass', 600, .8, sfx) } else if (k === 'fold') noise(t, .16, 'bandpass', 900, .22, sfx);
   else if (k === 'pop') { tone(t, .09, 'sine', 300, 900, .35, sfx); noise(t + .05, .25, 'highpass', 5000, .08, sfx) } else if (k === 'puff') { noise(t, .5, 'bandpass', 700, .25, sfx); noise(t + .6, .9, 'lowpass', 500, .4, sfx) }
