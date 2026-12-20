@@ -15,7 +15,7 @@ export function face(i) {
 }
 const pill = (g, x, y, a, b) => { g.beginPath(); g.roundRect(x - a, y - b, a * 2, b * 2, Math.min(a, b)) };
 export function makeArt(still, fx) {
-  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let W = 0, H = 0, T = null, bulbs = [], party = 0, bits = [], run = false;
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let W = 0, H = 0, T = null, bulbs = [], party = 0, bits = [], run = false, heat = 0, warm = 0, ph = 0, born = -99;
   const dots = Array.from({ length: 46 }, (_, i) => ({ a: i * 2.4, r: .12 + ((i * 37) % 100) / 100 * .95, s: 5 + (i * 13) % 9, c: ['#fff', C.gold, '#ff7ac0', '#7ff5e8'][i % 4] }));
   function size() {
     const r = still.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!r.width) return; W = r.width; H = r.height;
@@ -52,18 +52,23 @@ export function makeArt(still, fx) {
   let lastT = 0;
   function loop(t) {
     requestAnimationFrame(loop); if (!T || document.hidden || !still.offsetParent || t - lastT < 30) return; const dt = Math.min(.1, (t - lastT) / 1000); lastT = t; t /= 1000; const g = fx.getContext('2d'); g.clearRect(0, 0, W, H);
-    const hot = party > t ? 1 : 0, st = calm ? 0 : Math.floor(t * (hot ? 14 : 5));
-    bulbs.forEach(([x, y], i) => { const on = hot ? (i + st) % 2 : (i + st) % 4 < 2; g.fillStyle = on ? '#fff6c8' : '#8a4a10'; if (on) { g.globalAlpha = .3; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); g.globalAlpha = 1 } g.beginPath(); g.arc(x, y, 3.4, 0, 7); g.fill() });
+    const hot = party > t ? 1 : 0; warm += (heat - warm) * Math.min(1, dt * 2.5); if (!calm) ph += dt * (hot ? 4.2 : 1 + warm * .75); const st = Math.floor(ph * (hot ? 3.4 : 5)), up = calm ? 9 : t - born; // up: seconds since the table was switched on
+    if (warm > .05) { // the rail glows hotter as the pot grows
+      const k = warm / 3, p = .55 + .45 * Math.sin(t * (3 + warm * 2)); g.save(); pill(g, T.x, T.y, T.a - 4, T.b - 4); g.lineWidth = 10 + 12 * k; g.strokeStyle = warm > 2.2 ? '#ff3b1f' : warm > 1.2 ? '#ff8a1a' : '#ffb81c'; g.globalAlpha = (calm ? .4 : p) * .75 * k; g.shadowColor = g.strokeStyle; g.shadowBlur = 26; g.stroke(); g.restore();
+      if (warm > 1.4 && !calm) { g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const a = Math.PI / 2 + Math.sin(ph * .55 + i * 1.7) * 1.05, L = Math.hypot(W, H); g.globalAlpha = .1 * (warm - 1); g.fillStyle = [C.pink, C.gold, C.teal, C.orange][i]; g.beginPath(); g.moveTo(W / 2, 10); g.lineTo(W / 2 + Math.cos(a - .07) * L, Math.sin(a - .07) * L); g.lineTo(W / 2 + Math.cos(a + .07) * L, Math.sin(a + .07) * L); g.fill() } g.restore() }
+    }
+    if (up < 2.2) { g.fillStyle = '#0b020e'; g.globalAlpha = up < 1 ? .86 : .86 * (1 - (up - 1) / 1.2); g.fillRect(0, 0, W, H); g.globalAlpha = 1 }
+    bulbs.forEach(([x, y], i) => { if (up < 1.3 && i / bulbs.length > up / 1.2) return; const on = up < 1.5 || hot ? (i + st) % 2 : (i + st) % 4 < 2; g.fillStyle = on ? '#fff6c8' : '#8a4a10'; if (on) { g.globalAlpha = .3; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); g.globalAlpha = 1 } g.beginPath(); g.arc(x, y, 3.4, 0, 7); g.fill() });
     // light thrown by the mirror ball
     g.globalCompositeOperation = 'lighter'; const R = Math.hypot(W, H) * .6;
-    for (const d of dots) { const a = d.a + (calm ? 0 : t * (hot ? .7 : .16)), x = W / 2 + Math.cos(a) * d.r * R, y = H * .1 + Math.abs(Math.sin(a * .5 + d.r)) * d.r * R * 1.25; g.globalAlpha = hot ? .55 : .27; g.fillStyle = d.c; g.beginPath(); g.ellipse(x, y, d.s * 1.2, d.s * .8, a, 0, 7); g.fill() }
-    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; ball(g, t);
-    bits = bits.filter(b => b.y < H + 20); for (const b of bits) { b.vy += 520 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.w * dt; g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.fillStyle = b.c; g.fillRect(-5, -3, 10, 6); g.restore() }
+    for (const d of dots) { const a = d.a + (calm ? 0 : ph * .17), x = W / 2 + Math.cos(a) * d.r * R, y = H * .1 + Math.abs(Math.sin(a * .5 + d.r)) * d.r * R * 1.25; g.globalAlpha = (hot ? .55 : .27 + warm * .06) * Math.min(1, up / 2); g.fillStyle = d.c; g.beginPath(); g.ellipse(x, y, d.s * 1.2, d.s * .8, a, 0, 7); g.fill() }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; ball(g, t, up < 1.4 ? (1 - Math.min(1, up / 1.1)) ** 2 * -70 : 0);
+    bits = bits.filter(b => b.y < H + 20); for (const b of bits) { b.vy += 520 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.w * dt; g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.fillStyle = b.c; if (b.coin) { const w = Math.abs(Math.cos(b.r * 2)) * 9 + 1.5; g.rotate(-b.r); g.beginPath(); g.ellipse(0, 0, w, 10, 0, 0, 7); g.fill(); g.fillStyle = '#b87408'; g.beginPath(); g.ellipse(0, 0, w * .6, 6.5, 0, 0, 7); g.fill() } else g.fillRect(-5, -3, 10, 6); g.restore() }
   }
-  function ball(g, t) { // hangs over the top of the table
-    const r = Math.min(26, H * .045), x = W / 2, y = r * .55, rot = calm ? 0 : t * .5; g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); g.fillStyle = '#3a3550'; g.fillRect(x - r, y - r, r * 2, r * 2);
+  function ball(g, t, drop) { // hangs over the top of the table
+    const r = Math.min(26, H * .045), x = W / 2, y = r * .55 + (drop || 0), rot = calm ? 0 : ph * .5; g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); g.fillStyle = '#3a3550'; g.fillRect(x - r, y - r, r * 2, r * 2);
     for (let i = -5; i <= 5; i++) { const la = i * .28, ry = Math.cos(la) * r; for (let j = 0; j < 24; j++) { const lo = j * Math.PI / 12 + rot, z = Math.cos(lo); if (z < 0) continue; const s = Math.sin(j * 7.3 + i * 3.1 + Math.floor(rot * 6)); g.fillStyle = s > .75 ? '#fff' : s > .2 ? '#c9c2e8' : s > -.4 ? '#8d7fc0' : '#ff9ad0'; g.fillRect(x + Math.sin(lo) * ry - z * r * .1, y + Math.sin(la) * r - r * .11, z * r * .22, r * .22) } } g.restore();
   }
   new ResizeObserver(size).observe(still);
-  return { size, get table() { return T }, get w() { return W }, get h() { return H }, celebrate(x, y, n) { party = performance.now() / 1000 + 2.6; if (!calm) for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 2.2, v = 220 + Math.random() * 380; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 0, w: (Math.random() - .5) * 16, c: [C.gold, C.pink, C.teal, C.orange, '#fff'][i % 5] }) } } };
+  return { size, get table() { return T }, get w() { return W }, get h() { return H }, heat(h) { heat = h }, powerUp() { born = performance.now() / 1000 }, rain(n) { if (!calm) for (let i = 0; i < n; i++) bits.push({ coin: 1, x: Math.random() * W, y: -20 - Math.random() * H * 1.1, vx: (Math.random() - .5) * 40, vy: 60 + Math.random() * 120, r: Math.random() * 6, w: 3 + Math.random() * 5, c: i % 3 ? '#ffd23a' : '#ffb81c' }) }, celebrate(x, y, n) { party = performance.now() / 1000 + 2.6; if (!calm) for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 2.2, v = 220 + Math.random() * 380; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 0, w: (Math.random() - .5) * 16, c: [C.gold, C.pink, C.teal, C.orange, '#fff'][i % 5] }) } } };
 }

@@ -1,7 +1,8 @@
 // Texas Hold'em rules for the Glowroom poker table. Pure logic: no network, no screen.
 // The same file runs on the server (every real game) and in the browser (no-signal practice).
 import { ITEMS } from './goods.js';
-export const SB = 5, BB = 10, SEATS = 6, TURN_MS = 35000, NEXT_MS = 7500, AWAY_MS = 45000, HOUSE = 200, MAXBUY = 1000;
+export const RULES = { bonus: 0 }; // 0 is off. Set to 8 and about one hand in 8 at the real-people table gets extra cash from the house
+export const SB = 5, BB = 10, SEATS = 6, TURN_MS = 20000, NEXT_MS = 7500, AWAY_MS = 45000, HOUSE = 200, MAXBUY = 1000;
 const RN = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'Jack', 'Queen', 'King', 'Ace'];
 const plural = r => (r === 4 ? '6es' : RN[r] + 's').replace('6es', '6s');
 export const BOTS = [
@@ -51,8 +52,8 @@ const live = x => x && x.in && !x.folded, can = x => live(x) && !x.allin;
 const nxt = (s, i, ok) => { for (let d = 1; d <= SEATS; d++) { const j = (i + d + SEATS) % SEATS; if (ok(s.seats[j])) return j } return -1 };
 const pot = s => s.seats.reduce((t, x) => t + (x && x.in ? x.total : 0), 0) + (s.orphan || 0);
 function snap(s) {
-  return { n: s.n, p: s.phase, b: s.board.slice(), pot: s.phase === 'done' ? 0 : pot(s), btn: s.btn, t: s.turn, dl: s.deadline, cur: s.cur,
-    seats: s.seats.map(x => x && { n: x.name, l: x.look, bot: !!x.bot, st: x.stack, bt: x.bet, in: !!x.in, f: !!x.folded, a: !!x.allin, gone: !!x.gone, g: x.guard || null, it: x.item && s.n - x.itemN < 6 ? x.item : null, add: x.add || 0, c: x.show ? x.cards : null }) };
+  return { n: s.n, p: s.phase, b: s.board.slice(), pot: s.phase === 'done' ? 0 : pot(s), btn: s.btn, bo: s.bonus || 0, t: s.turn, dl: s.deadline, cur: s.cur,
+    seats: s.seats.map(x => x && { n: x.name, l: x.look, bot: !!x.bot, st: x.stack, bt: x.bet, in: !!x.in, f: !!x.folded, a: !!x.allin, gone: !!x.gone, g: x.guard || null, it: x.item && s.n - x.itemN < 6 ? x.item : null, add: x.add || 0, sk: x.streak || 0, c: x.show ? x.cards : null }) };
 }
 function emit(s, e) { s.frames.push({ q: ++s.seq, e, s: snap(s) }); if (s.frames.length > 90) s.frames.splice(0, s.frames.length - 90) }
 
@@ -99,7 +100,8 @@ export function startHand(s, now) {
   for (const x of s.seats) if (x) Object.assign(x, { in: true, bet: 0, total: 0, folded: false, allin: false, acted: false, show: false, start: x.stack, cards: [d.pop(), d.pop()] });
   s.btn = nxt(s, s.btn, Boolean);
   const sb = ready === 2 ? s.btn : nxt(s, s.btn, Boolean), bb = nxt(s, sb, Boolean);
-  s.phase = 'pre'; s.cur = BB; s.minRaise = BB; s.raises = 0; s.turn = -1;
+  s.phase = 'pre'; s.cur = BB; s.minRaise = BB; s.raises = 0; s.turn = -1; s.drama = 0;
+  if (s.kind === 'real') { if (s.bonus) s.bonus = Math.min(200, s.bonus + 25); else if (RULES.bonus && rint(RULES.bonus) === 0) s.bonus = 50 } // nobody claimed it? it grows
   put(s.seats[sb], SB); put(s.seats[bb], BB);
   emit(s, { t: 'deal', sb, bb });
   advance(s, bb, now); return true;
@@ -118,11 +120,11 @@ function street(s, now) {
   const C = s.seats.filter(can);
   for (const x of s.seats) if (x) { x.bet = 0; x.acted = false }
   s.cur = 0; s.minRaise = BB; s.raises = 0;
-  if (C.length <= 1 && s.seats.some(x => live(x) && !x.show)) { for (const x of s.seats) if (live(x)) x.show = true; emit(s, { t: 'reveal' }) }
+  if (C.length <= 1 && s.seats.some(x => live(x) && !x.show)) { for (const x of s.seats) if (live(x)) x.show = true; emit(s, { t: 'reveal' }); s.drama = 2000 }
   if (s.phase === 'river') return settle(s, now);
   s.phase = { pre: 'flop', flop: 'turn', turn: 'river' }[s.phase];
   s.deck.pop(); for (let i = s.phase === 'flop' ? 3 : 1; i--;) s.board.push(s.deck.pop());
-  emit(s, { t: 'street', p: s.phase });
+  emit(s, { t: 'street', p: s.phase }); if (C.length <= 1) s.drama = (s.drama || 0) + 2300; // an all in is shown slowly, so the next hand waits for it
   if (C.length <= 1) return street(s, now);
   advance(s, s.btn, now);
 }
@@ -185,7 +187,7 @@ function settle(s, now) {
   const L = s.seats.map((x, i) => ({ x, i })).filter(o => live(o.x)), solo = L.length === 1, wins = {}, names = {};
   const paid = s.seats.filter(x => x && x.in).map(x => x.total).concat(s.orphans || []);
   if (!solo) for (const o of L) { o.x.show = true; o.v = rank(o.x.cards.concat(s.board)) } else L[0].v = 0;
-  const levels = [...new Set(L.map(o => o.x.total))].sort((a, b) => a - b), topLevel = levels[levels.length - 1]; let prev = 0;
+  let main = null; const levels = [...new Set(L.map(o => o.x.total))].sort((a, b) => a - b), topLevel = levels[levels.length - 1]; let prev = 0;
   for (const lv of levels) {
     let amt = paid.reduce((t, p) => t + Math.min(p, lv) - Math.min(p, prev), 0);
     if (lv === topLevel) amt += paid.reduce((t, p) => t + Math.max(0, p - lv), 0);
@@ -193,10 +195,15 @@ function settle(s, now) {
     prev = lv;
     if (givers === 1) { elig[0].x.stack += amt; elig[0].x.total -= amt; continue } // nobody matched this part: straight back
     const best = Math.max(...elig.map(o => o.v)), w = elig.filter(o => o.v === best).sort((a, b) => (a.i - s.btn - 1 + 2 * SEATS) % SEATS - (b.i - s.btn - 1 + 2 * SEATS) % SEATS);
+    if (!main) main = w;
     const each = Math.floor(amt / w.length); let odd = amt - each * w.length;
     for (const o of w) { const get = each + (odd-- > 0 ? 1 : 0); o.x.stack += get; wins[o.i] = (wins[o.i] || 0) + get; names[o.i] = solo ? '' : handName(o.v) }
   }
-  s.phase = 'done'; s.turn = -1; s.nextAt = now + NEXT_MS; s.deck = [];
+  let bo = 0; if (s.bonus && s.board.length && main) { // the house bonus goes to the best hand once there's been a flop
+    bo = s.bonus; s.bonus = 0; const each = Math.floor(bo / main.length); let odd = bo - each * main.length; for (const o of main) { const get = each + (odd-- > 0 ? 1 : 0); o.x.stack += get; wins[o.i] += get }
+  }
+  for (let i = 0; i < SEATS; i++) { const x = s.seats[i]; if (x && x.in) x.streak = wins[i] ? (x.streak || 0) + 1 : 0 }
+  s.phase = 'done'; s.turn = -1; s.nextAt = now + NEXT_MS + (s.drama || 0); s.deck = [];
   for (const x of s.seats) if (x && x.in && x.pid) { // against the computers you only ever win; at the real table it counts both ways
     const net = x.stack - x.start; const i = s.seats.indexOf(x), o = wins[i] && L.find(o => o.i === i), cat = o && !solo ? Math.floor(o.v / 371293) : -1, st = {}; // 371293 = 13^5
     if (o) { st.win = 1; if (s.kind === 'real') st.rwin = 1; if (x.allin && !solo) st.allin = 1; if (cat === 6) st.boat = 1; if (cat >= 7) st.quad = 1 }
@@ -204,7 +211,7 @@ function settle(s, now) {
     s.deltas.push({ pid: x.pid, d: s.kind === 'bots' ? Math.max(0, net) : net, s: st });
   }
   for (const x of s.seats) if (x) x.bet = 0;
-  emit(s, { t: 'win', w: Object.keys(wins).map(i => ({ i: +i, v: wins[i], h: names[i], c: solo ? [] : bestFive(s.seats[i].cards.concat(s.board)) })) });
+  emit(s, { t: 'win', bo, w: Object.keys(wins).map(i => ({ i: +i, v: wins[i], h: names[i], c: solo ? [] : bestFive(s.seats[i].cards.concat(s.board)) })) });
 }
 
 // ---------- the computer players ----------
