@@ -7,7 +7,7 @@
      GlowScores.modes(game)                         -> Promise of the modes that have scores, most-played first
      GlowScores.champions()                         -> Promise of {game:{initials,score}}, best score per game in any mode
    game must be a folder id: clover-glen, little-lumberjack, solar-drift, bramble, dragon-eater,
-   epoch-warfront, moonlight-pop, star-eater, terms-and-collisions, neon-nova-84. mode is optional text like "hard" (max 24 chars). */
+   epoch-warfront, moonlight-pop, star-eater, terms-and-collisions, neon-nova-84, puppy-adventure. mode is optional text like "hard" (max 24 chars). */
 (function(){
  'use strict';
  // every game loads this file, so this stops a long press from highlighting text anywhere in the arcade (typing boxes still work)
