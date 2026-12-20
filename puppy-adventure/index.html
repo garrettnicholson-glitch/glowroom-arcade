@@ -99,27 +99,91 @@
         .chip.place { grid-column: auto; margin: 0; font-size: 12.5px; }
         .tap-hint, .puppy-panel { grid-column: 1 / -1; }
       }
+      .side { margin-top: 10px; display: grid; gap: 8px; }
+      .quest { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 8px 12px; font-weight: 800; font-size: 15px; line-height: 1.3; }
+      .qbar { height: 8px; margin-top: 6px; border-radius: 99px; background: rgba(120,120,120,0.22); overflow: hidden; }
+      .qbar i { display: block; height: 100%; width: 0; background: var(--sun); transition: width .3s; }
+      .acts { display: grid; grid-template-columns: 2.2fr 1.2fr 1.3fr .6fr; gap: 7px; }
+      .act { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 15px; padding: 6px 4px; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); cursor: pointer; }
+      .act.rush { background: var(--red); border-color: transparent; color: #fff; box-shadow: 0 3px 0 #b02a4c; }
+      .act:disabled { opacity: .45; }
+      .shop { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+      .item { border: 3px solid var(--line); border-radius: 14px; background: transparent; color: var(--ink); padding: 8px 2px; font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 13px; cursor: pointer; }
+      .item .pic { display: block; font-size: 28px; line-height: 1.25; }
+      .item .dot { display: block; width: 28px; height: 28px; border-radius: 50%; margin: 4px auto; border: 2px solid rgba(0,0,0,.2); }
+      .item.on { border-color: var(--grass); }
+      .item.no { opacity: .5; }
+      .wipe { margin-top: 10px; background: none; border: 0; color: var(--ink-soft); font: 700 13px "Nunito", sans-serif; text-decoration: underline; cursor: pointer; }
+      .rushrows { text-align: left; margin: 0 auto 12px; max-width: 300px; font-weight: 800; }
+      .rushrows div { display: flex; justify-content: space-between; padding: 3px 0; }
+      .rushbig { font-family: "Fredoka", sans-serif; font-size: 46px; font-weight: 700; color: var(--red); line-height: 1.1; }
+      .how { margin-top: 12px; } .how summary { font-weight: 800; padding: 12px 4px; cursor: pointer; }
+      @media (max-width: 700px) {
+        .hud { grid-template-columns: repeat(4, minmax(0,1fr)); }
+        .hud .w { display: none; }
+        .top p { display: none; }
+      }
+      @media (orientation: landscape) and (max-height: 560px) {
+        .wrap { grid-template-rows: auto 1fr; }
+        .stage { grid-row: 1 / 3; }
+        .hud { grid-template-columns: 1fr 1fr; width: 100%; }
+        .hud .w { display: none; }
+        .chip.place { display: none; }
+        .side { grid-column: 2; grid-row: 2; max-width: 220px; margin-top: 6px; }
+        .acts { grid-template-columns: 1.1fr 1.3fr .8fr; gap: 5px; } .act { font-size: 12.5px; } .act.rush { grid-column: 1 / -1; }
+        .quest { font-size: 13px; padding: 6px 9px; }
+        .how { grid-column: 1 / -1; }
+      }
     </style>
+    <script src="../glow-config.js"></script><script src="../glow-scores.js"></script>
   </head>
   <body>
     <div class="wrap">
       <div class="top">
         <h1>🐶 Puppy Adventure</h1>
-        <p>SUPER long worlds that LOOP around! Your puppy keeps you safe. You can NOT lose! Now with MUSIC 🎶, treasure 🎁, stars ⭐, animals 🐰, day &amp; night 🌙, and a SNOW WORLD ❄️!</p>
+        <p>Explore with your puppy. You can NOT lose!</p>
       </div>
       <div class="hud" aria-label="Your stuff">
-        <span class="chip"><span class="ic">🪵</span> Wood <b id="hudWood">0</b></span>
-        <span class="chip"><span class="ic">🪶</span> Feathers <b id="hudFeathers">0</b></span>
-        <span class="chip"><span class="ic">🦴</span> Bones <b id="hudBones">0</b></span>
-        <span class="chip"><span class="ic">💎</span> Gems <b id="hudGems">0</b></span>
-        <span class="chip"><span class="ic">⭐</span> Stars <b id="hudStars">⭐ 0/5</b></span>
-        <span class="chip"><span class="ic">🏠</span> Houses <b id="hudHouses">0/14</b></span>
+        <span class="chip"><span class="ic">🏅</span><span class="w">Points</span> <b id="hudPoints">0</b></span>
+        <span class="chip"><span class="ic">🎖️</span><b id="hudLevel">Lv 1</b></span>
+        <span class="chip"><span class="ic">💎</span><span class="w">Gems</span> <b id="hudGems">0</b></span>
+        <span class="chip"><span class="ic">🦴</span><span class="w">Bones</span> <b id="hudBones">0</b></span>
+        <span class="chip"><span class="ic">🪵</span><span class="w">Wood</span> <b id="hudWood">0</b></span>
+        <span class="chip"><span class="ic">🪶</span><span class="w">Feathers</span> <b id="hudFeathers">0</b></span>
+        <span class="chip"><span class="ic">⭐</span><span class="w">Stars</span> <b id="hudStars">0/5</b></span>
+        <span class="chip"><span class="ic">🏠</span><span class="w">Houses</span> <b id="hudHouses">0</b></span>
         <span class="chip place" id="hudPlace">📍 Sunny Meadow</span>
       </div>
       <div class="stage">
         <canvas id="game" width="960" height="600"></canvas>
         <div class="toast" id="toast"></div>
         <div class="start-hint" id="startHint">👆 Tap a tree! Find ⭐ stars &amp; 🎁 treasure! 🌀</div>
+      </div>
+      <div class="side">
+        <div class="quest" id="questBox" aria-live="polite"><span id="questText"></span><div class="qbar"><i id="questBar"></i></div></div>
+        <div class="acts">
+          <button class="act rush" id="rushBtn" type="button">⏱️ PUPPY RUSH</button>
+          <button class="act" id="shopBtn" type="button">🛍️ Shop</button>
+          <button class="act" id="topBtn" type="button">🏆 Top 10</button>
+          <button class="act" id="muteBtn" type="button" aria-label="Sound on or off">🔊</button>
+        </div>
+      </div>
+      <div class="overlay" id="rushOverlay" hidden>
+        <div class="card">
+          <h2 id="rushTitle">⏱️ PUPPY RUSH!</h2>
+          <div id="rushBody"></div>
+          <button class="big-btn" id="rushGo" type="button">GO!</button>
+          <button class="cancel-btn" id="rushCancel" type="button">Not now</button>
+        </div>
+      </div>
+      <div class="overlay" id="shopOverlay" hidden>
+        <div class="card">
+          <h2>🛍️ Puppy Shop</h2>
+          <p>You have <b id="shopGems">0</b> gems 💎</p>
+          <div class="shop" id="shopList"></div>
+          <button class="cancel-btn" id="shopClose" type="button">Done</button>
+          <button class="wipe" id="wipeBtn" type="button">Start my game over</button>
+        </div>
       </div>
       <div class="overlay" id="travelOverlay" hidden>
         <div class="card">
@@ -137,7 +201,7 @@
           <button class="big-btn" id="keepPlayingBtn" type="button">▶ KEEP PLAYING</button>
         </div>
       </div>
-      <p class="tap-hint">👆 Just tap! Tap ground to walk FAR — walk off one end and you LOOP to the other side! Tap a 🌳 tree, 🐦 bird, 🐶 puppy, a ⏰ time machine (BIG or little!), or the 🟣 portal! Tap YOUR house 🏠 to GO INSIDE — sit on the sofa, bounce on the bed, tap the lamp, and play FETCH with the chew toy: hold it, toss it, puppy catches it and drops it in your hand! In the Underworld the 🐉 Little Ender Dragon fights you — but the Warden is NICE and fights back, and Puppy bites his foot! Beat the dragon and he says SORRY and becomes your FRIEND — tap him to RIDE him and FLY! Find 🎁 treasure chests and ⭐ 5 hidden stars in every world — find all 5 for a PARTY and a silly hat for Puppy! Pet the 🐰 bunnies, 🐱 cat, 🦆 ducks and 🐸 frogs! Plant 🌱 flowers by your houses and watch them grow! Inside your house: tap the 📺 TV, the 🧊 fridge, and the 🧸 toy box for a ball Puppy fetches! The sky turns to 🌙 night with stars and a moon, sometimes it 🌧️ rains — look for the 🌈 rainbow after! Take a time machine to the ❄️ SNOW WORLD: ⛄ snowmen wave and 🐧 penguins slide! 🎶 The music starts with your first tap! You can NOT die! 💪🐶</p>
+      <details class="how"><summary>❓ How to play</summary><p class="tap-hint">⏱️ PUPPY RUSH is 90 seconds: grab everything you can, keep your combo going, and get on the Top 10! 🎯 Finish quests for gems 💎, then spend them in the 🛍️ Shop on hats, colors, trails and speedy boots. Tap a ❌ dirt pile and Puppy DIGS! Visit 🍭 CANDY LAND and bounce on the gumdrops! Your game saves by itself. 👆 Just tap! Tap ground to walk FAR — walk off one end and you LOOP to the other side! Tap a 🌳 tree, 🐦 bird, 🐶 puppy, a ⏰ time machine (BIG or little!), or the 🟣 portal! Tap YOUR house 🏠 to GO INSIDE — sit on the sofa, bounce on the bed, tap the lamp, and play FETCH with the chew toy: hold it, toss it, puppy catches it and drops it in your hand! In the Underworld the 🐉 Little Ender Dragon fights you — but the Warden is NICE and fights back, and Puppy bites his foot! Beat the dragon and he says SORRY and becomes your FRIEND — tap him to RIDE him and FLY! Find 🎁 treasure chests and ⭐ 5 hidden stars in every world — find all 5 for a PARTY and a silly hat for Puppy! Pet the 🐰 bunnies, 🐱 cat, 🦆 ducks and 🐸 frogs! Plant 🌱 flowers by your houses and watch them grow! Inside your house: tap the 📺 TV, the 🧊 fridge, and the 🧸 toy box for a ball Puppy fetches! The sky turns to 🌙 night with stars and a moon, sometimes it 🌧️ rains — look for the 🌈 rainbow after! Take a time machine to the ❄️ SNOW WORLD: ⛄ snowmen wave and 🐧 penguins slide! 🎶 The music starts with your first tap! You can NOT die! 💪🐶</p></details>
       <div class="puppy-panel">
         <h2>🐶 Your Puppy — Your Hero!</h2>
         <div class="meter">
@@ -162,7 +226,8 @@
 
       var AC = null;
       function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } } if (AC && AC.state === "suspended") AC.resume(); return AC; }
-      function tone(freq, dur, type, vol, slideTo) { var ac = audio(); if (!ac) return; var o = ac.createOscillator(), g = ac.createGain(); o.type = type || "sine"; o.frequency.value = freq; if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, ac.currentTime + dur); g.gain.value = vol || 0.12; g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur); o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + dur); }
+      var muted=false;
+      function tone(freq, dur, type, vol, slideTo) { if(muted) return; var ac = audio(); if (!ac) return; var o = ac.createOscillator(), g = ac.createGain(); o.type = type || "sine"; o.frequency.value = freq; if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, ac.currentTime + dur); g.gain.value = vol || 0.12; g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur); o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + dur); }
       function sndChop(){tone(110,0.12,"triangle",0.25);} function sndFall(){tone(90,0.4,"triangle",0.22,45);}
       function sndPop(){tone(520,0.16,"sine",0.2,980);} function sndShoot(){tone(300,0.1,"sawtooth",0.06,700);}
       function sndBark(){tone(340,0.07,"square",0.14); setTimeout(function(){tone(340,0.07,"square",0.14);},100); setTimeout(function(){tone(380,0.09,"square",0.14);},210);}
@@ -188,7 +253,8 @@
       }
 
       var toastEl = document.getElementById("toast"), toastTimer = null;
-      function toast(msg, ms) { toastEl.textContent = msg; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, ms || 2600); }
+      function toast(msg, ms) { if(rush){ toastEl.classList.remove("show"); return; } // the rush clock and score live up there
+        toastEl.textContent = msg; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, ms || 2600); }
       function onTap(el, fn) { if (!el) return; el.addEventListener("click", function(){ audio(); startMusic(); fn(); }); }
       function clamp(v,a,b){ return Math.max(a, Math.min(b,v)); }
       function dist(ax,ay,bx,by){ var dx=ax-bx, dy=ay-by; return Math.sqrt(dx*dx+dy*dy); }
@@ -300,7 +366,21 @@
             enemies:[], warden:null, dragon:null
           };
         }
+        if(!scenes.candy){
+          scenes.candy = {
+            name:"Candy Land", icon:"🍭", sky:["#ffc2e2","#fff3c9"], ground:"#ffb3d4", groundDark:"#f58fbd", hill:"#c9f2dc", pond:true, candy:true,
+            pods:[{x:300,y:452,size:"big"},{x:8000,y:452,size:"little"}],
+            portal:{x:4450,y:452,dest:"underworld"},
+            trees:[T(540,480),T(800,515),T(1120,470),T(1850,480),T(2250,515),T(2650,470),T(3050,510),T(3700,480),T(4750,515),T(5100,470),T(5500,510),T(6200,480),T(6560,515),T(7250,470),T(7600,510)],
+            houses:[Hs(2450,452,"empty","#d9a066"), Hs(3400,452,"occupied","#c98a4b"), Hs(5850,452,"empty","#d9a066")],
+            bones:[Bn(950,545),Bn(1960,540),Bn(2850,545),Bn(3850,540),Bn(5000,545),Bn(6050,540),Bn(7400,545)],
+            grump:{x:7750,y:540,hp:3,stunT:0,wobbleT:0,defeated:false,fallT:0,respawnT:0,isGrump:true},
+            enemies:[], warden:null, dragon:null,
+            gumdrops:[700,1280,2050,2760,3560,4700,5300,6400,7120].map(function(x,i){ return {x:x,y:560,c:["#ff6b9d","#7bd88f","#ffa94d","#9775fa","#4dabf7"][i%5],sq:0}; })
+          };
+        }
         var defs={
+          candy:{animals:[["gummy",900],["gummy",2900],["bunny",5050],["duck",4200],["gummy",6050]], chests:[1010,3900,6700], gardens:true, signs:[[330,"🍭 CANDY LAND!"],[4640,"🟣 PORTAL!"],[2960,"🍬 BOUNCE!"]]},
           meadow:{animals:[["bunny",950],["bunny",3650],["cat",2150],["bunny",5600]], chests:[1500,4700,6950], gardens:true, signs:[[330,"🌳 CHOP TREES!"],[4350,"🟣 PORTAL!"],[6500,"🏠 HOUSES!"]]},
           forest:{animals:[["bunny",2450],["cat",5250],["bunny",6800]], chests:[1250,4350,7650], gardens:true, campfire:3350, signs:[[260,"🌲 BIG FOREST!"],[4300,"🟣 PORTAL!"],[3450,"🔥 CAMPFIRE!"]]},
           lake:{animals:[["duck",1520],["duck",4200],["duck",6900],["frog",1620],["frog",4300],["bunny",2650]], chests:[2050,5650,7950], gardens:true, picnic:2550, signs:[[300,"🏖️ BLUE LAKE!"],[4450,"🟣 PORTAL!"],[2650,"🧺 PICNIC!"]]},
@@ -313,6 +393,8 @@
           sc.gemrocks=(d.gemrocks||[]).map(function(x){ return {x:x,y:548,taken:false}; });
           sc.animals=(d.animals||[]).map(function(a){ return {kind:a[0], x:a[1], y:(a[0]==="duck"?498:(a[0]==="frog"?514:548)), homeX:a[1], dir:1, ph:Math.random()*10}; });
           sc.signs=(d.signs||[]).map(function(sg){ return {x:sg[0], y:452, text:sg[1]}; });
+          sc.bones.forEach(function(b){ b.home=true; });
+          sc.digs=DIGX.map(function(x,i){ return {x:x+((k.length*53)%70), y:522+(i%2)*38, cd:0}; }).filter(function(dg){ return clearSpot(sc,dg); });
           sc.stars=[]; sc.starsFound=0; sc.starPartyDone=false;
           var offs=[720,2350,3950,5550,7350];
           for(var si2=0;si2<5;si2++) sc.stars.push({x:offs[si2]+((k.length*37+si2*91)%260), y:288+((si2*57)%86), found:false});
@@ -322,6 +404,13 @@
         }
       }
 
+      var DIGX=[640,1380,2150,2620,3480,4020,4900,5380,6280,6960,7540];
+      // dirt piles only go where nothing else would steal the tap
+      function clearSpot(sc,d){
+        if(sc.pond && [1520,4200,6900].some(function(x){ return Math.abs(x-d.x)<190; })) return false;
+        function near(list,r,dy){ return (list||[]).some(function(o){ return dist(o.x,o.y+(dy||0),d.x,d.y)<r; }); }
+        return !(near(sc.trees,82,-45)||near(sc.houses,104,-4)||near(sc.pods,96,-6)||near(sc.chests,60)||near(sc.gemrocks,60)||near(sc.gumdrops,70)||near(sc.houses.map(function(h){return {x:h.x-118,y:562};}).concat(sc.houses.map(function(h){return {x:h.x+118,y:562};})),62)||(sc.portal&&near([sc.portal],96,-10))||(sc.campfire&&near([sc.campfire],80))||(sc.picnic&&near([sc.picnic],80)));
+      }
       function resetGame(){
         scenes = makeScenes(); sceneKey = "meadow";
         player = {x:480,y:520,face:1,moving:false,walkT:0,shootT:0,sitT:0,bounceT:0};
@@ -341,7 +430,9 @@
         hudWood.textContent=wood; hudFeathers.textContent=feathers; hudBones.textContent=boneCount;
         hudHouses.textContent=housesOwned()+"/"+totalHouses();
         hudGems.textContent=gems;
-        hudStars.textContent="⭐ "+(scene().starsFound||0)+"/5";
+        document.getElementById("hudPoints").textContent=(rush?rush.score:points).toLocaleString("en-US"); document.getElementById("hudLevel").textContent="Lv "+levelOf(points);
+        var cq=curQuest(); document.getElementById("questText").textContent=rush?"⏱️ PUPPY RUSH! Grab everything you can!":"🎯 "+cq[2]+" ("+qn+"/"+cq[1]+") +"+cq[3]+" 💎"; document.getElementById("questBar").style.width=(rush?100*rush.t/RUSH_T:100*qn/cq[1])+"%";
+        hudStars.textContent=(scene().starsFound||0)+"/5";
         hudPlace.textContent="📍 "+scene().name;
         tummyBar.style.width=Math.max(0,Math.round(puppy.tummy))+"%"; loveBar.style.width=Math.max(0,Math.round(puppy.love))+"%";
         tummyWord.textContent=puppy.tummy>60?"Full and happy":puppy.tummy>30?"A little hungry":"Very hungry!";
@@ -356,11 +447,11 @@
         grump:{pitch:0.55,rate:0.85}, piglin:{pitch:1.25,rate:1.1}, blocky:{pitch:0.9,rate:0.62},
         bird:{pitch:2.0,rate:1.7}, player:{pitch:1.35,rate:1.05}, npc:{pitch:1.1,rate:1.0},
         cat:{pitch:1.6,rate:1.15}, duck:{pitch:1.3,rate:1.35}, frog:{pitch:0.7,rate:0.9},
-        bunny:{pitch:1.8,rate:1.4}, penguin:{pitch:1.15,rate:1.1}, snowman:{pitch:0.9,rate:0.95}
+        bunny:{pitch:1.8,rate:1.4}, penguin:{pitch:1.15,rate:1.1}, snowman:{pitch:0.9,rate:0.95}, gummy:{pitch:1.7,rate:1.2}
       };
       function pickLine(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
       function speak(line, who){
-        if(speechCd>0) return;
+        if(speechCd>0||muted) return;
         if(!("speechSynthesis" in window)) return;
         try {
           if(window.speechSynthesis.speaking) return;
@@ -406,7 +497,7 @@
         var dr2=s.dragon; if(dr2 && dr2.state==="active" && onScreen(dr2.x)) cands.push({who:"dragon",x:dr2.x,y:dr2.y-64,line:pickLine(["Roar!","I am a little dragon!"])});
         if(s.enemies) s.enemies.forEach(function(e){ if(!e.defeated && onScreen(e.x)) cands.push(e.kind==="piglin"?{who:"piglin",x:e.x,y:e.y-110,line:pickLine(["Oink oink!","Snort!"])}:{who:"blocky",x:e.x,y:e.y-110,line:pickLine(["Huh.","Hello!"])}); });
         birds.forEach(function(b){ if(!b.gone) cands.push({who:"bird",x:b.x,y:b.y-24,line:pickLine(["Chirp chirp!","Tweet!"])}); });
-        if(s.animals) s.animals.forEach(function(a){ if(onScreen(a.x)){ var L={cat:"Meow!",duck:"Quack quack!",frog:"Ribbit!",bunny:"Hop hop!",penguin:"Honk honk!",snowman:"Hello!"}[a.kind]; if(L) cands.push({who:a.kind,x:a.x,y:a.y-58,line:L}); } });
+        if(s.animals) s.animals.forEach(function(a){ if(onScreen(a.x)){ var L={cat:"Meow!",duck:"Quack quack!",frog:"Ribbit!",bunny:"Hop hop!",penguin:"Honk honk!",snowman:"Hello!",gummy:"Squish squish!"}[a.kind]; if(L) cands.push({who:a.kind,x:a.x,y:a.y-58,line:L}); } });
         if(!cands.length) return;
         var c=cands[Math.floor(Math.random()*cands.length)];
         say(c.who,c.x,c.y,c.line);
@@ -433,6 +524,140 @@
         toast("🐶 Puppy saved you! You are safe! You can NOT lose!");
       }
 
+      // ---------- POINTS, LEVELS, QUESTS ----------
+      var PTS={tree:10,bone:8,bird:15,chest:50,gemrock:40,star:40,pet:12,plant:6,petal:10,dig:20,house:30,grump:60,baddie:35,dragon:250,feed:5,fetch:10,splash:0,bounce:12,golden:100};
+      var WHAT={tree:"🌳 Trees",bone:"🦴 Bones",bird:"🐦 Birds",chest:"🎁 Treasure",gemrock:"💎 Gem rocks",star:"⭐ Stars",pet:"🐰 Pets",plant:"🌱 Seeds",petal:"🌸 Flowers",dig:"🕳️ Digs",house:"🏠 Houses",grump:"😠 Grump",baddie:"🐷 Bad guys",dragon:"🐉 Dragon",bounce:"🍬 Bounces",golden:"✨ Golden bones",feed:"🍖 Snacks"};
+      var COMBO_T=4.5, RUSH_T=90;
+      var QUESTS=[["tree",5,"Chop 5 trees 🌳",3],["dig",2,"Tap 2 dirt piles ❌ so Puppy digs",3],["pet",3,"Pet 3 animals 🐰",3],["go-candy",1,"Take a time machine ⏰ to CANDY LAND 🍭",4],["bounce",4,"Bounce on 4 gumdrops 🍬",4],["house",2,"Get 2 houses 🏠",4],["fetch",3,"Go in your house and play fetch 3 times 🧸",4],["star",4,"Find 4 stars ⭐",5],["grump",1,"Beat the Grump 😠",5],["plant",3,"Plant 3 seeds 🌱",3],["go-underworld",1,"Go to the Underworld 🔥",3],["ride",1,"Ride the Warden 🥰",5],["baddie",3,"Beat 3 Underworld bad guys 🐷",5],["dragon",1,"Beat the Little Ender Dragon 🐉",10],["fly",1,"FLY on your dragon friend 🐉",5],["rush",1,"Play a PUPPY RUSH ⏱️",5],["chest",3,"Open 3 treasure chests 🎁",5],["bird",8,"Get 8 birds 🐦",4],["go-snow",1,"Visit the Snow World ❄️",3],["petal",3,"Pop 3 grown flowers 🌸",5]];
+      var LOOPQ=[["tree",12,"Chop 12 trees 🌳",4],["dig",6,"Dig up 6 dirt piles ❌",4],["pet",8,"Pet 8 animals 🐰",4],["bird",12,"Get 12 birds 🐦",4],["bone",10,"Find 10 bones 🦴",4],["grump",2,"Beat the Grump 2 times 😠",6],["baddie",6,"Beat 6 bad guys 🐷",6],["chest",2,"Open 2 treasure chests 🎁",5],["dragon",1,"Beat the dragon again 🐉",8],["rush",1,"Play a PUPPY RUSH ⏱️",5]];
+      var points=0, qi=0, qn=0, own={}, wear={hat:null,fur:"brown",trail:null,boots:false}, rushBest=0;
+      var rush=null, stash=null, golden=null, cardOpen=false, saveT=5, trailT=0;
+      function levelOf(p){ return 1+Math.floor(Math.sqrt(p/60)); }
+      function curQuest(){ return qi<QUESTS.length?QUESTS[qi]:LOOPQ[(qi-QUESTS.length)%LOOPQ.length]; }
+      function quest(type){
+        if(rush) return; var q=curQuest(); if(q[0]!==type) return;
+        qn++;
+        if(qn>=q[1]){ qi++; qn=0; gems+=q[3]; points+=25; sndGood(); confetti(); floater(player.x,player.y-165,"QUEST DONE! +"+q[3]+" gems 💎","#ffd43b");
+          setTimeout(function(){ if(!rush) toast("🎯 QUEST DONE! +"+q[3]+" gems 💎 Next: "+curQuest()[2],4000); },900); save(); }
+        updateHUD();
+      }
+      function award(type,x,y){
+        var p=PTS[type]||0;
+        if(rush){
+          if(rush.t<=0||!p) return;
+          rush.n=rush.comboT>0?rush.n+1:1; rush.comboT=COMBO_T; rush.mult=Math.min(5,1+Math.floor(rush.n/3)); rush.best=Math.max(rush.best,rush.mult);
+          var got=p*rush.mult; rush.score+=got; rush.log[type]=(rush.log[type]||0)+1;
+          floater(x,y,"+"+got+(rush.mult>1?"  x"+rush.mult:""),"#ffd43b"); return;
+        }
+        if(p){ var L=levelOf(points); points+=p; floater(x,y,"+"+p+" points","#ffd43b");
+          if(levelOf(points)>L){ gems+=3; sndGood(); sndSparkle(); confetti(); floater(player.x,player.y-190,"LEVEL "+levelOf(points)+"! +3 gems 💎","#69db7c"); } }
+        quest(type);
+      }
+      function tickExtras(dt){
+        if(wear.trail && puppy && !puppy.sit){ trailT-=dt; if(trailT<=0){ trailT=0.06; var tc=TRAILS[wear.trail]; particles.push({x:puppy.x-puppy.face*16,y:puppy.y-12,vx:0,vy:-10,t:0,life:0.7,color:tc[Math.floor(Math.random()*tc.length)],size:3+Math.random()*3,grav:-20}); } }
+        if(rush){
+          var was=Math.ceil(rush.t); rush.t-=dt; if(rush.comboT>0){ rush.comboT-=dt; if(rush.comboT<=0){ rush.n=0; rush.mult=1; } }
+          if(Math.ceil(rush.t)!==was && rush.t<=10 && rush.t>0) tone(880,0.08,"square",0.08);
+          rush.goldT-=dt;
+          if(!golden && rush.goldT<=0 && sceneKey!=="inside"){ golden={x:wrapX(player.x+(Math.random()<0.5?-1:1)*(350+Math.random()*350)),y:535,t:11,key:sceneKey}; sndSparkle(); }
+          if(golden){ golden.t-=dt; var gy=riding?player.y+72:player.y;
+            if(golden.key===sceneKey && !flying && wrapDist(player.x,gy,golden.x,golden.y)<46) grabGolden();
+            else if(golden.t<=0||golden.key!==sceneKey){ golden=null; rush.goldT=6; } }
+          if(rush.t<=0) endRush();
+        } else { saveT-=dt; if(saveT<=0){ saveT=5; save(); } }
+      }
+      function grabGolden(){ if(!golden||!rush) return; burst(golden.x,golden.y-20,["#ffd43b","#fff3b0","#ffa94d"],26,190); sndGood(); award("golden",golden.x,golden.y-70); golden=null; rush.goldT=7+Math.random()*5; }
+
+      // ---------- PUPPY RUSH: 90 seconds, same fresh world for everybody, posts to the arcade scoreboard ----------
+      var rushOverlay=document.getElementById("rushOverlay"), shopOverlay=document.getElementById("shopOverlay"), rushBody=document.getElementById("rushBody"), rushGo=document.getElementById("rushGo"), rushCancel=document.getElementById("rushCancel"), rushTitle=document.getElementById("rushTitle");
+      function rushCard(){
+        if(rush||cardOpen) return; pending=null;
+        rushTitle.textContent="⏱️ PUPPY RUSH!";
+        rushBody.innerHTML="<p><b>90 seconds. Grab EVERYTHING!</b></p><p>Trees, birds, bones, treasure, stars and dirt piles all give points. Go fast to build a <b>COMBO up to x5</b>. Chase the <b>✨ golden bones</b>!</p><p>Your best: <b>"+rushBest.toLocaleString("en-US")+"</b></p>";
+        rushGo.textContent="GO!"; rushCancel.textContent="Not now"; rushOverlay.hidden=false;
+      }
+      function startRush(){
+        rushOverlay.hidden=true; if(rush) return; save();
+        stash={scenes:scenes,sceneKey:sceneKey,ww:WORLD_W,player:player,puppy:puppy,wood:wood,feathers:feathers,bone:boneCount,gems:gems,won:wonShown,inside:insideFrom,cam:camX,weather:weather,weatherT:weatherT,day:dayClock};
+        riding=false; flying=false;
+        resetGame(); rush={t:RUSH_T,score:0,n:0,mult:1,best:1,comboT:0,log:{},goldT:5}; golden=null; puppy.hat=stash.puppy.hat; toastEl.classList.remove("show"); document.getElementById("startHint").style.display="none";
+        weather="clear"; weatherT=999; rainbowT=0; dayClock=40; setBtns(); updateHUD();
+        sndWhoosh(); floater(player.x,player.y-150,"GO GO GO! 🐶","#ffd43b");
+      }
+      function endRush(){
+        var r=rush, z=stash; rush=null; stash=null; golden=null; riding=false; flying=false; pending=null; tapMarker=null;
+        scenes=z.scenes; sceneKey=z.sceneKey; WORLD_W=z.ww; player=z.player; puppy=z.puppy; wood=z.wood; feathers=z.feathers; boneCount=z.bone; gems=z.gems; wonShown=z.won; insideFrom=z.inside; camX=z.cam; weather=z.weather; weatherT=z.weatherT; dayClock=z.day;
+        arrows=[]; birds=[]; particles=[]; floaters=[]; bubbles=[];
+        var isBest=r.score>rushBest; if(isBest) rushBest=r.score;
+        var prize=Math.min(15,Math.floor(r.score/700)); gems+=prize; points+=Math.floor(r.score/25); quest("rush"); setBtns(); save(); updateHUD(); sndGood();
+        rushTitle.textContent=isBest?"🎉 NEW BEST!":"⏱️ TIME IS UP!"; rushBody.innerHTML="";
+        var big=document.createElement("div"); big.className="rushbig"; big.textContent=r.score.toLocaleString("en-US"); rushBody.appendChild(big);
+        var pz=document.createElement("p"); pz.textContent="Best combo x"+r.best+". You won "+prize+" gems 💎"; rushBody.appendChild(pz);
+        var rows=document.createElement("div"); rows.className="rushrows"; Object.keys(r.log).sort(function(a,b){ return r.log[b]*PTS[b]-r.log[a]*PTS[a]; }).slice(0,5).forEach(function(k){ var d=document.createElement("div"),l=document.createElement("span"),v=document.createElement("span"); l.textContent=WHAT[k]||k; v.textContent="x"+r.log[k]; d.appendChild(l); d.appendChild(v); rows.appendChild(d); }); rushBody.appendChild(rows);
+        rushGo.textContent="PLAY AGAIN"; rushCancel.textContent="Back to my world";
+        function show(){ cardOpen=false; rushOverlay.hidden=false; }
+        cardOpen=true;
+        if(r.score>0 && window.GlowScores) setTimeout(function(){ GlowScores.submit({game:"puppy-adventure",score:r.score,mode:"rush",label:"Puppy Rush"}).then(show,show); },700); else show();
+      }
+      function setBtns(){ ["rushBtn","shopBtn","topBtn"].forEach(function(id){ document.getElementById(id).disabled=!!rush; }); }
+
+      // ---------- SHOP ----------
+      var FURS={brown:["#c98d54","#a4713d","#8a5a2b"],gold:["#f2c14e","#d9a030","#b98320"],snowy:["#f8f9fa","#dee2e6","#adb5bd"],midnight:["#4a4e69","#34374f","#22223b"],pink:["#ffa8cf","#f783b5","#d6558f"],blue:["#8ec9ff","#5aa9ec","#3580c4"],ghost:["#b2f2e0","#7fdcc2","#4fb79b"]};
+      var TRAILS={sparkle:["#ffd43b","#fff3b0"],rainbow:["#ef476f","#ffa94d","#ffd43b","#58b368","#4dabf7","#9775fa"],fire:["#f76707","#ffa94d","#ffd43b"]};
+      var SHOP=[["hat","🧢","Cap",4],["hat","🎀","Bow",4],["hat","🎩","Top hat",6],["hat","🪖","Army",8],["hat","🤠","Cowboy",10],["hat","👑","Crown",20],["fur","gold","Gold",6],["fur","snowy","Snowy",6],["fur","midnight","Midnight",8],["fur","pink","Pink",8],["fur","blue","Blue",8],["fur","ghost","Ghost",15],["trail","sparkle","Sparkles",8,"✨"],["trail","fire","Fire",12,"🔥"],["trail","rainbow","Rainbow",15,"🌈"],["boots",true,"Speedy boots",25,"👟"]];
+      function sid(it){ return it[0].charAt(0)+it[1]; }
+      function drawShop(){
+        document.getElementById("shopGems").textContent=gems; var L=document.getElementById("shopList"); L.textContent="";
+        SHOP.forEach(function(it){
+          var has=own[sid(it)], on=wear[it[0]]===it[1], b=document.createElement("button"); b.type="button"; b.className="item"+(on?" on":"")+(!has&&gems<it[3]?" no":"");
+          var p=document.createElement("span"); if(it[0]==="fur"){ p.className="dot"; p.style.background=FURS[it[1]][0]; } else { p.className="pic"; p.textContent=it[0]==="hat"?it[1]:it[4]; }
+          b.appendChild(p); b.appendChild(document.createTextNode(it[2])); b.appendChild(document.createElement("br")); b.appendChild(document.createTextNode(on?"ON ✅":has?"Put on":it[3]+" 💎"));
+          b.addEventListener("click",function(){
+            audio();
+            if(!has){ if(gems<it[3]){ toast("You need "+(it[3]-gems)+" more gems! 💎 Do quests!"); tone(200,0.15,"square",0.08); return; } gems-=it[3]; own[sid(it)]=1; wear[it[0]]=it[1]; sndGood(); }
+            else { wear[it[0]]=on?(it[0]==="fur"?"brown":it[0]==="boots"?false:null):it[1]; sndPop(); }
+            puppy.hat=wear.hat; save(); updateHUD(); drawShop();
+          }); L.appendChild(b);
+        });
+      }
+
+      // ---------- SAVING (on this phone) ----------
+      var SAVE="puppy-adventure-save";
+      function save(){
+        if(rush||!scenes) return;
+        var o={v:1,points:points,qi:qi,qn:qn,own:own,wear:wear,best:rushBest,wood:wood,feathers:feathers,bones:boneCount,gems:gems,won:wonShown,tummy:puppy.tummy,love:puppy.love,muted:muted,w:{}};
+        for(var k in scenes){ var c=scenes[k]; if(k==="inside") continue;
+          o.w[k]={h:c.houses.map(function(h){ return (h.state==="yours"||h.state==="leaving")?1:0; }),s:c.stars.map(function(x){ return x.found?1:0; }),p:c.starPartyDone?1:0,c:c.chests.map(function(x){ return x.opened?Math.ceil(x.refill):0; }),g:c.gemrocks.map(function(x){ return x.taken?Math.ceil(x.refill):0; }),f:(c.gardens||[]).map(function(x){ return x.stage; })}; }
+        try{ localStorage.setItem(SAVE,JSON.stringify(o)); }catch(e){}
+      }
+      function load(){
+        var o=null; try{ o=JSON.parse(localStorage.getItem(SAVE)); }catch(e){} if(!o||o.v!==1) return false;
+        points=+o.points||0; qi=+o.qi||0; qn=+o.qn||0; own=o.own||{}; wear=Object.assign(wear,o.wear); rushBest=+o.best||0; wood=+o.wood||0; feathers=+o.feathers||0; boneCount=+o.bones||0; gems=+o.gems||0; wonShown=!!o.won; muted=!!o.muted;
+        puppy.tummy=o.tummy>=0?Math.max(30,o.tummy):100; puppy.love=o.love>=0?Math.max(30,o.love):100; puppy.hat=wear.hat;
+        for(var k in o.w||{}){ var c=scenes[k], w=o.w[k]; if(!c) continue;
+          c.houses.forEach(function(h,i){ if(w.h&&w.h[i]) h.state="yours"; });
+          c.stars.forEach(function(x,i){ if(w.s&&w.s[i]){ x.found=true; c.starsFound++; } }); c.starPartyDone=!!w.p;
+          c.chests.forEach(function(x,i){ if(w.c&&w.c[i]){ x.opened=true; x.refill=w.c[i]; } });
+          c.gemrocks.forEach(function(x,i){ if(w.g&&w.g[i]){ x.taken=true; x.refill=w.g[i]; } });
+          (c.gardens||[]).forEach(function(x,i){ x.stage=(w.f&&w.f[i])||0; }); }
+        return true;
+      }
+      onTap(document.getElementById("rushBtn"), rushCard);
+      onTap(rushGo, startRush);
+      onTap(rushCancel, function(){ rushOverlay.hidden=true; });
+      onTap(document.getElementById("shopBtn"), function(){ if(rush) return; drawShop(); shopOverlay.hidden=false; });
+      onTap(document.getElementById("shopClose"), function(){ shopOverlay.hidden=true; });
+      onTap(document.getElementById("topBtn"), function(){ if(rush||cardOpen||!window.GlowScores) return; cardOpen=true; function d(){ cardOpen=false; } GlowScores.board({game:"puppy-adventure",mode:"rush",label:"Puppy Rush"}).then(d,d); });
+      var muteBtn=document.getElementById("muteBtn");
+      onTap(muteBtn, function(){ muted=!muted; muteBtn.textContent=muted?"🔇":"🔊"; if(muted && "speechSynthesis" in window) window.speechSynthesis.cancel(); save(); });
+      var wipeBtn=document.getElementById("wipeBtn"), wipeT=0;
+      onTap(wipeBtn, function(){
+        if(Date.now()-wipeT>4000){ wipeT=Date.now(); wipeBtn.textContent="Tap again to erase everything!"; setTimeout(function(){ wipeBtn.textContent="Start my game over"; },4000); return; }
+        wipeT=0; wipeBtn.textContent="Start my game over"; points=0; qi=0; qn=0; own={}; wear={hat:null,fur:"brown",trail:null,boots:false}; riding=false; flying=false; resetGame(); save(); updateHUD(); shopOverlay.hidden=true; toast("🐶 Brand new game!");
+      });
+      document.addEventListener("visibilitychange", function(){ if(document.hidden) save(); });
+      window.addEventListener("pagehide", save);
+
       // ---------- actions ----------
       function nearestAction(){
         var s=scene(), best=null, bestD=86;
@@ -448,14 +673,14 @@
           var t=a.obj; if(t.gone) return; player.face=t.x>=player.x?1:-1;
           t.hp=0; t.shake=0.3; sndChop(); burst(t.x,t.y-95,["#7a4a21","#a4713d"],6,70);
           setTimeout(sndChop,160);
-          setTimeout(function(){ if(t.gone) return; t.gone=true; t.fallT=0.7; wood+=2; sndFall(); floater(t.x,t.y-120,"+2 wood 🪵","#fff"); if(Math.random()<0.45){boneCount+=1; floater(t.x,t.y-145,"A bone was in the tree! 🦴","#ffe8c7");} toast("TIMBER! 🌳 +2 wood 🪵"); updateHUD(); },340);
+          setTimeout(function(){ if(t.gone) return; t.gone=true; t.fallT=0.7; t.regrow=rush?14:70; wood+=2; award("tree",t.x,t.y-165); sndFall(); floater(t.x,t.y-120,"+2 wood 🪵","#fff"); if(Math.random()<0.45){boneCount+=1; floater(t.x,t.y-145,"A bone was in the tree! 🦴","#ffe8c7");} toast("TIMBER! 🌳 +2 wood 🪵"); updateHUD(); },340);
         } else if(a.kind==="puppy"){ carePuppy(); }
-        else if(a.kind==="movein"){ a.obj.state="yours"; sndGood(); say("player", player.x, player.y-82, "Yay!"); burst(a.obj.x,a.obj.y-40,["#ffd166","#58b368","#4dabf7"],18,150); floater(a.obj.x,a.obj.y-80,"YOUR HOUSE! 🏠","#ffd166"); toast("This house is YOURS now! Tap it to GO INSIDE! 🏠"); checkWin(); updateHUD(); }
+        else if(a.kind==="movein"){ a.obj.state="yours"; sndGood(); say("player", player.x, player.y-82, "Yay!"); burst(a.obj.x,a.obj.y-40,["#ffd166","#58b368","#4dabf7"],18,150); floater(a.obj.x,a.obj.y-80,"YOUR HOUSE! 🏠","#ffd166"); toast("This house is YOURS now! Tap it to GO INSIDE! 🏠"); award("house",a.obj.x,a.obj.y-110); checkWin(); updateHUD(); }
         else if(a.kind==="kickout"){
           a.obj.state="leaving"; a.obj.leaving=1; a.obj.npcX=0; sndGood(); toast("Out you go! The person has to leave. 👋");
           say("npc", a.obj.x+34, a.obj.y-40, "Hey! My house!");
           var h=a.obj;
-          setTimeout(function(){ if(h.state==="leaving"){ h.state="yours"; burst(h.x,h.y-40,["#ffd166","#58b368","#4dabf7"],18,150); floater(h.x,h.y-80,"YOUR HOUSE! 🏠","#ffd166"); toast("You kicked them out. The house is YOURS! Tap it to GO INSIDE! 🏠"); checkWin(); updateHUD(); } },1400);
+          setTimeout(function(){ if(h.state==="leaving"){ h.state="yours"; burst(h.x,h.y-40,["#ffd166","#58b368","#4dabf7"],18,150); floater(h.x,h.y-80,"YOUR HOUSE! 🏠","#ffd166"); award("house",h.x,h.y-110); toast("You kicked them out. The house is YOURS! Tap it to GO INSIDE! 🏠"); checkWin(); updateHUD(); } },1400);
         } else if(a.kind==="travel"){ openTravel(); }
         else if(a.kind==="portal"){ goTo(a.obj.dest, true); }
         else if(a.kind==="enter"){ enterHouse(a.obj); }
@@ -465,7 +690,7 @@
         else if(a.kind==="ball"){ grabBall(); }
         else if(a.kind==="ride"){ startRide(); }
         else if(a.kind==="chest"){
-          var ch2=a.obj; if(ch2.opened) return; ch2.opened=true;
+          var ch2=a.obj; if(ch2.opened) return; ch2.opened=true; ch2.refill=240; award("chest",ch2.x,ch2.y-122);
           var got=3+Math.floor(Math.random()*3); gems+=got;
           sndGood(); sndSparkle(); confetti();
           burst(ch2.x,ch2.y-30,["#e599f7","#ffd166","#63e6be","#4dabf7"],26,180);
@@ -474,21 +699,21 @@
           toast("🎁 TREASURE CHEST! You found "+got+" gems! 💎 You have "+gems+" gems!");
         }
         else if(a.kind==="gemrock"){
-          var gr3=a.obj; if(gr3.taken) return; gr3.taken=true; gems+=2;
+          var gr3=a.obj; if(gr3.taken) return; gr3.taken=true; gr3.refill=240; gems+=2; award("gemrock",gr3.x,gr3.y-100);
           sndSparkle(); burst(gr3.x,gr3.y-24,["#e599f7","#b197fc","#ffd166"],16,130);
           floater(gr3.x,gr3.y-70,"+2 gems 💎","#e599f7");
           toast("💎 You tapped a gem rock! +2 gems! You have "+gems+" gems!");
         }
         else if(a.kind==="star"){
           var st3=a.obj; if(st3.found) return; st3.found=true;
-          var sc3=scene(); sc3.starsFound=(sc3.starsFound||0)+1;
+          var sc3=scene(); sc3.starsFound=(sc3.starsFound||0)+1; award("star",st3.x,st3.y-70);
           sndSparkle(); sndGood();
           burst(st3.x,st3.y,["#ffd43b","#fff3b0","#ffd166"],22,160);
           floater(st3.x,st3.y-40,"⭐ STAR "+sc3.starsFound+"/5!","#ffd43b");
           say("player", player.x, player.y-82, "A star!");
           if(sc3.starsFound>=5 && !sc3.starPartyDone){
             sc3.starPartyDone=true; confetti(); setTimeout(confetti,450);
-            puppy.hat=pickLine(["🎩","👑","🧢","🎀"]);
+            puppy.hat=pickLine(["🎩","👑","🧢","🎀"]); if(!rush){ own["h"+puppy.hat]=1; wear.hat=puppy.hat; }
             floater(player.x,player.y-130,"⭐ ALL 5 STARS! PARTY! 🎉","#ffd43b");
             say("puppy", puppy.x, puppy.y-58, "Woof woof! PARTY!");
             toast("⭐🎉 YOU FOUND ALL 5 STARS in the "+sc3.name+"! PARTY! Puppy got a silly hat: "+puppy.hat, 4200);
@@ -498,26 +723,46 @@
         }
         else if(a.kind==="animal"){
           var an2=a.obj;
-          var LINES={cat:"Meow!",duck:"Quack quack!",frog:"Ribbit!",bunny:"Hop hop!",penguin:"Honk honk!",snowman:"Hello!"};
-          var EMO={cat:"🐱",duck:"🦆",frog:"🐸",bunny:"🐰",penguin:"🐧",snowman:"⛄"};
+          var LINES={cat:"Meow!",duck:"Quack quack!",frog:"Ribbit!",bunny:"Hop hop!",penguin:"Honk honk!",snowman:"Hello!",gummy:"Squish squish!"};
+          var EMO={cat:"🐱",duck:"🦆",frog:"🐸",bunny:"🐰",penguin:"🐧",snowman:"⛄",gummy:"🧸"};
           say(an2.kind, an2.x, an2.y-58, LINES[an2.kind]||"Hello!");
           sndPop();
           for(var ai=0;ai<3;ai++) floater(an2.x-14+ai*14,an2.y-46-(ai%2)*8,"❤️","#ef476f");
           floater(an2.x,an2.y-84,(EMO[an2.kind]||"🐾")+" Puppy plays too! 🐶","#ffd166");
           puppy.hopT+=2.5;
+          if(!(an2.cd>0)){ an2.cd=12; award("pet",an2.x,an2.y-110); }
           if(an2.kind==="snowman") toast("⛄ The snowman WAVES at you! Hello, snowman!");
           else if(an2.kind==="cat") toast("🐱 You pet the cat. Meow! So soft!");
           else if(an2.kind==="duck") toast("🦆 The duck says Quack quack! Splash splash!");
           else if(an2.kind==="frog") toast("🐸 The frog says Ribbit! Boing boing!");
           else if(an2.kind==="penguin") toast("🐧 The penguin slides and honks! Honk honk!");
+          else if(an2.kind==="gummy") toast("🧸 You squish the gummy bear. Squish squish!");
           else toast("🐰 The bunny hops! Hop hop hop!");
         }
         else if(a.kind==="garden"){
           var gd2=a.obj;
-          if(gd2.stage===0){ gd2.stage=1; gd2.t=0; sndPickup(); floater(gd2.x,gd2.y-44,"You planted a seed! 🌱","#baffc9"); toast("🌱 You planted a seed! It will GROW while you play!"); }
-          else if(gd2.stage>=3){ burst(gd2.x,gd2.y-30,["#ff8fab","#ffd166","#ffa94d","#e599f7"],18,130); sndPop(); floater(gd2.x,gd2.y-58,"PETALS! 🌸","#ff8fab"); toast("🌸 POP! Petals fly everywhere! So pretty!"); gd2.stage=2; gd2.t=0; }
+          if(gd2.stage===0){ gd2.stage=1; gd2.t=0; award("plant",gd2.x,gd2.y-70); sndPickup(); floater(gd2.x,gd2.y-44,"You planted a seed! 🌱","#baffc9"); toast("🌱 You planted a seed! It will GROW while you play!"); }
+          else if(gd2.stage>=3){ burst(gd2.x,gd2.y-30,["#ff8fab","#ffd166","#ffa94d","#e599f7"],18,130); sndPop(); floater(gd2.x,gd2.y-58,"PETALS! 🌸","#ff8fab"); toast("🌸 POP! Petals fly everywhere! So pretty!"); gd2.stage=2; gd2.t=0; award("petal",gd2.x,gd2.y-84); }
           else { floater(gd2.x,gd2.y-44,"It is growing... 🌱","#baffc9"); toast("🌱 Your plant is growing! Come back soon!"); sndPickup(); }
         }
+        else if(a.kind==="dig"){
+          var dg=a.obj; if(dg.cd>0) return; dg.cd=rush?15:45; puppy.digT=0.9; puppy.digX=dg.x; puppy.digY=dg.y;
+          sndBark(); for(var dk=0;dk<3;dk++) setTimeout(function(){ burst(dg.x,dg.y-8,["#7a4a21","#a4713d","#5b3a1e"],9,120); sndChop(); },150+dk*230);
+          setTimeout(function(){
+            var R=Math.random();
+            if(R<0.4){ gems+=1; floater(dg.x,dg.y-50,"A gem! +1 💎","#e599f7"); toast("🐶 Puppy dug up a GEM! 💎"); sndSparkle(); }
+            else if(R<0.75){ boneCount+=2; floater(dg.x,dg.y-50,"+2 bones 🦴","#ffe8c7"); toast("🐶 Puppy dug up 2 bones! 🦴🦴"); sndPickup(); }
+            else { var J=pickLine(["an old boot 🥾","a rubber duck 🦆","a stinky sock 🧦","a dinosaur tooth 🦖","a lost robot 🤖","a pizza slice 🍕"]); floater(dg.x,dg.y-50,"It is "+J,"#fff"); toast("🐶 Puppy dug up... "+J+"! Silly puppy!"); sndPop(); }
+            award("dig",dg.x,dg.y-80); updateHUD();
+          },800);
+        }
+        else if(a.kind==="gum"){
+          player.jumpT=1; a.obj.sq=0.4; sndPop(); tone(260,0.5,"sine",0.16,900);
+          burst(a.obj.x,a.obj.y-30,[a.obj.c,"#ffffff","#ffd166"],14,140);
+          floater(a.obj.x,a.obj.y-96,"BOING! 🍬","#ff8fab"); toast("🍬 BOING! The gumdrop shoots you WAY up!");
+          if(!(a.obj.cd>0)){ a.obj.cd=6; award("bounce",a.obj.x,a.obj.y-120); }
+        }
+        else if(a.kind==="golden"){ grabGolden(); }
         else if(a.kind==="campfire"){
           player.x=a.obj.x-52; player.y=a.obj.y+4; player.face=1; player.sitT=3.4; pending=null;
           floater(a.obj.x,a.obj.y-84,"Warm warm! 🔥","#ffd166");
@@ -531,15 +776,15 @@
         }
         else if(a.kind==="splash"){
           sndSplash();
-          burst(player.x,player.y-16,["#74c0fc","#aee7ff","#ffffff"],16,120);
+          burst(player.x,player.y-16,scene().candy?["#7a4a2b","#96603a","#d9a066"]:["#74c0fc","#aee7ff","#ffffff"],16,120);
           floater(player.x,player.y-90,"SPLASH! 💦","#74c0fc");
-          toast("💦 SPLASH SPLASH! The water is fun!");
+          toast(scene().candy?"🍫 SPLASH! It is a CHOCOLATE pond! Yum!":"💦 SPLASH SPLASH! The water is fun!"); award("splash",player.x,player.y-110);
         }
         updateHUD();
       }
       var winTimer=null;
       function dismissWin(){ if(winTimer){clearTimeout(winTimer); winTimer=null;} document.getElementById("winOverlay").hidden=true; }
-      function checkWin(){ if(housesOwned()>=totalHouses() && totalHouses()>0 && !wonShown){ wonShown=true; confetti(); sndGood(); setTimeout(function(){ document.getElementById("winOverlay").hidden=false; if(winTimer)clearTimeout(winTimer); winTimer=setTimeout(dismissWin,6000); },600); } }
+      function checkWin(){ if(!rush && housesOwned()>=totalHouses() && totalHouses()>0 && !wonShown){ wonShown=true; confetti(); sndGood(); setTimeout(function(){ document.getElementById("winOverlay").hidden=false; if(winTimer)clearTimeout(winTimer); winTimer=setTimeout(dismissWin,6000); },600); } }
       window.__puppyKeepPlaying = dismissWin;
       onTap(document.getElementById("keepPlayingBtn"), dismissWin);
       onTap(document.getElementById("winOverlay"), dismissWin);
@@ -567,7 +812,7 @@
         toast(g.hp===2?"You hit the Grump! 2 hearts left! 💪":"You hit the Grump! 1 heart left! 💪");
       }
       function defeatGrump(g){
-        g.defeated=true; g.fallT=1.3; g.respawnT=30; g.stunT=0; g.wobbleT=0; sndGood();
+        g.defeated=true; g.fallT=1.3; g.respawnT=30; g.stunT=0; g.wobbleT=0; sndGood(); award("grump",g.x,g.y-160);
         say("grump", g.x, g.y-116, "Ouch! Okay okay!");
         burst(g.x,g.y-52,["#ffd166","#58b368","#4dabf7","#ef476f"],26,190);
         floater(g.x,g.y-132,"YOU GOT THE GRUMP! 🎉","#ffd166"); toast("🎉 YOU GOT THE GRUMP! He dropped 2 bones! 🦴🦴");
@@ -578,7 +823,7 @@
         if(e.defeated) return; e.hp-=1; e.wobbleT=0.55; e.stunT=1.1;
         var dir=e.x>=player.x?1:-1; e.x=clamp(e.x+dir*56,32,WORLD_W-32);
         sndPop(); burst(e.x,e.y-50,["#ffd166","#ff8787","#ffffff"],10,100);
-        if(e.hp<=0){ e.defeated=true; e.fallT=1.1; e.respawnT=22; sndGood(); burst(e.x,e.y-50,["#ffd166","#58b368","#ffa94d"],22,170); floater(e.x,e.y-120,"YOU GOT HIM! 🎉","#ffd166"); toast("🎉 You and Puppy got him! He dropped a bone! 🦴"); scene().bones.push(Bn(clamp(e.x,30,WORLD_W-30), clamp(e.y+16,GROUND_TOP+52,H-28))); }
+        if(e.hp<=0){ e.defeated=true; e.fallT=1.1; e.respawnT=22; award("baddie",e.x,e.y-146); sndGood(); burst(e.x,e.y-50,["#ffd166","#58b368","#ffa94d"],22,170); floater(e.x,e.y-120,"YOU GOT HIM! 🎉","#ffd166"); toast("🎉 You and Puppy got him! He dropped a bone! 🦴"); scene().bones.push(Bn(clamp(e.x,30,WORLD_W-30), clamp(e.y+16,GROUND_TOP+52,H-28))); }
         else { floater(e.x,e.y-110,"BONK! 💥","#ffd166"); toast("You hit him! Tap him again! 💪"); say(e.kind==="piglin"?"piglin":"blocky", e.x, e.y-110, e.kind==="piglin"?pickLine(["Oink oink!","Snort! Ouch!"]):pickLine(["Huh.","Ouch."])); }
         updateHUD();
       }
@@ -610,7 +855,7 @@
       }
       function defeatDragon(){
         var dr=scene().dragon; if(!dr) return;
-        dr.state="friend"; dr.friendT=45; dr.diveT=0;
+        dr.state="friend"; dr.friendT=45; dr.diveT=0; award("dragon",dr.x,dr.y-140);
         sndGood();
         say("dragon", dr.x, dr.y-64, "Sorry! I am sorry! Friends?");
         burst(dr.x,dr.y,["#e599f7","#ffd166","#63e6be","#ffffff"],30,200);
@@ -625,7 +870,7 @@
       // ---------- riding the Warden ----------
       function startRide(){
         var wd=scene().warden; if(!wd || wd.defeated) return;
-        riding=true; flying=false; rideT=20; pending=null;
+        riding=true; flying=false; rideT=20; pending=null; quest("ride");
         player.x=wd.x; player.y=wd.y-72;
         sndGood(); burst(wd.x,wd.y-120,["#63e6be","#ffd166","#fff"],16,130);
         say("warden", wd.x, wd.y-202, pickLine(["I got you!","I am the Protector!"]));
@@ -635,7 +880,7 @@
       // ---------- riding the friendly DRAGON: FLY! ----------
       function startFly(){
         var dr=scene().dragon; if(!dr || dr.state!=="friend") return;
-        flying=true; riding=false; flyT=24; pending=null;
+        flying=true; riding=false; flyT=24; pending=null; quest("fly");
         player.x=dr.x; player.y=dr.y-30;
         sndGood(); sndWhoosh();
         burst(dr.x,dr.y,["#e599f7","#ffd166","#ffffff"],18,150);
@@ -659,6 +904,7 @@
 
       // ---------- GO INSIDE YOUR HOUSE ----------
       function enterHouse(h){
+        if(rush){ floater(player.x,player.y-110,"No time for a nap! GO!","#ffd43b"); return; }
         insideFrom={key:sceneKey, house:h};
         if(riding) stopRideSilent();
         flying=false;
@@ -765,16 +1011,16 @@
       }
 
       // ---------- puppy care ----------
-      function feedPuppy(){ if(puppy.tummy>92){toast("Your puppy is full! 🐶"); return;} if(boneCount<=0){toast("You need a bone! Look on the ground, or chop a tree. 🦴"); return;} boneCount-=1; puppy.tummy=clamp(puppy.tummy+45,0,100); sndPickup(); floater(puppy.x,puppy.y-55,"Yum yum! 🦴","#ffe8c7"); toast("You fed your puppy! 🦴"); updateHUD(); }
+      function feedPuppy(){ if(puppy.tummy>92){toast("Your puppy is full! 🐶"); return;} if(boneCount<=0){toast("You need a bone! Look on the ground, or chop a tree. 🦴"); return;} boneCount-=1; puppy.tummy=clamp(puppy.tummy+45,0,100); sndPickup(); floater(puppy.x,puppy.y-55,"Yum yum! 🦴","#ffe8c7"); toast("You fed your puppy! 🦴"); award("feed",puppy.x,puppy.y-85); updateHUD(); }
       function petPuppy(){ puppy.love=clamp(puppy.love+30,0,100); sndGood(); say("puppy", puppy.x, puppy.y-58, pickLine(["Woof woof!","Bark bark!"])); for(var i=0;i<4;i++) floater(puppy.x-18+i*12,puppy.y-50-(i%2)*10,"❤️","#ef476f"); toast("You pet your puppy. His tail wags so fast! 🐶"); updateHUD(); }
       function carePuppy(){ if(puppy.tummy<65 && boneCount>0) feedPuppy(); else petPuppy(); }
 
       // ---------- travel: BIG and LITTLE time machines both work ----------
       var travelOverlay=document.getElementById("travelOverlay"), placeBtns=document.getElementById("placeBtns");
-      var placeInfo={ meadow:{desc:"Flowers and houses. A long walk!"}, forest:{desc:"Lots and lots of trees. A long walk!"}, lake:{desc:"Blue water and sand. A long walk!"}, underworld:{desc:"Lava! Piglins! The Warden lives here! 🔥"}, snow:{desc:"Snowmen and penguins! Brrr! ❄️"} };
+      var placeInfo={ meadow:{desc:"Flowers and houses. A long walk!"}, forest:{desc:"Lots and lots of trees. A long walk!"}, lake:{desc:"Blue water and sand. A long walk!"}, underworld:{desc:"Lava! Piglins! The Warden lives here! 🔥"}, snow:{desc:"Snowmen and penguins! Brrr! ❄️"}, candy:{desc:"NEW! Lollipop trees and bouncy gumdrops! 🍬"} };
       function openTravel(){
         placeBtns.innerHTML="";
-        ["meadow","forest","lake","underworld","snow"].forEach(function(k){
+        ["meadow","forest","lake","snow","candy","underworld"].forEach(function(k){
           var b=document.createElement("button"); b.className="place-btn"+(k===sceneKey?" here":"");
           b.innerHTML="<span class='pic'>"+scenes[k].icon+"</span><span>"+scenes[k].name+"<small>"+(k===sceneKey?"You are here right now.":placeInfo[k].desc)+"</small></span>";
           onTap(b,function(){ goTo(k,false); }); placeBtns.appendChild(b);
@@ -784,7 +1030,7 @@
       function goTo(k, viaPortal){
         travelOverlay.hidden=true; pending=null; if(riding) stopRideSilent(); flying=false;
         if(k===sceneKey) return;
-        sceneKey=k; var s=scene();
+        sceneKey=k; var s=scene(); quest("go-"+k);
         var pod=s.pods[0];
         player.x=pod.x+80; player.y=pod.y+75; player.face=1;
         puppy.x=player.x-45; puppy.y=player.y+18;
@@ -808,7 +1054,7 @@
       window.addEventListener("keyup", function(e){ if(keyMap[e.code]) setKey(keyMap[e.code],false); });
 
       function canvasPoint(e){ var r=canvas.getBoundingClientRect(); return { x:(e.clientX-r.left)*(W/r.width)+camX, y:(e.clientY-r.top)*(H/r.height) }; }
-      function anyOverlayOpen(){ return !travelOverlay.hidden || !document.getElementById("winOverlay").hidden; }
+      function anyOverlayOpen(){ return !rushOverlay.hidden || !shopOverlay.hidden || cardOpen || !travelOverlay.hidden || !document.getElementById("winOverlay").hidden; }
       function objectAt(p){
         var s=scene(), i;
         if(sceneKey==="inside"){
@@ -835,6 +1081,9 @@
         if(s.enemies) for(i=0;i<s.enemies.length;i++){ var e=s.enemies[i]; if(!e.defeated && dist(p.x,p.y,e.x,e.y-28)<72) return {kind:"enemy",obj:e}; }
         if(dist(p.x,p.y,puppy.x,puppy.y-14)<58) return {kind:"puppy"};
         if(s.chests) for(i=0;i<s.chests.length;i++){ var chF=s.chests[i]; if(!chF.opened && dist(p.x,p.y,chF.x,chF.y-14)<36) return {kind:"chest", x:chF.x, y:chF.y+6, action:{kind:"chest",obj:chF}, arrive:34}; }
+        if(golden && golden.key===sceneKey && dist(p.x,p.y,golden.x,golden.y-10)<60) return {kind:"golden", x:golden.x, y:540, action:{kind:"golden"}, arrive:30};
+        if(s.digs) for(i=0;i<s.digs.length;i++){ var dgH=s.digs[i]; if(!(dgH.cd>0) && dist(p.x,p.y,dgH.x,dgH.y-4)<46) return {kind:"dig", x:dgH.x, y:dgH.y+4, action:{kind:"dig",obj:dgH}, arrive:34}; }
+        if(s.gumdrops) for(i=0;i<s.gumdrops.length;i++){ var gmH=s.gumdrops[i]; if(dist(p.x,p.y,gmH.x,gmH.y-16)<46) return {kind:"gum", x:gmH.x, y:gmH.y-6, action:{kind:"gum",obj:gmH}, arrive:22}; }
         if(s.campfire && dist(p.x,p.y,s.campfire.x,s.campfire.y-10)<36) return {kind:"campfire", x:s.campfire.x, y:s.campfire.y+4, action:{kind:"campfire",obj:s.campfire}, arrive:44};
         for(i=0;i<s.pods.length;i++){ var pd=s.pods[i]; if(dist(p.x,p.y,pd.x,pd.y-6)<(pd.size==="big"?92:70)) return {kind:"travel", x:pd.x, y:pd.y+82, action:{kind:"travel",obj:pd}, arrive:58}; }
         if(s.portal && dist(p.x,p.y,s.portal.x,s.portal.y-10)<92) return {kind:"portal", x:s.portal.x, y:s.portal.y+84, action:{kind:"portal",obj:s.portal}, arrive:58};
@@ -988,7 +1237,7 @@
           player.moving=(mx!==0||my!==0);
           if(player.moving){
             var len=Math.sqrt(mx*mx+my*my);
-            player.x+=(mx/len)*225*dt; player.y+=(my/len)*170*dt;
+            var spd=rush?1.55:(wear.boots?1.4:1); player.x+=(mx/len)*225*spd*dt; player.y+=(my/len)*170*spd*dt;
             if(mx!==0) player.face=mx>0?1:-1;
             player.walkT+=dt*11;
           }
@@ -1025,7 +1274,10 @@
         var toyFetch=!!(sToy && sToy.thrown && (sToy.state==="fly"||sToy.state==="floor"||sToy.state==="carry"));
         var sBall=s.ball;
         var ballFetch=!!(sBall && sBall.thrown && (sBall.state==="fly"||sBall.state==="floor"||sBall.state==="carry"));
-        if(puppy.lungeT>0){
+        if(puppy.digT>0){
+          puppy.digT-=dt; puppy.sit=false; puppy.hopT+=dt*30;
+          puppy.x+=deltaX(puppy.x,puppy.digX-18)*Math.min(1,dt*14); puppy.y+=(puppy.digY+4-puppy.y)*Math.min(1,dt*14); puppy.face=1;
+        } else if(puppy.lungeT>0){
           puppy.lungeT-=dt;
           var lx=puppy.lungeX-puppy.x, ly=puppy.lungeY-puppy.y, ld=Math.sqrt(lx*lx+ly*ly)||1;
           puppy.x+=(lx/ld)*620*dt; puppy.y+=(ly/ld)*620*dt; puppy.hopT+=dt*18;
@@ -1034,7 +1286,7 @@
           puppy.sit=false;
           if(sToy.state==="carry"){
             var cd=dist(puppy.x,puppy.y,player.x,player.y);
-            if(cd<56){ sToy.state="held"; sToy.thrown=false; sndGood(); floater(player.x,player.y-115,"Puppy dropped it in your hand! 🖐️","#ffd166"); toast("🐶 Puppy dropped the toy in your hand! TOSS it again!"); say("puppy", puppy.x, puppy.y-58, "Woof woof!"); say("player", player.x, player.y-82, "Got it!"); }
+            if(cd<56){ sToy.state="held"; sToy.thrown=false; award("fetch",player.x,player.y-140); sndGood(); floater(player.x,player.y-115,"Puppy dropped it in your hand! 🖐️","#ffd166"); toast("🐶 Puppy dropped the toy in your hand! TOSS it again!"); say("puppy", puppy.x, puppy.y-58, "Woof woof!"); say("player", player.x, player.y-82, "Got it!"); }
             else if(cd>4){ puppy.x+=((player.x-puppy.x)/cd)*430*dt; puppy.y+=((player.y-puppy.y)/cd)*430*dt; puppy.face=(player.x-puppy.x)>=0?1:-1; puppy.hopT+=dt*16; }
           } else {
             var td=dist(puppy.x,puppy.y,sToy.x,sToy.y);
@@ -1045,7 +1297,7 @@
           puppy.sit=false;
           if(sBall.state==="carry"){
             var cdB=dist(puppy.x,puppy.y,player.x,player.y);
-            if(cdB<56){ sBall.state="held"; sBall.thrown=false; sndGood(); floater(player.x,player.y-115,"Puppy dropped the ball in your hand! 🖐️","#ffd166"); toast("🐶 Puppy dropped the ball in your hand! TOSS it again!"); say("puppy", puppy.x, puppy.y-58, "Woof woof!"); }
+            if(cdB<56){ sBall.state="held"; sBall.thrown=false; award("fetch",player.x,player.y-140); sndGood(); floater(player.x,player.y-115,"Puppy dropped the ball in your hand! 🖐️","#ffd166"); toast("🐶 Puppy dropped the ball in your hand! TOSS it again!"); say("puppy", puppy.x, puppy.y-58, "Woof woof!"); }
             else if(cdB>4){ puppy.x+=((player.x-puppy.x)/cdB)*430*dt; puppy.y+=((player.y-puppy.y)/cdB)*430*dt; puppy.face=(player.x-puppy.x)>=0?1:-1; puppy.hopT+=dt*16; }
           } else {
             var tdB=dist(puppy.x,puppy.y,sBall.x,sBall.y);
@@ -1059,7 +1311,7 @@
         } else {
           var tx=player.x-player.face*42, ty=flying?548:player.y+16, pdx2=deltaX(puppy.x,tx), pdy2=ty-puppy.y, pd=Math.sqrt(pdx2*pdx2+pdy2*pdy2);
           puppy.sit=pd<14;
-          if(pd>8){ var sp=clamp(pd*4.2,30,flying?760:320); puppy.x+=(pdx2/pd)*sp*dt; puppy.y+=(pdy2/pd)*sp*dt; if(puppy.x<0)puppy.x+=WORLD_W; if(puppy.x>WORLD_W)puppy.x-=WORLD_W; puppy.face=pdx2>=0?1:-1; puppy.hopT+=dt*12; }
+          if(pd>8){ var sp=clamp(pd*4.2,30,flying?760:(rush||wear.boots?470:320)); puppy.x+=(pdx2/pd)*sp*dt; puppy.y+=(pdy2/pd)*sp*dt; if(puppy.x<0)puppy.x+=WORLD_W; if(puppy.x>WORLD_W)puppy.x-=WORLD_W; puppy.face=pdx2>=0?1:-1; puppy.hopT+=dt*12; }
         }
         // PUPPY TRICKS: sometimes he just does one, all by himself!
         if(puppy.trick){ puppy.trick.t-=dt; if(puppy.trick.t<=0) puppy.trick=null; }
@@ -1080,10 +1332,17 @@
 
         // bones pickup (puppy can be ridden past them too — player position counts)
         var pickupY = riding ? player.y+72 : player.y;
-        s.bones.forEach(function(b){ if(!b.taken && dist(player.x,pickupY,b.x,b.y)<40){ b.taken=true; boneCount+=1; sndPickup(); floater(b.x,b.y-30,"+1 bone 🦴","#ffe8c7"); toast("You found a bone! 🦴"); updateHUD(); } });
+        s.bones.forEach(function(b){ if(!b.taken && dist(player.x,pickupY,b.x,b.y)<40){ b.taken=true; b.regrow=rush?20:60; boneCount+=1; award("bone",b.x,b.y-56); sndPickup(); floater(b.x,b.y-30,"+1 bone 🦴","#ffe8c7"); toast("You found a bone! 🦴"); updateHUD(); } });
 
         s.houses.forEach(function(h){ if(h.state==="leaving") h.npcX+=130*dt; });
-        s.trees.forEach(function(t){ if(t.shake>0)t.shake-=dt; if(t.fallT>0)t.fallT-=dt; });
+        s.trees.forEach(function(t){ if(t.shake>0)t.shake-=dt; if(t.fallT>0)t.fallT-=dt; if(t.gone && (t.regrow=(t.regrow===undefined?70:t.regrow)-dt)<=0){ t.gone=false; t.hp=3; t.regrow=undefined; burst(t.x,t.y-80,["#8ce99a","#ffffff"],8,80); } });
+        s.bones.forEach(function(b){ if(b.taken && b.regrow>0 && b.home){ b.regrow-=dt; if(b.regrow<=0) b.taken=false; } });
+        (s.chests||[]).forEach(function(c){ if(c.opened && (c.refill-=dt)<=0) c.opened=false; });
+        (s.gemrocks||[]).forEach(function(c){ if(c.taken && (c.refill-=dt)<=0) c.taken=false; });
+        (s.digs||[]).forEach(function(c){ if(c.cd>0) c.cd-=dt; });
+        (s.gumdrops||[]).forEach(function(c){ if(c.cd>0) c.cd-=dt; if(c.sq>0) c.sq-=dt; });
+        if(player.jumpT>0) player.jumpT=Math.max(0,player.jumpT-dt/1.1);
+        tickExtras(dt);
 
         // GARDENS grow while you play
         if(s.gardens) s.gardens.forEach(function(gd){
@@ -1091,12 +1350,13 @@
         });
         // ANIMALS wander, hop, swim and slide
         if(s.animals) s.animals.forEach(function(a){
-          a.ph+=dt;
+          a.ph+=dt; if(a.cd>0) a.cd-=dt;
           var sp2=0, range=130;
           if(a.kind==="duck"){ sp2=20; range=150; }
           else if(a.kind==="penguin"){ sp2=64; range=170; }
           else if(a.kind==="bunny"){ sp2=26; range=130; }
           else if(a.kind==="cat"){ sp2=13; range=110; }
+          else if(a.kind==="gummy"){ sp2=20; range=120; }
           if(sp2>0){ a.x+=a.dir*sp2*dt; if(a.x>a.homeX+range){ a.dir=-1; } if(a.x<a.homeX-range){ a.dir=1; } if(a.x<20)a.x+=WORLD_W; if(a.x>WORLD_W-20)a.x-=WORLD_W; }
         });
 
@@ -1233,7 +1493,7 @@
           if(tgt){ var txp=tgt.x, typ=tgt.y-(a.warden?95:(a.grump||a.enemy)?42:0); var dx=deltaX(a.x,txp), dy=typ-a.y, d=Math.sqrt(dx*dx+dy*dy)||1, sp3=580; a.vx+=((dx/d)*sp3-a.vx)*Math.min(1,dt*7); a.vy+=((dy/d)*sp3-a.vy)*Math.min(1,dt*7); }
           else a.vy+=130*dt;
           a.x+=a.vx*dt; a.y+=a.vy*dt;
-          birds.forEach(function(b){ if(!b.gone && wrapDist(a.x,a.y,b.x,b.y)<26){ b.gone=true; a.t=99; feathers+=1; sndPop(); burst(b.x,b.y,["#fff","#cfe8ff","#ffd166"],10,90); floater(b.x,b.y-24,"+1 feather 🪶","#fff"); toast("POP! You got a bird! 🪶"); say("bird", b.x, b.y-22, "Hey!"); updateHUD(); } });
+          birds.forEach(function(b){ if(!b.gone && wrapDist(a.x,a.y,b.x,b.y)<26){ b.gone=true; a.t=99; feathers+=1; award("bird",b.x,b.y-50); sndPop(); burst(b.x,b.y,["#fff","#cfe8ff","#ffd166"],10,90); floater(b.x,b.y-24,"+1 feather 🪶","#fff"); toast("POP! You got a bird! 🪶"); say("bird", b.x, b.y-22, "Hey!"); updateHUD(); } });
           var gg=s.grump; if(gg && a.t<90 && !gg.defeated && wrapDist(a.x,a.y,gg.x,gg.y-40)<38){ a.t=99; hitGrump(gg); }
           if(s.enemies) s.enemies.forEach(function(e){ if(a.t<90 && !e.defeated && wrapDist(a.x,a.y,e.x,e.y-35)<38){ a.t=99; hitEnemy(e); } });
           var ww=s.warden; if(ww && a.t<90 && !ww.defeated && wrapDist(a.x,a.y,ww.x,ww.y-80)<58){ a.t=99; hitWarden(ww); }
@@ -1277,22 +1537,23 @@
         ctx.restore();
       }
       function drawPuppy(now){
+        var fur=FURS[wear.fur]||FURS.brown;
         var fighting=puppy.lungeT>0;
         var wagSpeed=puppy.love>40?16:8, wag=Math.sin(now/1000*wagSpeed)*0.55;
         var hop=puppy.sit?0:Math.abs(Math.sin(puppy.hopT))*3;
         ctx.save(); ctx.translate(puppy.x,puppy.y-hop); ctx.scale(puppy.face,1);
         if(fighting){ ctx.rotate(-0.18); }
         if(puppy.trick){ var tp=1-puppy.trick.t/0.7; if(puppy.trick.type==="jump") ctx.translate(0,-Math.sin(tp*Math.PI)*26); else ctx.rotate(tp*Math.PI*2); }
-        ctx.strokeStyle="#a4713d"; ctx.lineWidth=5; ctx.lineCap="round";
+        ctx.strokeStyle=fur[1]; ctx.lineWidth=5; ctx.lineCap="round";
         ctx.beginPath(); ctx.moveTo(-20,-20); ctx.lineTo(-20+Math.cos(wag)*-9,-20-10-Math.sin(wag)*5); ctx.stroke();
-        ctx.strokeStyle="#8a5a2b"; ctx.lineWidth=5;
+        ctx.strokeStyle=fur[2]; ctx.lineWidth=5;
         var lp=puppy.sit?0:Math.sin(puppy.hopT)*4;
         ctx.beginPath(); ctx.moveTo(-13,-8); ctx.lineTo(-13+lp,1); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(13,-8); ctx.lineTo(13-lp,1); ctx.stroke();
-        ctx.fillStyle="#c98d54"; ctx.beginPath(); ctx.ellipse(0,-16,22,12,0,0,Math.PI*2); ctx.fill();
-        ctx.fillStyle="#a4713d"; ctx.beginPath(); ctx.ellipse(-6,-19,8,6,0.4,0,Math.PI*2); ctx.fill();
-        circle(20,-26,12,"#c98d54");
-        ctx.fillStyle="#8a5a2b";
+        ctx.fillStyle=fur[0]; ctx.beginPath(); ctx.ellipse(0,-16,22,12,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle=fur[1]; ctx.beginPath(); ctx.ellipse(-6,-19,8,6,0.4,0,Math.PI*2); ctx.fill();
+        circle(20,-26,12,fur[0]);
+        ctx.fillStyle=fur[2];
         ctx.beginPath(); ctx.ellipse(13,-28,5,10,0.5,0,Math.PI*2); ctx.fill();
         ctx.beginPath(); ctx.ellipse(27,-30,4.5,9,-0.4,0,Math.PI*2); ctx.fill();
         circle(31,-23,3.2,"#2b2320"); circle(22,-29,2.1,"#2b2320");
@@ -1802,7 +2063,7 @@
       function drawAnimal(a,now){
         ctx.save(); ctx.translate(a.x,a.y);
         ctx.font="17px sans-serif"; ctx.textAlign="center";
-        var EMO={cat:"🐱",duck:"🦆",frog:"🐸",bunny:"🐰",penguin:"🐧",snowman:"⛄"};
+        var EMO={cat:"🐱",duck:"🦆",frog:"🐸",bunny:"🐰",penguin:"🐧",snowman:"⛄",gummy:"🧸"};
         if(a.kind==="bunny"){
           var hop=Math.abs(Math.sin(now/240+a.ph*4))*9;
           ctx.translate(0,-hop); ctx.scale(a.dir,1);
@@ -1853,6 +2114,14 @@
           circle(-4,-33,1.9,"#ffffff"); circle(5,-33,1.9,"#ffffff");
           ctx.fillStyle="#ffa94d"; ctx.beginPath(); ctx.moveTo(-3,-29); ctx.lineTo(4,-29); ctx.lineTo(0.5,-25); ctx.closePath(); ctx.fill();
           ctx.fillStyle="#ffa94d"; ctx.fillRect(-11,-2,9,3.4); ctx.fillRect(3,-2,9,3.4);
+        } else if(a.kind==="gummy"){
+          var gs=1+Math.sin(now/200+a.ph)*0.06; ctx.scale(a.dir*gs,2-gs);
+          var gc=["#ff6b6b","#51cf66","#ffd43b"][(a.homeX/10|0)%3]; ctx.globalAlpha=0.9;
+          circle(-8,-4,6,gc); circle(8,-4,6,gc);
+          ctx.fillStyle=gc; ctx.beginPath(); ctx.ellipse(0,-14,14,14,0,0,Math.PI*2); ctx.fill();
+          circle(-14,-18,5,gc); circle(14,-18,5,gc); circle(-8,-42,5,gc); circle(8,-42,5,gc); circle(0,-34,11,gc);
+          ctx.fillStyle="rgba(255,255,255,0.4)"; ctx.beginPath(); ctx.ellipse(-4,-18,4,7,0.3,0,Math.PI*2); ctx.fill();
+          ctx.globalAlpha=1; circle(-4,-36,1.7,"#212529"); circle(4,-36,1.7,"#212529");
         } else if(a.kind==="snowman"){
           ctx.fillStyle="#ffffff";
           ctx.beginPath(); ctx.ellipse(0,-10,19,13,0,0,Math.PI*2); ctx.fill();
@@ -1872,6 +2141,52 @@
         }
         ctx.restore();
         ctx.font="17px sans-serif"; ctx.textAlign="center"; ctx.fillText(EMO[a.kind]||"", a.x, a.y-52);
+      }
+
+      function drawLolly(t,now){
+        ctx.save(); ctx.translate(t.x,t.y);
+        if(t.shake>0) ctx.translate(Math.sin(now/18)*2.5*t.shake*4,0);
+        ctx.fillStyle="#fff"; 
+        if(t.gone){ rr(-5,-16,10,16,3); ctx.fill(); ctx.restore(); return; }
+        rr(-5,-62,10,62,4); ctx.fill(); ctx.fillStyle="#ff6b9d"; for(var i=0;i<4;i++) ctx.fillRect(-5,-54+i*14,10,6);
+        var c=[["#ff6b9d","#ffd6e7"],["#51cf66","#e3fbe8"],["#ffa94d","#fff0d6"],["#9775fa","#ece4ff"]][(t.x/10|0)%4];
+        circle(0,-92,37,c[0]); ctx.strokeStyle=c[1]; ctx.lineWidth=7; ctx.lineCap="round"; ctx.beginPath();
+        for(var a=0;a<13;a+=0.35){ var q=a*2.4; ctx.lineTo(Math.cos(a)*q,-92+Math.sin(a)*q); } ctx.stroke();
+        ctx.restore();
+      }
+      function drawDig(d,now){
+        ctx.save(); ctx.translate(d.x,d.y);
+        ctx.fillStyle="#7a4a21"; ctx.beginPath(); ctx.ellipse(0,0,25,10,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle="#a4713d"; ctx.beginPath(); ctx.ellipse(0,-5,18,9,0,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle="#ef476f"; ctx.lineWidth=5; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(-8,-12); ctx.lineTo(8,-2); ctx.moveTo(8,-12); ctx.lineTo(-8,-2); ctx.stroke();
+        ctx.restore(); sparkleAt(d.x+22,d.y-18,now,d.x);
+      }
+      function drawGum(g){
+        var q=g.sq>0?Math.sin(g.sq/0.4*Math.PI)*0.45:0;
+        ctx.save(); ctx.translate(g.x,g.y); ctx.scale(1+q*0.5,1-q);
+        ctx.fillStyle=g.c; ctx.beginPath(); ctx.moveTo(-30,0); ctx.bezierCurveTo(-30,-56,30,-56,30,0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle="rgba(255,255,255,0.75)"; for(var i=0;i<9;i++) ctx.fillRect(-20+(i*17)%40,-34+(i*11)%30,2.6,2.6);
+        ctx.fillStyle="rgba(255,255,255,0.35)"; ctx.beginPath(); ctx.ellipse(-11,-26,5,9,0.5,0,Math.PI*2); ctx.fill();
+        ctx.restore();
+      }
+      function drawGolden(now){
+        var y=golden.y-12+Math.sin(now/160)*5, gg=ctx.createRadialGradient(golden.x,y,4,golden.x,y,54);
+        gg.addColorStop(0,"rgba(255,212,59,0.75)"); gg.addColorStop(1,"rgba(255,212,59,0)"); ctx.fillStyle=gg; ctx.beginPath(); ctx.arc(golden.x,y,54,0,Math.PI*2); ctx.fill();
+        ctx.save(); ctx.translate(golden.x,y); ctx.rotate(Math.sin(now/200)*0.4); ctx.fillStyle="#f59f00"; ctx.fillRect(-17,-5,34,10);
+        [[-18,-6],[-18,6],[18,-6],[18,6]].forEach(function(p){ circle(p[0],p[1],7.5,"#ffc53d"); }); ctx.fillStyle="#ffc53d"; ctx.fillRect(-17,-4,34,7); ctx.restore();
+      }
+      function drawRushHud(now){
+        if(!rush) return;
+        var t=Math.max(0,Math.ceil(rush.t)), low=t<=10;
+        ctx.save(); ctx.textAlign="center"; ctx.font="700 40px Fredoka, Nunito, sans-serif";
+        ctx.fillStyle=low?"rgba(239,71,111,0.95)":"rgba(30,28,24,0.82)"; rr(16,14,150,56,18); ctx.fill();
+        ctx.fillStyle="#fff"; ctx.fillText("⏱ "+t,91,57);
+        ctx.fillStyle="rgba(30,28,24,0.82)"; rr(W-246,14,230,56,18); ctx.fill();
+        ctx.fillStyle="#ffd43b"; ctx.fillText(rush.score.toLocaleString("en-US"),W-131,57);
+        if(rush.mult>1){ ctx.fillStyle="#ef476f"; rr(W-246,76,230,40,14); ctx.fill(); ctx.fillStyle="#fff"; ctx.font="700 26px Fredoka, Nunito, sans-serif"; ctx.fillText("COMBO x"+rush.mult,W-131,104);
+          ctx.fillStyle="#ffd43b"; ctx.fillRect(W-232,110,202*clamp(rush.comboT/COMBO_T,0,1),4); }
+        if(golden){ var gd=deltaX(player.x,golden.x); ctx.font="700 26px Fredoka, Nunito, sans-serif"; ctx.fillStyle="#ffd43b"; ctx.strokeStyle="rgba(30,28,24,0.8)"; ctx.lineWidth=5; var gt=(gd<0?"⬅️ ":"")+"GOLDEN BONE"+(gd>0?" ➡️":""); ctx.strokeText(gt,W/2,H-14); ctx.fillText(gt,W/2,H-14); }
+        ctx.restore();
       }
 
       function draw(now){
@@ -1908,7 +2223,7 @@
           ctx.strokeStyle=s.groundDark; ctx.lineWidth=2;
           for(var i=0;i<250;i++){ var gx=(i*173)%WORLD_W+12, gy=GROUND_TOP+26+((i*97)%160); ctx.beginPath(); ctx.moveTo(gx,gy); ctx.lineTo(gx-3,gy-7); ctx.moveTo(gx+4,gy); ctx.lineTo(gx+6,gy-8); ctx.stroke(); }
           if(sceneKey==="meadow"){ var fcols=["#ff8fab","#ffd166","#fff","#c77dff"]; for(var j=0;j<130;j++){ var fx=(j*211)%WORLD_W+20, fy=GROUND_TOP+40+((j*131)%150); circle(fx,fy,3.4,fcols[j%4]); circle(fx,fy,1.4,"#ffd43b"); } }
-          if(s.pond){ var pondXs=[1520,4200,6900]; for(var pdi=0;pdi<pondXs.length;pdi++){ var pcx=pondXs[pdi]; ctx.fillStyle="#4dabf7"; ctx.beginPath(); ctx.ellipse(pcx,500,170,44,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#74c0fc"; ctx.beginPath(); ctx.ellipse(pcx,494,146,34,0,0,Math.PI*2); ctx.fill(); } ctx.strokeStyle="rgba(255,255,255,0.7)"; ctx.lineWidth=2.5; var wob=Math.sin(now/500)*5; ctx.beginPath(); ctx.moveTo(1445+wob,492); ctx.lineTo(1500+wob,492); ctx.stroke(); }
+          if(s.pond){ var pondXs=[1520,4200,6900]; for(var pdi=0;pdi<pondXs.length;pdi++){ var pcx=pondXs[pdi]; ctx.fillStyle=s.candy?"#7a4a2b":"#4dabf7"; ctx.beginPath(); ctx.ellipse(pcx,500,170,44,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle=s.candy?"#96603a":"#74c0fc"; ctx.beginPath(); ctx.ellipse(pcx,494,146,34,0,0,Math.PI*2); ctx.fill(); } ctx.strokeStyle="rgba(255,255,255,0.7)"; ctx.lineWidth=2.5; var wob=Math.sin(now/500)*5; ctx.beginPath(); ctx.moveTo(1445+wob,492); ctx.lineTo(1500+wob,492); ctx.stroke(); }
         }
         if(s.snow){
           ctx.fillStyle="rgba(255,255,255,0.9)";
@@ -1921,7 +2236,7 @@
         ctx.fillText("🌀", 40, GROUND_TOP+70); ctx.fillText("🌀", WORLD_W-40, GROUND_TOP+70); ctx.font="700 13px Nunito, sans-serif"; ctx.fillStyle="rgba(255,255,255,0.92)"; ctx.fillText("LOOP!", 40, GROUND_TOP+92); ctx.fillText("LOOP!", WORLD_W-40, GROUND_TOP+92);
 
         var items=[];
-        s.trees.forEach(function(t){ items.push({y:t.y, fn:function(){ drawTree(t,now,s.lava?"lava":(s.snow?"snow":"")); }}); });
+        s.trees.forEach(function(t){ items.push({y:t.y, fn:function(){ s.candy?drawLolly(t,now):drawTree(t,now,s.lava?"lava":(s.snow?"snow":"")); }}); });
         s.houses.forEach(function(h){ items.push({y:h.y+60, fn:function(){ drawHouse(h); }}); });
         s.pods.forEach(function(p){ items.push({y:p.y+60, fn:function(){ drawPod(p,now); }}); });
         if(s.portal) items.push({y:s.portal.y+60, fn:function(){ drawPortal(s.portal,now,sceneKey==="underworld"); }});
@@ -1948,13 +2263,16 @@
         }}); });
         var wd=s.warden;
         if(wd) items.push({y:wd.y+4, fn:function(){ drawWarden(wd,now); }});
-        if(!riding) items.push({y:player.y+2, fn:function(){ drawPerson(player.x,player.y,{shirt:"#228be6",pants:"#1864ab",hair:"#5b3a1e",skin:"#f1c27d",face:player.face,walkT:player.walkT,moving:player.moving,bow:true}); }});
+        if(!riding) items.push({y:player.y+2, fn:function(){ drawPerson(player.x,player.y-(player.jumpT>0?Math.sin(player.jumpT*Math.PI)*230:0),{shirt:"#228be6",pants:"#1864ab",hair:"#5b3a1e",skin:"#f1c27d",face:player.face,walkT:player.walkT,moving:player.moving,bow:true}); }});
         else if(wd) items.push({y:wd.y+6, fn:function(){ drawPerson(wd.x, wd.y-72,{shirt:"#228be6",pants:"#1864ab",hair:"#5b3a1e",skin:"#f1c27d",face:player.face,walkT:player.walkT,moving:player.moving,bow:true}); }});
         items.push({y:puppy.y+2, fn:function(){ drawPuppy(now); }});
         items.sort(function(a,b){ return a.y-b.y; });
         items.forEach(function(it){ it.fn(); });
 
         s.bones.forEach(function(b){ if(!b.taken) drawBone(b.x,b.y,now); });
+        if(s.digs) s.digs.forEach(function(d){ if(!(d.cd>0)) drawDig(d,now); });
+        if(s.gumdrops) s.gumdrops.forEach(drawGum);
+        if(golden && golden.key===sceneKey) drawGolden(now);
         if(s.signs) s.signs.forEach(function(sg){ drawSign(sg); });
         if(s.gardens) s.gardens.forEach(function(gd){ drawGarden(gd,now); });
         if(s.campfire) drawCampfire(s.campfire,now);
@@ -2035,6 +2353,7 @@
           }
         }
 
+        drawRushHud(now);
         // walk-far arrows at screen edges when there is more world that way
         ctx.font="34px sans-serif"; ctx.textAlign="center";
         ctx.fillStyle="rgba(255,255,255,0.9)"; ctx.fillText(camX>10?"⬅️":"🌀", 30, 330); ctx.fillText(camX<WORLD_W-W-10?"➡️":"🌀", W-30, 330);
@@ -2042,12 +2361,12 @@
 
       function frame(now){
         var dt=Math.min(0.05,(now-lastT)/1000||0.016); lastT=now;
-        update(dt); draw(now);
+        if(!anyOverlayOpen()) update(dt); draw(now);
         requestAnimationFrame(frame);
       }
-      resetGame();
+      resetGame(); var back=load(); muteBtn.textContent=muted?"🔇":"🔊"; updateHUD();
       requestAnimationFrame(frame);
-      setTimeout(function(){ toast("Tap a tree! 🌳 Walk FAR — the world is SUPER long and LOOPS around! 🌀 Puppy keeps you safe! 🐶", 3600); }, 350);
+      setTimeout(function(){ toast(back?"🐶 Welcome back! Puppy missed you!":"Tap a tree! 🌳 Puppy keeps you safe! 🐶", 3000); }, 350);
       setTimeout(function(){ var hint=document.getElementById("startHint"); if(hint) hint.classList.add("hide"); setTimeout(function(){ var h2=document.getElementById("startHint"); if(h2) h2.style.display="none"; },700); }, 5000);
     })();
     </script>

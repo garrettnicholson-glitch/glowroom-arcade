@@ -363,7 +363,7 @@ const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 const modeName=m=>(m||'all').replace(/-/g,' ').toUpperCase();
 // games whose boards are split by named sub-board (every war always has a chip, even before it has scores)
 // games that keep no score, so they get no tab on the high-scores screen
-const NO_BOARD=new Set(['clover-glen','puppy-adventure']);
+const NO_BOARD=new Set(['clover-glen']);
 const SUB={'epoch-warfront':[['firstlight-*','FIRST LIGHT'],['obsidian-*','OBSIDIAN SIEGE'],['skyforge-*','SKYFORGE GAUNTLET']]};
 function openBoard(){
  if(sbOpen)return;sbOpen=true;pkShown=false;$('sbtitle').textContent='HIGH SCORES';sbTabs.style.display='';sbEl.classList.add('on');
