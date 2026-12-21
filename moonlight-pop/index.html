@@ -233,8 +233,14 @@
     #menuOverlay{position:fixed; z-index:10; background:radial-gradient(600px 400px at 50% 30%, #403096, #100b2c)}
     .menu-btns{position:sticky; bottom:8px; z-index:1}
     .menu-btns .big-btn{font-size:1.02rem; padding:10px 14px; min-height:52px}
+    /* big scores and a ×10 combo used to push the pause button off the right edge */
+    .hud-score{min-width:0}
+    .hud-score .value{white-space:nowrap}
+    .hud-btns{flex:none}
+    .hearts{letter-spacing:-1px}
   }
   @media (max-width:385px){
+    h1{font-size:1.15rem; white-space:nowrap}
     .hud{gap:3px}
     .hud-box{padding:4px 5px}
     .hud-box .label{font-size:.5rem; letter-spacing:0}
@@ -268,7 +274,7 @@
       <h1>MOONLIGHT <span class="pop-word">POP!</span></h1>
       <p class="subtitle">Alice pops the magic bubbles. Jameson slashes the grumpy ones. Don't let the bosses reach the ground!</p>
     </div>
-    <div class="best-chip">★ Best: <span id="bestScore">0</span></div>
+    <div class="best-chip">★ <span id="bestLabel" style="color:inherit">Best</span>: <span id="bestScore">0</span></div>
   </div>
 
   <div class="hud" aria-label="Game status">
@@ -388,9 +394,12 @@ var runMode = 'classic'; // classic | rush
 var BEST_KEY = { classic:'moonlightPopBest', rush:'moonlightPopBestRush' }, bests = { classic:0, rush:0 };
 for(var bk in BEST_KEY){ try { bests[bk] = parseInt(localStorage.getItem(BEST_KEY[bk]) || '0', 10) || 0; } catch(e){} }
 bestEl.textContent = bests.classic;
+var bestLabel = document.getElementById('bestLabel');
+function showBest(){ bestEl.textContent = bests[runMode]; bestLabel.textContent = runMode === 'rush' ? 'Rush best' : 'Best'; }
 
 /* ---------- audio ---------- */
 var audioCtx = null, soundOn = true;
+try { soundOn = localStorage.getItem('moonlightPopSound') !== 'off'; } catch(e){} // sound on or off is remembered
 function ac(){
   if(!audioCtx){ try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
   if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
@@ -538,10 +547,18 @@ function goWorld(n){
 function resize(){
   var rect = canvas.getBoundingClientRect();
   DPR = Math.min(2, window.devicePixelRatio || 1);
+  var oldW = W, oldH = H;
   W = rect.width; H = rect.height;
+  if(oldW > 0 && oldH > 0 && W > 0 && H > 0 && (W !== oldW || H !== oldH)){
+    // phone turned mid-game: move everything along with the screen so nothing is left off the edge
+    var kx = W/oldW, ky = H/oldH;
+    bubbles.forEach(function(b){ b.x = Math.max(b.r, Math.min(W - b.r, b.x*kx)); b.y *= ky; });
+    if(boss){ boss.y *= ky; boss.homeX = Math.max(Math.min(W/2, boss.r + 10), Math.min(W - Math.min(W/2, boss.r + 10), boss.homeX*kx)); }
+  }
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   makeStars();
+  if(scoreEl.textContent.length >= 5 || scoreEl.style.fontSize) fitScore();
 }
 function makeStars(){
   stars = [];
@@ -799,11 +816,21 @@ function addFloater(x, y, text, color, size, life){
 }
 
 /* ---------- HUD ---------- */
+/* The HUD is checked every frame, so it only touches the page when something on it changed (cheaper on phones). */
+var hudSeen = {};
+/* a long score shrinks to fit its box instead of pushing the pause button off a phone screen */
+function fitScore(){
+  scoreEl.style.fontSize = '';
+  var box = scoreEl.parentElement, cs = getComputedStyle(box);
+  var room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), w = scoreEl.scrollWidth;
+  if(room > 0 && w > room) scoreEl.style.fontSize = Math.max(10, Math.floor(parseFloat(getComputedStyle(scoreEl).fontSize) * room / w * 10) / 10) + 'px';
+}
+function hudSet(key, val, fn){ if(hudSeen[key] !== val){ hudSeen[key] = val; fn(val); } }
 function updateHud(){
-  scoreEl.textContent = score;
-  levelEl.textContent = level;
-  levelFill.style.width = Math.min(100, levelPops / levelNeed(level) * 100) + '%';
-  multEl.textContent = '×' + mult();
+  hudSet('score', String(score), function(v){ scoreEl.textContent = v; if(v.length >= 5 || scoreEl.style.fontSize) fitScore(); });
+  hudSet('level', level, function(v){ levelEl.textContent = v; });
+  hudSet('lfill', Math.round(Math.min(100, levelPops / levelNeed(level) * 100)), function(v){ levelFill.style.width = v + '%'; });
+  hudSet('mult', mult(), function(v){ multEl.textContent = '×' + v; });
   var cm = comboMult();
   if(cm > shownCombo && mode === 'playing'){ // celebrate each new combo step
     addFloater(W/2, H*0.3, 'COMBO ×' + cm + '!', cm >= 5 ? '#ffd94d' : '#ff9ecf', 18 + cm*3, 1.2);
@@ -811,14 +838,16 @@ function updateHud(){
     if(cm >= 3) wishHit('combo3', W/2, H*0.3);
   }
   shownCombo = cm;
-  comboFill.style.width = Math.min(100, (combo % 8) / 8 * 100 + (combo>0?8:0)) + '%';
-  var h = '';
-  for(var i=0;i<5;i++) h += '<span class="' + (i < hearts ? '' : 'lost') + '">♥</span>';
-  heartsEl.innerHTML = h;
+  hudSet('cfill', Math.round(Math.min(100, (combo % 8) / 8 * 100 + (combo>0?8:0))), function(v){ comboFill.style.width = v + '%'; });
+  hudSet('hearts', hearts, function(v){
+    var h = '';
+    for(var i=0;i<5;i++) h += '<span class="' + (i < v ? '' : 'lost') + '">♥</span>';
+    heartsEl.innerHTML = h;
+  });
   var now = performance.now();
   var remain = Math.max(0, slashReadyAt - now), total = 3200;
-  slashCool.style.width = (remain <= 0 ? 100 : (1 - remain/total) * 100) + '%';
-  slashBtn.disabled = (mode !== 'playing' || remain > 0);
+  hudSet('cool', remain <= 0 ? 100 : Math.round((1 - remain/total) * 100), function(v){ slashCool.style.width = v + '%'; });
+  hudSet('slashOff', mode !== 'playing' || remain > 0, function(v){ slashBtn.disabled = v; });
 }
 
 /* ---------- wand ---------- */
@@ -1017,7 +1046,7 @@ document.addEventListener('keydown', function(e){
 function startGame(which){
   if(typeof which === 'string') runMode = which;
   ac();
-  bestEl.textContent = bests[runMode];
+  showBest();
   shield = false; doubleLeft = 0; powerTimer = runMode === 'rush' ? 5 : 11; zaps = [];
   world = worldFrom = 0; worldFade = 1;
   score = 0; hearts = 5; level = 1; combo = 0; poppedCount = 0; frozenCount = 0;
@@ -1076,11 +1105,16 @@ document.getElementById('pauseBtn').addEventListener('click', function(){ if(mod
 var soundBtn = document.getElementById('soundBtn');
 soundBtn.addEventListener('click', function(){
   soundOn = !soundOn;
+  try { localStorage.setItem('moonlightPopSound', soundOn ? 'on' : 'off'); } catch(e){}
   if(!soundOn){ try { if(window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} }
-  soundBtn.textContent = soundOn ? '🔊' : '🔇';
-  soundBtn.setAttribute('aria-label', soundOn ? 'Turn sound off' : 'Turn sound on');
+  showSound();
   if(soundOn) ac();
 });
+function showSound(){
+  soundBtn.textContent = soundOn ? '🔊' : '🔇';
+  soundBtn.setAttribute('aria-label', soundOn ? 'Turn sound off' : 'Turn sound on');
+}
+showSound();
 
 /* ---------- drawing ---------- */
 function drawBubble(b){
@@ -1367,17 +1401,18 @@ function draw(now){
   if(worldFade < 1) drawWorld(worldFrom, now);
   ctx.globalAlpha = worldFade; drawWorld(world, now); ctx.globalAlpha = 1;
   // slo-mo tint
+  var timerY = boss ? 88 : 24; // below the boss name and health bar while a boss is out
   if(now < slowUntil){
     ctx.fillStyle = 'rgba(127,227,255,0.07)'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#aeeaff'; ctx.font = '700 14px Fredoka, sans-serif'; ctx.textAlign = 'left';
-    ctx.fillText('❄ SLO-MO ' + Math.ceil((slowUntil-now)/1000) + 's', 12, 24);
+    ctx.fillStyle = '#aeeaff'; ctx.font = '700 14px Fredoka, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText('❄ SLO-MO ' + Math.ceil((slowUntil-now)/1000) + 's', 12, timerY);
   }
   for(var j=0;j<bubbles.length;j++) drawBubble(bubbles[j]);
   if(boss) drawBoss(now);
   drawCharacters(now);
   if(doubleLeft > 0){
     ctx.fillStyle = '#ffc98a'; ctx.font = '700 14px Fredoka, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.fillText('2× POINTS ' + Math.ceil(doubleLeft) + 's', 12, now < slowUntil ? 44 : 24);
+    ctx.fillText('2× POINTS ' + Math.ceil(doubleLeft) + 's', 12, now < slowUntil ? timerY + 20 : timerY);
   }
   if(shield){ // a glowing dome over Alice, Jameson and the ground
     ctx.strokeStyle = 'rgba(127,176,255,0.85)'; ctx.fillStyle = 'rgba(90,150,255,0.13)'; ctx.lineWidth = 4;
