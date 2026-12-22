@@ -222,7 +222,21 @@
       var ctx = canvas.getContext("2d");
       var W = 960, H = 600, WORLD_W = 8400, OUTDOOR_W = 8400;
       var GROUND_TOP = 395;
-      var camX = 0;
+      var camX = 0, RES = 1;
+      // Phones held upright: use the spare room under the game for a taller picture, so everything is bigger and easier to tap.
+      function fitView(){
+        var tall=window.innerWidth<=700 && window.innerHeight>window.innerWidth, w=960;
+        canvas.style.aspectRatio="";
+        if(tall){
+          var css=canvas.getBoundingClientRect().width, panel=document.querySelector(".puppy-panel");
+          if(css>60 && panel){ var spare=window.innerHeight-12-(panel.getBoundingClientRect().bottom+window.scrollY); if(spare>12) w=Math.max(580,Math.min(960,Math.round(600*css/(css*0.625+spare)))); }
+        }
+        W=w; canvas.style.aspectRatio=W+" / "+H;
+        RES=Math.max(1,Math.min(2,(canvas.getBoundingClientRect().width||W)*(window.devicePixelRatio||1)/W));
+        canvas.width=Math.round(W*RES); canvas.height=Math.round(H*RES);
+        if(typeof player!=="undefined" && player) camX=clamp(player.x-W/2,0,WORLD_W-W);
+      }
+      window.addEventListener("resize",function(){ fitView(); setTimeout(fitView,300); });
 
       var AC = null;
       function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } } if (AC && AC.state === "suspended") AC.resume(); return AC; }
@@ -1888,7 +1902,8 @@
         else if(f.kind==="fridge") furnLabel("🧊 FRIDGE", f.x, f.y-146);
         else if(f.kind==="toybox") furnLabel("🧸 TOY BOX", f.x, f.y-64);
       }
-      function drawInside(now){
+      function drawInside(now){ var vw=W; W=960; ctx.save(); ctx.translate(-camX,0); drawRoom(now); ctx.restore(); W=vw; }
+      function drawRoom(now){
         var s=scene();
         // wall — one clean, calm color
         ctx.fillStyle="#f6d7a8"; ctx.fillRect(0,0,W,442);
@@ -2361,10 +2376,10 @@
 
       function frame(now){
         var dt=Math.min(0.05,(now-lastT)/1000||0.016); lastT=now;
-        if(!anyOverlayOpen()) update(dt); draw(now);
+        if(!anyOverlayOpen()) update(dt); ctx.setTransform(RES,0,0,RES,0,0); draw(now);
         requestAnimationFrame(frame);
       }
-      resetGame(); var back=load(); muteBtn.textContent=muted?"🔇":"🔊"; updateHUD();
+      resetGame(); var back=load(); muteBtn.textContent=muted?"🔇":"🔊"; updateHUD(); fitView(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitView);
       requestAnimationFrame(frame);
       setTimeout(function(){ toast(back?"🐶 Welcome back! Puppy missed you!":"Tap a tree! 🌳 Puppy keeps you safe! 🐶", 3000); }, 350);
       setTimeout(function(){ var hint=document.getElementById("startHint"); if(hint) hint.classList.add("hide"); setTimeout(function(){ var h2=document.getElementById("startHint"); if(h2) h2.style.display="none"; },700); }, 5000);
