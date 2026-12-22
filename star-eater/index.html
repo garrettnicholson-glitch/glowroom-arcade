@@ -84,7 +84,7 @@ function step(dt){shootStep(dt);
       if(bp){s.tx=bp.x;s.ty=bp.y}}}
     if(!s.prey)for(const it of items)if(!egame&&Math.hypot(it.x-s.x,it.y-s.y)<500&&R()<.5){s.tx=it.x;s.ty=it.y}}
    dx=s.tx-s.x;dy=s.ty-s.y;const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d}
-  const b=(s===me?boost:s.boost)&&s.m>25;sp=(380/Math.pow(r,.28))*(s===me?1.3:.92)*(b?1.9:1)*(s.pw.warp>0?1.6:1);
+  const b=(s===me?boost:s.boost)&&s.m>25;sp=(380/Math.pow(r,.28))*(s===me?1.3:s.hunt>0?1.2:.92)*(b?1.9:1)*(s.pw.warp>0?1.6:1);
   if(b){s.m-=s.m*.012*dt*10;if(R()<.5)parts.push({x:s.x-dx*r,y:s.y-dy*r,vx:-dx*150+rr(-40,40),vy:-dy*150+rr(-40,40),l:.5,M:.5,hue:s.hue,s:rr(2,4)})}
   const rf=s===me?16:5;s.vx+=(dx*sp-s.vx)*Math.min(1,dt*rf);s.vy+=(dy*sp-s.vy)*Math.min(1,dt*rf);
   s.x=Math.max(0,Math.min(W,s.x+s.vx*dt));s.y=Math.max(0,Math.min(W,s.y+s.vy*dt));
@@ -201,7 +201,7 @@ const _start=start;start=function(d){run=d&&d.rng?today():null;const tw=run?run.
  else if(tw===1){for(const s of stars)if(s!==me)s.m=8+s.m*.18;for(let i=0;i<60;i++)stars.push(mk(true,rr(8,36)))}
  else if(tw===2)for(let i=0;i<8;i++){const s=mk(true,rr(260,460));awayFromMe(s,1500);stars.push(s)}
  else if(tw===3)for(const q of dust)q.m*=2}finally{R=Math.random}
- huntT=tw===4?8:40;lastHunter=null;if(mus&&!muted)mus.gain.value=.5;kills=0;streak=0;bestStreak=0;killer='';t0=performance.now();over=false;paused=false;$('pz').style.display='none';
+ huntT=tw===4?8:24;lastHunter=null;if(mus&&!muted)mus.gain.value=.5;kills=0;streak=0;bestStreak=0;killer='';t0=performance.now();over=false;paused=false;$('pz').style.display='none';
  if(rd()==='chill'){stars.splice(0,22);for(let i=0;i<500;i++)dust.push(mkDust())}
  else if(rd()==='hungry'){for(let i=0;i<30;i++)stars.push(mk(true,Math.pow(R(),1.6)*180+30))}
  if(run)R=run.rng('place');for(const s of stars)if(s!==me&&s.m>me.m*.9&&Math.hypot(s.x-me.x,s.y-me.y)<1100)awayFromMe(s,1100);R=Math.random;
@@ -285,12 +285,16 @@ const _usePW=usePW;usePW=function(s,k){_usePW(s,k);if(s===me){SF.item(k);kick=Ma
 const _boom=boom;boom=function(x,y,hue,size,big){_boom(x,y,hue,size,big);if(big&&me&&Math.hypot(x-me.x,y-me.y)<900)kick=Math.max(kick,Math.min(.8,size/120+.3))};
 // ---- hunters ----
 function hunters(dt,alive){
- if(lastHunter){if(lastHunter.dead){if(!lastHunter.perma&&kills>lastHunter.k0&&lastHunter.byMe){me.m+=30;say('Hunter down! <b>+300 mass</b>')}lastHunter=null}else if(!(lastHunter.hunt>0)){say('You lost <b>'+lastHunter.name+'</b>');lastHunter=null}}
+ if(lastHunter){if(lastHunter.dead){if(!lastHunter.perma&&kills>lastHunter.k0&&lastHunter.byMe){me.m+=30;say('Hunter down! <b>+300 mass</b>')}lastHunter.hunt=0;lastHunter.rogue=false;lastHunter=null}else if(!(lastHunter.hunt>0)){if(lastHunter.rogue){const s=lastHunter;s.rogue=false;s.m=Math.max(20,Math.min(s.m,me.m*.18));s.boost=false;boom(s.x,s.y,20,rad(s.m)*2,true);say('<b>'+s.name+'</b> burned out. <b>Eat it!</b>')}else say('You lost <b>'+lastHunter.name+'</b>');lastHunter=null}}
  if(rd()==='chill'||egame||lastHunter)return;
- if((huntT-=dt)>0)return;huntT=run&&run.seed%TW.length===4?10:rr(22,34);
- let b=null,bd=2200;for(const s of alive){if(s===me||s.m<me.m*1.2||s.m>me.m*6)continue;const d=Math.hypot(s.x-me.x,s.y-me.y);if(d>500&&d<bd){bd=d;b=s}}
- if(!b){huntT=5;return}
- b.hunt=9;b.t=0;b.byMe=false;b.k0=kills;lastHunter=b;say('\u26A0 <b>'+b.name+'</b> is hunting you');tn(110,.5,'sawtooth',.06,0,70);tn(110,.5,'sawtooth',.06,.25,70)}
+ if((huntT-=dt)>0)return;huntT=run&&run.seed%TW.length===4?7:rd()==='hungry'?rr(9,15):rr(12,20);
+ let b=null,bd=2200;for(const s of alive){if(s===me||s.m<me.m*1.2||s.m>me.m*6)continue;const d=Math.hypot(s.x-me.x,s.y-me.y);if(d>rad(s.m)+420&&d<bd){bd=d;b=s}}
+ if(!b){if(me.m>90&&!alive.some(s=>s!==me&&s.m>me.m*1.12))rogue(alive);else huntT=3;return}
+ b.hunt=11;b.t=0;b.byMe=false;b.k0=kills;lastHunter=b;say('\u26A0 <b>'+b.name+'</b> is hunting you');tn(110,.5,'sawtooth',.06,0,70);tn(110,.5,'sawtooth',.06,.25,70)}
+// Nobody is safe at the top: when no star is bigger than you, a rogue comes for you. Outlast it and it burns out into a snack.
+function rogue(alive){let b=null;for(const s of alive)if(s!==me&&!s.perma&&(!b||s.m<b.m))b=s;if(!b){huntT=5;return}
+ b.m=me.m*1.4;b.name=['ROGUE GIANT','WORLD ENDER','THE DEVOURER'][kills%3];b.hue=5;b.pw={};b.prey=null;b.vx=b.vy=0;awayFromMe(b,rad(b.m)+Math.max(900,Math.hypot(w,h)/cam.z/2+150));
+ b.rogue=true;b.hunt=13;b.t=0;b.lc=0;b.byMe=false;b.k0=kills;lastHunter=b;say('\u26A0 <b>'+b.name+'</b> wants your crown. Outrun it!');kick=Math.max(kick,.6);tn(80,1,'sawtooth',.08,0,45);tn(160,.7,'square',.03,.1,60)}
 // ---- per-frame logic ----
 function win(){if(over)return;over=true;const mass=Math.floor(me.m*10),nb=mass>best,sec=Math.round((performance.now()-t0)/1000);if(nb){best=mass;sv('se-best',best)}
  msg.innerHTML=sum='<b>👑 LAST STAR STANDING!</b><br>Final mass <b>'+mass+'</b> '+(nb?'🏆 New best!':'· Best '+best)+'<br>Survived '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+' · Devoured '+kills+' · Best streak '+bestStreak;
