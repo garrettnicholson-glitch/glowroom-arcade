@@ -216,7 +216,11 @@ function drawText(t,cx,y,fill){
 // best score per game, filled in once the shared board answers
 let champ={};
 function fmtChamp(n){return n>=1e6?(n/1e6).toFixed(1).replace('.0','')+'M':n>=1e4?Math.round(n/1e3)+'K':n>=1e3?(n/1e3).toFixed(1).replace('.0','')+'K':String(n)}
-function drawChamp(c){const m=champ[c.id];if(m)drawText(m.initials+' '+fmtChamp(m.score),c.cx,c.base+11,'#ffd84a')}
+function drawChamp(c){const m=champ[c.id];if(m)drawText(m.initials+' '+fmtChamp(m.score),c.cx,c.base+11,'#ffd84a');if(mineOf[c.id])drawText('YOU '+fmtChamp(mineOf[c.id]),c.cx,c.base+(m?19:11),'#7fe8ff')}
+// your own best on this device, and which games have a run of the day you have not tried yet
+const DAILY=new Set(['solar-drift','star-eater','neon-nova-84','terms-and-collisions']);const OLDBEST={'star-eater':'se-best','dragon-eater':'dragoneater_best','moonlight-pop':'moonlightPopBest'};let mineOf={},didDaily={};
+function loadMine(){if(!window.GlowScores||!GlowScores.mine)return;mineOf={};didDaily={};for(const q of GAMES){mineOf[q.id]=GlowScores.mine(q.id);const old=OLDBEST[q.id];if(old)try{mineOf[q.id]=Math.max(mineOf[q.id],+localStorage.getItem(old)||0)}catch(e){}if(DAILY.has(q.id)){let d='';try{d=JSON.parse(localStorage.getItem('glow-daily-'+q.id)||'""')}catch(e){}didDaily[q.id]=d===GlowScores.daily(q.id).day}}}
+function drawDaily(c,top){if(!DAILY.has(c.id))return;const done=didDaily[c.id];drawText('DAILY',c.cx,top-7,done?'#6d6490':Math.sin(T*3+c.i)>-.3?'#ffd84a':'#ff7be5')}
 function drawCab(c,isNear){
  const x=c.x,b=c.base,top=b-46,col=c.col,pulse=.5+.5*Math.sin(T*3+c.i*1.7);
  g.fillStyle='#1b1332';g.fillRect(x,top,36,46);
@@ -239,8 +243,8 @@ function drawCab(c,isNear){
  // base
  g.fillStyle='#120b22';g.fillRect(x+3,top+40,30,6);g.fillStyle=col;g.fillRect(x+16,top+42,4,2);
  if(isNear){const a=.6+.4*Math.sin(T*8);g.fillStyle='rgba(255,255,255,'+a+')';g.fillRect(x-1,top-1,38,1);g.fillRect(x-1,b,38,1);g.fillRect(x-1,top-1,1,48);g.fillRect(x+36,top-1,1,48);
-  const ay=top-8+Math.round(Math.sin(T*6)*1.5);g.fillStyle=col;g.fillRect(c.cx-3,ay,7,1);g.fillRect(c.cx-2,ay+1,5,1);g.fillRect(c.cx-1,ay+2,3,1);g.fillRect(c.cx,ay+3,1,1)}
- drawLabel(c,isNear);drawChamp(c);
+  const ay=top-(DAILY.has(c.id)?15:8)+Math.round(Math.sin(T*6)*1.5);g.fillStyle=col;g.fillRect(c.cx-3,ay,7,1);g.fillRect(c.cx-2,ay+1,5,1);g.fillRect(c.cx-1,ay+2,3,1);g.fillRect(c.cx,ay+3,1,1)}
+ drawLabel(c,isNear);drawChamp(c);drawDaily(c,top);
 }
 // ---------- the poker lounge ----------
 let pk={bots:0,real:[],top:[],money:1000,name:'',place:null};
@@ -353,7 +357,7 @@ function launch(c){
  try{localStorage.setItem('glow-last',c.id)}catch(e){}
  fade.style.opacity=1;setTimeout(()=>{location.href=c.id+'/play.html'},300);
 }
-addEventListener('pageshow',e=>{if(e.persisted){pkLoad(true);going=false;fade.style.opacity=0;want=null}});
+addEventListener('pageshow',e=>{if(e.persisted){loadMine();loadChamps();pkLoad(true);going=false;fade.style.opacity=0;want=null}});
 playBtn.onclick=()=>{if(near)launch(near)};
 
 // ---------- high score terminal ----------
@@ -364,7 +368,9 @@ const modeName=m=>(m||'all').replace(/-/g,' ').toUpperCase();
 // games whose boards are split by named sub-board (every war always has a chip, even before it has scores)
 // games that keep no score, so they get no tab on the high-scores screen
 const NO_BOARD=new Set(['clover-glen']);
-const SUB={'epoch-warfront':[['firstlight-*','FIRST LIGHT'],['obsidian-*','OBSIDIAN SIEGE'],['skyforge-*','SKYFORGE GAUNTLET']]};
+const SUB={'epoch-warfront':[['firstlight-*','FIRST LIGHT'],['obsidian-*','OBSIDIAN SIEGE'],['skyforge-*','SKYFORGE GAUNTLET'],['endless-*','ENDLESS SIEGE']]};
+// nicer names than the raw mode for a few boards
+const BNAME={'little-lumberjack':{'':'LIFETIME WOOD',rush:'TIMBER RUSH'},'puppy-adventure':{rush:'PUPPY RUSH'}};
 function openBoard(){
  if(sbOpen)return;sbOpen=true;pkShown=false;$('sbtitle').textContent='HIGH SCORES';sbTabs.style.display='';sbEl.classList.add('on');
  for(const k in keys)keys[k]=0;endJoy();
@@ -401,8 +407,10 @@ function pickGame(id){
  if(!window.GlowScores){sbNote.textContent='Scores are not available right now.';return}
  const sub=SUB[id];
  (sub?Promise.resolve(sub.map(x=>x[0])):GlowScores.modes(id)).then(ms=>{if(req!==sbReq)return;
+  if(id==='little-lumberjack')ms=[...new Set(['rush','',...ms])];
   if(!ms.length)ms=[''];
-  if(ms.length>1)ms.forEach(m=>{const nm=sub?sub.find(x=>x[0]===m)[1]:modeName(m);const b=mk('button','sbmode',nm);b.type='button';b.dataset.m=m;b.onclick=()=>pickMode(m);sbModes.appendChild(b)});
+  const day=DAILY.has(id)&&GlowScores.daily?GlowScores.daily(id).mode:null;if(day)ms=[...ms,day];
+  if(ms.length>1)ms.forEach(m=>{const nm=m===day?'TODAY':sub?sub.find(x=>x[0]===m)[1]:(BNAME[id]||{})[m]||modeName(m);const b=mk('button','sbmode',nm);b.type='button';b.dataset.m=m;b.onclick=()=>pickMode(m);sbModes.appendChild(b)});
   pickMode(ms[0])});
 }
 function pickMode(m){
@@ -414,7 +422,7 @@ function pickMode(m){
 }
 $('sbclose').onclick=closeBoard;
 function loadChamps(){if(window.GlowScores&&GlowScores.champions)GlowScores.champions().then(m=>{champ=m||{}})}
-loadChamps();
+loadChamps();loadMine();setInterval(loadMine,60000);
 
 // ---------- input ----------
 const KM={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down'};
