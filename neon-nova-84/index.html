@@ -273,8 +273,8 @@ body.playing .mobile-pad button{padding:8px 6px}
       <h3>Ships</h3>
       <ul>
         <li><b style="color:var(--pink2)">Nova</b> — the all-rounder. 3 ships, 2 bombs.</li>
-        <li><b style="color:var(--yellow)">Viper</b> — starts on double shot and fires faster, but you only get 2 ships.</li>
-        <li><b style="color:var(--cyan2)">Titan</b> — 4 ships, 3 bombs and a fresh shield at the start of every wave after a boss. Slower to steer, slower to fire.</li>
+        <li><b style="color:var(--yellow)">Viper</b> — quick to steer and starts on double shot, but you only get 2 ships.</li>
+        <li><b style="color:var(--cyan2)">Titan</b> — 4 ships, 3 bombs and a fresh shield at the start of every wave after a boss. Slow and heavy to steer.</li>
       </ul>
       <h3>Daily Run</h3>
       <p>One run, new every day: the same ship and the same waves for everybody, with its own board. Go as many times as you like.</p>
@@ -323,8 +323,8 @@ window.addEventListener('resize',function(){ fitScreen(); setTimeout(fitScreen,3
 // ---- ships and the daily run ----
 var SHIPS={
   nova: {name:'NOVA', color:'#ff71ce',lives:3,bombs:2,power:1,cd:0, speed:4.2,ease:0.28,sub:'3 ships',note:'The all-rounder. 3 ships, 2 bombs.'},
-  viper:{name:'VIPER',color:'#fffb96',lives:2,bombs:2,power:2,cd:-3,speed:5.2,ease:0.36,sub:'fast gun',note:'Double shot and a faster gun, but only 2 ships.'},
-  titan:{name:'TITAN',color:'#05ffa1',lives:4,bombs:3,power:1,cd:2, speed:3.6,ease:0.2, sub:'tough',note:'4 ships, 3 bombs and a new shield after every boss. Heavy to steer.'}
+  viper:{name:'VIPER',color:'#fffb96',lives:2,bombs:2,power:2,cd:-1,speed:5.2,ease:0.36,sub:'double shot',note:'Quick, and starts on double shot, but only 2 ships.'},
+  titan:{name:'TITAN',color:'#05ffa1',lives:4,bombs:3,power:1,cd:0, speed:3.6,ease:0.2, sub:'tough',note:'4 ships, 3 bombs and a new shield after every boss. Heavy to steer.'}
 };
 var shipId='nova'; try{ shipId=localStorage.getItem('nn84-ship')||'nova'; }catch(e){} if(!SHIPS[shipId]) shipId='nova';
 var daily=null, runShip=shipId; // daily = {day,mode,seed,rng} while a daily run is on
