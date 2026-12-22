@@ -317,6 +317,7 @@
         <div><span class="dot" style="background:#7dffb2;color:#08312a">⁂</span> Bubble bunches burst into 3</div>
         <div><span class="dot" style="background:#fff3b0;color:#4a3200">★</span> Speedy shooting stars: 75 pts</div>
         <div class="wide"><span class="dot" style="background:#ffb84d;color:#4a3200">🌙</span> Each level has a wish: make it come true for bonus points and a free power-up</div>
+        <div class="wide"><span class="dot" style="background:#ffe9a8;color:#4a3200">🎉</span> Finish level 14 to throw the Moon Party and win. Every heart you have left is worth 1,000</div>
       </div>
       <div class="menu-btns">
         <button class="big-btn" id="startBtn">▶ &nbsp;START!</button>
@@ -457,6 +458,21 @@ function mult(){ return comboMult() * (doubleLeft > 0 ? 2 : 1); }
 /* Speed stops climbing at level 14, so later levels stay playable; bosses still get tougher each time round. */
 var SPEED_CAP = 14;
 function dLevel(){ return Math.min(level, SPEED_CAP); }
+/* The ending: finish level 14 and the moon throws a party. Half a minute of nothing but good bubbles, then you win. */
+var LAST_LEVEL = 14, PARTY_TIME = 30, partyLeft = 0, partyBeat = 0, won = false;
+function startParty(){
+  partyLeft = PARTY_TIME; partyBeat = 0; wish = null; showWish(); hushBoss();
+  if(boss){ burst(boss.x, boss.y, '#ffd94d', 30); boss = null; bossBanner.classList.remove('show'); bossHp.classList.remove('show'); }
+  for(var i = bubbles.length - 1; i >= 0; i--) if(bubbles[i].type.kind === 'grumpy'){ burst(bubbles[i].x, bubbles[i].y, '#ffe9a8', 12); bubbles.splice(i, 1); }
+  addFloater(W/2, H*0.34, '🎉 MOON PARTY! 🎉', '#ffe9a8', 32, 3); addFloater(W/2, H*0.34 + 36, 'Pop everything!', '#ffffff', 18, 3);
+  sfx.bossDown();
+}
+function partyStep(dt){
+  partyLeft -= dt; partyBeat -= dt;
+  if(partyBeat <= 0){ partyBeat = 0.42; tone([523,659,784,1046,784,659][Math.floor(partyLeft/0.42) % 6], 0.2, 'triangle', 0.07);
+    if(!reduced) burst(20 + Math.random()*(W-40), 20 + Math.random()*H*0.5, ['#ff9ecf','#ffd94d','#7fe3ff','#7dffb2'][Math.floor(Math.random()*4)], 12); }
+  if(partyLeft <= 0){ partyLeft = 0; won = true; var gift = hearts * 1000; score += gift; updateHud(); gameOver(); }
+}
 function levelNeed(l){ return 18 + 4*l; } // bubbles to pop, freeze or slash to finish a level
 
 /* ---------- wishes: one small goal per level ---------- */
@@ -582,6 +598,7 @@ function spawnBubble(forceKind){
   var b = { x: 0, y: 0, r: 24 + Math.random()*16, vy: 0, wob: Math.random()*Math.PI*2, wobSpeed: 1+Math.random()*1.5,
             type:null, frozen:false, freezeVy:0, id: Math.random() };
   var kind = forceKind;
+  if(!kind && partyLeft > 0) kind = roll < 0.62 ? 'good' : roll < 0.76 ? 'bunch' : roll < 0.9 ? 'comet' : 'rainbow';
   if(!kind){
     var cometChance = wish && !wish.done && wish.def.id === 'comet' ? 0.07 : 0.035;
     // more grumpies sneak in as the levels go up (about 1 in 6 at first, 2 in 7 by level 20)
@@ -829,7 +846,7 @@ function hudSet(key, val, fn){ if(hudSeen[key] !== val){ hudSeen[key] = val; fn(
 function updateHud(){
   hudSet('score', String(score), function(v){ scoreEl.textContent = v; if(v.length >= 5 || scoreEl.style.fontSize) fitScore(); });
   hudSet('level', level, function(v){ levelEl.textContent = v; });
-  hudSet('lfill', Math.round(Math.min(100, levelPops / levelNeed(level) * 100)), function(v){ levelFill.style.width = v + '%'; });
+  hudSet('lfill', partyLeft > 0 ? Math.round(partyLeft / PARTY_TIME * 100) : Math.round(Math.min(100, levelPops / levelNeed(level) * 100)), function(v){ levelFill.style.width = v + '%'; });
   hudSet('mult', mult(), function(v){ multEl.textContent = '×' + v; });
   var cm = comboMult();
   if(cm > shownCombo && mode === 'playing'){ // celebrate each new combo step
@@ -939,7 +956,9 @@ function popExtras(b, quiet){
 function addPops(n){
   if(!n) return;
   levelPops += n;
+  if(partyLeft > 0) return;
   while(levelPops >= levelNeed(level)){
+    if(runMode !== 'rush' && level >= LAST_LEVEL){ startParty(); return; }
     levelPops -= levelNeed(level); level++;
     addFloater(W/2, H*0.4, level <= SPEED_CAP ? 'LEVEL ' + level + ' — FASTER!' : 'LEVEL ' + level + '!', '#ffe9a8', 24);
     sfx.level();
@@ -1053,7 +1072,7 @@ function startGame(which){
   bubbles = []; particles = []; floaters = [];
   boss = null; bossTimer = runMode === 'rush' ? 2.5 : 34; bossCount = 0; bossesBeaten = 0; hushBoss(); sayBag = {}; playTime = 0; spawnTimer = 0;
   slashReadyAt = 0; slowUntil = 0;
-  levelPops = 0; wishesDone = 0; shownCombo = 1; lastWishId = '';
+  partyLeft = 0; won = false; levelPops = 0; wishesDone = 0; shownCombo = 1; lastWishId = '';
   bossBanner.classList.remove('show'); bossHp.classList.remove('show');
   setWand('pop');
   mode = 'playing';
@@ -1069,14 +1088,15 @@ function gameOver(){
   document.getElementById('overStats').textContent =
     'You popped ' + poppedCount + ' bubbles and froze or slashed ' + frozenCount + ' grumpies, reaching Level ' + level + '!' +
     (wishesDone ? ' Wishes granted: ' + wishesDone + '.' : '') +
-    (bossesBeaten ? ' Bosses beaten: ' + bossesBeaten + '.' : '');
+    (bossesBeaten ? ' Bosses beaten: ' + bossesBeaten + '.' : '') +
+    (won ? ' ' + hearts + (hearts === 1 ? ' heart' : ' hearts') + ' left: +' + (hearts*1000).toLocaleString() + '!' : '');
   var isBest = score > bests[runMode];
   if(isBest){
     bests[runMode] = score; bestEl.textContent = score;
     try { localStorage.setItem(BEST_KEY[runMode], String(score)); } catch(e){}
   }
   document.getElementById('newBest').classList.toggle('hidden', !isBest);
-  document.getElementById('overTitle').textContent = score >= 5000 ? 'Moonlight Master!' : score >= 1500 ? 'Super popping!' : 'The moon went down…';
+  document.getElementById('overTitle').textContent = won ? '🌝 You saved the moon!' : score >= 5000 ? 'Moonlight Master!' : score >= 1500 ? 'Super popping!' : 'The moon went down…';
   hushBoss(); wish = null; showWish();
   var showOver = function(){ if(mode === 'over') overOverlay.classList.remove('hidden'); };
   if(window.GlowScores){ GlowScores.submit(runMode === 'rush' ? {game:'moonlight-pop', mode:'boss rush', score: score, label:'Moonlight Pop: Boss Rush'} : {game:'moonlight-pop', score: score, label:'Moonlight Pop'}).then(showOver); } else showOver();
@@ -1458,15 +1478,16 @@ function update(dt, now){
   var slowFactor = now < slowUntil ? 0.45 : 1;
   playTime += dt;
   // spawning
+  if(partyLeft > 0){ partyStep(dt); if(mode !== 'playing') return; }
   spawnTimer -= dt;
-  var interval = Math.max(0.5, 1.05 - dLevel() * 0.04) * (boss ? 1.7 : 1); // fewer bubbles while a boss is out
+  var interval = Math.max(0.5, 1.05 - dLevel() * 0.04) * (boss ? 1.7 : 1) * (partyLeft > 0 ? 0.42 : 1); // fewer bubbles while a boss is out
   if(spawnTimer <= 0){ spawnBubble(); spawnTimer = interval * (0.7 + Math.random()*0.6); }
-  powerTimer -= dt;
+  if(partyLeft <= 0) powerTimer -= dt;
   if(powerTimer <= 0){ spawnBubble(['zap','twice','shield'][Math.floor(Math.random()*3)]); powerTimer = 13 + Math.random()*7; }
   if(doubleLeft > 0) doubleLeft = Math.max(0, doubleLeft - dt);
   if(worldFade < 1) worldFade = Math.min(1, worldFade + dt/1.4);
   for(var z = zaps.length - 1; z >= 0; z--){ zaps[z].t += dt; if(zaps[z].t > 0.35) zaps.splice(z, 1); }
-  if(!boss){
+  if(!boss && partyLeft <= 0){
     bossTimer -= dt;
     if(bossTimer <= 0) spawnBoss();
   }
@@ -1494,7 +1515,7 @@ function update(dt, now){
       if(!reduced && Math.random() < 0.6) particles.push({ x:b.x + (Math.random()-0.5)*10, y:b.y + b.r*0.8, vx:(Math.random()-0.5)*20, vy:40, life:0.5, t:0, color: Math.random() < 0.5 ? '#ffd94d' : '#ffffff', r:1.5 + Math.random()*2 });
     }
     if(b.y + b.r < -8){
-      if(b.type.kind !== 'grumpy' && !boss){ if(combo > 0){ combo = 0; updateHud(); } }
+      if(b.type.kind !== 'grumpy' && !boss && partyLeft <= 0){ if(combo > 0){ combo = 0; updateHud(); } }
       bubbles.splice(i, 1);
     }
   }
@@ -1549,6 +1570,7 @@ resize();
 updateHud();
 setWand('pop');
 requestAnimationFrame(function(ts){ lastTs = ts; loop(ts); });
+window.__mp = { get s(){ return {mode:mode,level:level,score:score,hearts:hearts,party:partyLeft,n:bubbles.length,boss:!!boss,won:won,grumpies:bubbles.filter(function(b){return b.type.kind==='grumpy'}).length}; }, jump:function(l){ level = l; levelPops = 0; }, pops:addPops, boss:spawnBoss, partyEnd:function(){ partyLeft = 0.3; } };
 })();
 </script>
 </body>
