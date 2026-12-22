@@ -4,6 +4,13 @@ A browser arcade: one walkable neon hub and twelve games. Static files only, no 
 
 Games: Clover Glen, Little Lumberjack, Solar Drift, Bramble — Field & Feather, Dragon Eater, EPOCH — Warfront, Moonlight Pop, Star Eater, Terms and Collisions, Neon Nova 84, Puppy Adventure, Funkhouse Hold'em.
 
+## Daily runs and personal bests
+`GlowScores.daily(game)` (in `glow-scores.js`) gives every player the same seed until midnight Ontario time, plus a mode like `daily-2026-12-22` so each day has its own board. Star Eater, Neon Nova 84, Solar Drift (Asteroid Run), Terms and Collisions, Moonlight Pop (Tonight) and Puppy Adventure (Today's Rush) use it. The hub's TODAY button lists them; also add the game's id to `DAILY` in `index.html`. Finishing one a day builds a streak (`GlowScores.streak()`), kept on the player's device.
+
+After saving a score, "Challenge a friend" shares a link like `star-eater/play.html?beat=4200&by=GAR`. The friend sees the score to beat, and the score card says if they beat it. The number in a link is not checked against the board.
+
+To add a daily run to another game: seed the level with `daily.rng('some name')`, submit with `mode: daily.mode`, and add the game id to `DAILY` in the hub. The hub also shows your own best score under each cabinet (kept on the device).
+
 ## Poker
 `poker/` is Texas Hold'em. Everyone starts with $1,000 of play money, kept in the same Supabase project as the scores. Against the computers you keep what you win and losses are free; at the real-people table, what you lose the winner keeps. The slot machine takes a bet, has no daily limit and gives back 99.4% over time (the database function `poker_pull`). The table chat keeps the last 40 messages, has no word filter, and clears when the table empties. Cards are dealt and money is moved on the server (edge function `poker`, whose code is `poker/server/`, `poker/host.js`, `poker/engine.js` and `poker/goods.js`), so nobody can peek at cards or edit their bankroll. After changing `engine.js`, `host.js` or `goods.js`, redeploy the function too: the site and the server share those files. The hub lights up the table while anyone is playing, and the High Rollers board at the bottom is poker only. Database changes only ever add columns or functions (`poker/server/schema*.sql`), so bankrolls carry over through updates.
 

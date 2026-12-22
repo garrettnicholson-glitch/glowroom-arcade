@@ -6,6 +6,12 @@
      GlowScores.top(game, mode, n)                  -> Promise of [{initials, score}]; a mode ending in * (like "obsidian-*") matches every mode with that start
      GlowScores.modes(game)                         -> Promise of the modes that have scores, most-played first
      GlowScores.champions()                         -> Promise of {game:{initials,score}}, best score per game in any mode
+     GlowScores.daily(game)                         -> {day, mode, seed, rng(salt)}: today's challenge. Everyone gets the same seed until midnight
+                                                       Ontario time; submit with that mode and it lands on today's own board
+     GlowScores.mine(game)                          -> the best score this device has finished a run with (0 if none)
+     GlowScores.streak()                            -> {n, best, today}: days in a row with a daily run finished on this device
+   After a score is saved the card offers "Challenge a friend": a link like star-eater/play.html?beat=4200&by=GAR&m=daily-2026-12-22.
+   Whoever opens it sees the score to beat, and the card tells them if they beat it.
    game must be a folder id: clover-glen, little-lumberjack, solar-drift, bramble, dragon-eater,
    epoch-warfront, moonlight-pop, star-eater, terms-and-collisions, neon-nova-84, puppy-adventure. mode is optional text like "hard" (max 24 chars). */
 (function(){
@@ -21,6 +27,36 @@
  function localAdd(g,m,ini,sc){var a=lsGet(localKey(g,m),[]);a.push({initials:ini,score:sc});a.sort(function(x,y){return y.score-x.score});lsSet(localKey(g,m),a.slice(0,10))}
  function timeout(ms){var c=new AbortController();setTimeout(function(){c.abort()},ms);return c.signal}
  function headers(c,extra){var h={apikey:c.key,Authorization:'Bearer '+c.key};for(var k in extra)h[k]=extra[k];return h}
+ // ---- daily challenge: one seed a day for everyone, on Ontario time ----
+ function today(){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}catch(e){return new Date(Date.now()-5*36e5).toISOString().slice(0,10)}}
+ function hash(t){var h=2166136261;for(var i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+ function rng(seed){var a=seed>>>0;return function(){a=(a+0x6D2B79F5)|0;var t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
+ function daily(game){var d=today(),seed=hash(game+'|'+d);return{day:d,mode:'daily-'+d,seed:seed,rng:function(salt){return rng(hash(seed+'|'+(salt==null?'':salt)))}}}
+ function mine(game){return Number(lsGet('glow-mine-'+game,0))||0}
+ function remember(game,mode,score){if(score>mine(game))lsSet('glow-mine-'+game,score);if(mode.indexOf('daily-')===0){lsSet('glow-daily-'+game,mode.slice(6));streakAdd(mode.slice(6))}}
+ // ---- days in a row with a daily run ----
+ function dayBefore(d){return new Date(Date.parse(d+'T12:00:00Z')-864e5).toISOString().slice(0,10)}
+ function streakAdd(d){var s=lsGet('glow-streak',null)||{};if(s.d===d||s.d>d)return;var n=s.d===dayBefore(d)?(s.n||0)+1:1;lsSet('glow-streak',{d:d,n:n,b:Math.max(n,s.b||0)})}
+ function streak(){var s=lsGet('glow-streak',null)||{},t=today(),on=s.d===t;return{n:on||s.d===dayBefore(t)?s.n||0:0,best:s.b||0,today:on}}
+ // ---- challenge a friend ----
+ var BASE=(function(){try{return new URL('.',document.currentScript.src).href}catch(e){return ''}})();
+ var rival=(function(){try{ // the game usually runs in a frame, so the link's details are on the page around it
+  var q=new URLSearchParams((window.parent!==window?window.parent:window).location.search),n=q.get('beat')||'',by=(q.get('by')||'').toUpperCase(),m=q.get('m')||'';
+  if(!/^\d{1,9}$/.test(n)||!+n||!/^[A-Z]{3}$/.test(by)||BAD[by]||!/^[a-z0-9 _-]{0,24}$/i.test(m))return null;return{score:+n,by:by,mode:m}}catch(e){return null}})();
+ function modeWord(m){if(!m)return '';if(m.indexOf('daily-')===0)return m.slice(6)===today()?"today's run":'the '+m.slice(6)+' daily run';return m.replace(/-/g,' ')}
+ if(rival)addEventListener('load',function(){setTimeout(function(){
+  var t=el('div',null,rival.by+' scored '+fmt(rival.score)+(rival.mode?' ('+modeWord(rival.mode)+')':'')+'. Beat it!');
+  t.setAttribute('role','status');t.style.cssText='position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:99998;width:max-content;max-width:88vw;box-sizing:border-box;padding:10px 18px;border-radius:16px;background:#150d26;border:2px solid #ffe27a;color:#ffe27a;font:800 15px/1.3 system-ui,sans-serif;text-align:center;pointer-events:none;box-shadow:0 0 24px #ffe27a66;transition:opacity .6s';
+  document.body.appendChild(t);setTimeout(function(){t.style.opacity=0},6000);setTimeout(function(){t.remove()},6800)},500)});
+ function shareBtn(o,ini,score){
+  var b=el('button','gs-btn alt','Challenge a friend');b.type='button';
+  b.onclick=function(){
+   var url=BASE+o.game+'/play.html?beat='+score+'&by='+ini+(o.mode?'&m='+encodeURIComponent(o.mode):''),text=ini+' scored '+fmt(score)+' in '+(o.label||'the Glowroom Arcade')+'. Can you beat it?';
+   function show(){b.replaceWith(function(){var i=el('input');i.readOnly=true;i.value=url;i.style.cssText='width:100%;box-sizing:border-box;margin:8px 0;padding:12px;font:14px system-ui;color:#fff;background:#07040d;border:2px solid #6fd8ff;border-radius:10px';i.onfocus=function(){i.select()};return i}())}
+   function copy(){try{navigator.clipboard.writeText(text+' '+url).then(function(){b.textContent='Link copied!'},show)}catch(e){show()}}
+   if(navigator.share)navigator.share({title:'Glowroom Arcade',text:text,url:url}).catch(function(e){if(!e||e.name!=='AbortError')copy()});else copy();
+  };return b;
+ }
  function dedupe(rows,n){var seen={},out=[];for(var i=0;i<rows.length&&out.length<n;i++){var r=rows[i];if(seen[r.initials])continue;seen[r.initials]=1;out.push({initials:r.initials,score:Number(r.score)})}return out}
  function top(game,mode,n){
   n=n||10;var c=cfg();
@@ -35,9 +71,9 @@
  }
  function modes(game){
   var c=cfg();
-  function fromLocal(){var out=[],pre='glow-scores-'+game+'-';try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf(pre)===0&&lsGet(k,[]).length)out.push(k.slice(pre.length))}}catch(e){}return out}
+  function fromLocal(){var out=[],pre='glow-scores-'+game+'-';try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf(pre)===0&&k.indexOf(pre+'daily-')!==0&&lsGet(k,[]).length)out.push(k.slice(pre.length))}}catch(e){}return out}
   if(!c)return Promise.resolve(fromLocal());
-  return fetch(c.url+'/rest/v1/scores?select=mode&game=eq.'+encodeURIComponent(game)+'&limit=1000',{headers:headers(c),signal:timeout(6000)}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(rows){var n={},o=[];rows.forEach(function(r){n[r.mode]=(n[r.mode]||0)+1});for(var m in n)o.push(m);o.sort(function(a,b){return n[b]-n[a]});return o}).catch(function(){return fromLocal()});
+  return fetch(c.url+'/rest/v1/scores?select=mode&game=eq.'+encodeURIComponent(game)+'&limit=1000',{headers:headers(c),signal:timeout(6000)}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(rows){var n={},o=[];rows.forEach(function(r){n[r.mode]=(n[r.mode]||0)+1});for(var m in n)if(m.indexOf('daily-')!==0)o.push(m);o.sort(function(a,b){return n[b]-n[a]});return o}).catch(function(){return fromLocal()});
  }
  function champions(){
   var c=cfg();if(!c)return Promise.resolve({});
@@ -78,8 +114,11 @@
  function submit(o){
   return new Promise(function(done){
    var score=Math.max(0,Math.round(Number(o.score)||0)),mode=o.mode||'',game=o.game;
+   if(score>0)remember(game,mode,score);
    var c=openCard(),card=c.card;
    card.appendChild(el('h2',null,o.label||'Your score'));card.appendChild(el('div','gs-big',fmt(score)));
+   var duel=rival&&rival.mode===mode?rival:null;
+   if(duel)card.appendChild(el('div','gs-note',score>duel.score?'You beat '+duel.by+' ('+fmt(duel.score)+')!':duel.by+' still leads with '+fmt(duel.score)+'.'));
    if(score<=0){card.textContent='';renderBoard(card,game,mode,o.label,null,null,done,c.close);return}
    card.appendChild(el('div',null,'Enter your 3 letters'));
    var inp=el('input','gs-in');inp.type='text';inp.maxLength=3;inp.autocomplete='off';inp.autocapitalize='characters';inp.spellcheck=false;inp.setAttribute('aria-label','Three letter initials');inp.value=(lsGet('glow-initials','')||'').slice(0,3);
@@ -95,12 +134,13 @@
     post(game,mode,ini,score).then(function(ok){
      if(!ok)localAdd(game,mode,ini,score);
      card.textContent='';card.appendChild(el('div','gs-note',ok?'Saved!':(cfg()?'Offline: saved on this device':'Saved on this device')));
-     renderBoard(card,game,mode,o.label,ini,score,done,c.close);
+     if(mode.indexOf('daily-')===0){var st=streak();if(st.n>1)card.appendChild(el('div','gs-note',st.n+' days in a row!'))}
+     renderBoard(card,game,mode,o.label,ini,score,done,c.close);card.appendChild(shareBtn({game:game,mode:mode,label:o.label},ini,score));
     });
    }
    save.onclick=go;inp.onkeydown=function(e){if(e.key==='Enter')go()};
    setTimeout(function(){try{inp.focus();inp.select()}catch(e){}},50);
   });
  }
- window.GlowScores={submit:submit,board:board,modes:modes,champions:champions,top:function(g,m,n){return top(g,m,n).then(function(r){return r.rows})}};
+ window.GlowScores={streak:streak,daily:daily,mine:mine,submit:submit,board:board,modes:modes,champions:champions,top:function(g,m,n){return top(g,m,n).then(function(r){return r.rows})}};
 })();

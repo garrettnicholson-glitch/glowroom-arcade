@@ -75,7 +75,7 @@ button.wood,.shop button,.sheetClose{min-height:44px}
 <body>
 <div class="app">
  <main>
-  <div class="top"><h1>Little Lumberjack</h1><button class="wood" id="menuBtn">☰ Menu</button><button class="wood" id="apb">🤖 Autopilot on</button><button class="wood" id="mus">🎵 Music off</button><div class="wood"><span id="clock">☀️ Day 1</span> &nbsp; 🪵 <span id="wood">0</span> &nbsp; 🪙 <span id="gold">0</span></div></div>
+  <div class="top"><h1>Little Lumberjack</h1><button class="wood" id="menuBtn">☰ Menu</button><button class="wood" id="apb">🤖 Auto on</button><button class="wood" id="rushb">⏱ Rush</button><button class="wood" id="mus">🎵 Music off</button><div class="wood"><span id="clock">☀️ Day 1</span> &nbsp; 🪵 <span id="wood">0</span> &nbsp; 🪙 <span id="gold">0</span></div></div>
   <canvas id="c" width="1280" height="840" aria-label="Forest clearing"></canvas>
   <div class="hint" id="hint">Hold Space to chop. Move with arrow keys or WASD.</div>
   <button id="chop">Hold to chop</button>
@@ -93,7 +93,7 @@ button.wood,.shop button,.sheetClose{min-height:44px}
 <script src="../glow-config.js"></script><script src="../glow-scores.js"></script>
 <script>/* Glowroom scoreboard: keep taps and keys on the score card from reaching the game */(function(){function g(){'keydown keyup keypress pointerdown pointerup mousedown mouseup touchstart touchend click'.split(' ').forEach(function(t){document.body.addEventListener(t,function(e){if(e.target&&e.target.closest&&e.target.closest('.gs-back'))e.stopPropagation()},{passive:true})})}document.body?g():addEventListener('DOMContentLoaded',g)})();</script>
 <script>
-const cv=document.getElementById('c'),g=cv.getContext('2d'),W=640,H=420;
+const cv=document.getElementById('c'),g=cv.getContext('2d');let W=640,H=420,VW=640,VH=420,CK=1,CX=0,CY=0; // VW x VH is how much forest the screen shows (tall on phones); caves and houses are always 640 x 420
 const $=id=>document.getElementById(id);
 const SAVE='little-lumberjack-v2';
 let S={wood:0,axe:1,speed:1,helpers:0,built:{},t:0};
@@ -115,7 +115,7 @@ const BUILD=[
 ];
 const HOME={tent:1,cabin:2,house:3},NAMES=['Pip','Moss','Hazel','Bram','Willa','Otis'],SHIRTS=['#8a5ac8','#e0a030','#3aa6a0','#d86a9a','#6a8a3a','#5a7ad8'],LINES=['Nice swing!','Smells like pine.','Need any help?','What a lovely clearing.','I saw a deer earlier.','Is it nearly supper?'];
 function syncVill(){BUILD.forEach(b=>{const p=S.built[b.id];if(p&&HOME[b.id])for(let i=0;i<HOME[b.id];i++){if(vills.some(v=>v.id===b.id+i))continue;const k=vills.length;vills.push({id:b.id+i,n:NAMES[k%6],s:SHIRTS[k%6],x:p.x,y:p.y+30,hx:p.x,hy:p.y,tx:p.x,ty:p.y+40,w:1,c:7})}})}
-function spawnAnimal(){const k=['bunny','deer','fox'][Math.floor(Math.random()*3)],r=Math.random()<.5;animals.push({k,x:r?camX-30:camX+W+30,y:camY+110+Math.random()*280,vx:(r?1:-1)*(k==='bunny'?45:k==='deer'?38:55),hop:0,p:0})}
+function spawnAnimal(){const k=['bunny','deer','fox'][Math.floor(Math.random()*3)],r=Math.random()<.5;animals.push({k,x:r?camX-30:camX+W+30,y:camY+H*.26+Math.random()*H*.66,vx:(r?1:-1)*(k==='bunny'?45:k==='deer'?38:55),hop:0,p:0})}
 function animal(a){const f=a.vx>0?1:-1,y=a.y-(a.k==='bunny'?Math.abs(Math.sin(a.hop))*7:0),d=a.k==='deer';
  
  g.save();g.translate(a.x,y);g.scale(f,1);
@@ -160,10 +160,10 @@ function tile(ix,iy){const k=ix+','+iy;let c=tiles.get(k);if(c)return c;
  {const x=X(),y=Y();if(ok(x,y)){t.strokeStyle='#7a5230';t.lineWidth=2;t.lineCap='round';t.beginPath();t.moveTo(x,y);t.quadraticCurveTo(x+10,y+4,x+18,y-2);t.moveTo(x+9,y+3);t.lineTo(x+14,y+9);t.stroke()}}
  t.fillStyle='#b9945c';t.beginPath();t.ellipse(320,215,70,38,0,0,7);t.fill();t.fillStyle='#c6a36c';t.beginPath();t.ellipse(320,213,58,30,0,0,7);t.fill();
  tiles.set(k,c);return c}
-function setRes(r){RES=r;cv.width=Math.round(W*r);cv.height=Math.round(H*r);dk.width=Math.round(W*r/2);dk.height=Math.round(H*r/2);tiles.clear()}
+function setRes(r){RES=r;cv.width=Math.round(VW*r);cv.height=Math.round(VH*r);dk.width=Math.round(VW*r/2);dk.height=Math.round(VH*r/2);vig=null;tiles.clear()}
 function adapt(dt){ema=ema*.95+dt*1000*.05;coolT-=dt;
  if(ema>26){lowT+=dt;hiT=0}else if(ema<18){hiT+=dt;lowT=0}else lowT=hiT=0;
- if(lowT>1.5&&fx>0){lowT=0;fx--;coolT=20;ema=16.7;if(fx===0)setRes(1)}
+ if(lowT>1.5&&fx>0){lowT=0;fx--;coolT=20;ema=16.7;if(fx===0)setRes(Math.min(1,baseRes))}
  else if(hiT>10&&fx<2&&coolT<=0){hiT=0;fx++;coolT=20;if(fx===2&&RES!==baseRes)setRes(baseRes)}}
 function treeN(t,tm){if(t.gold>0&&!t.dead)goldFx(t,tm);const s=t.s*(t.grow==null?1:.4+.6*t.grow),x=t.x,y=t.y,ty=t.ty,f=t.fall,sw=fx?Math.sin(tm*1.3+x*.07)*1.8*s:0;
  
@@ -239,7 +239,7 @@ function doAct(c){if(c==='Talk'&&inCave){npcTalk();return}if(c==='Talk'){const v
  else{let v=0;for(const k in S.inv)v+=VAL[k]*S.inv[k];if(v){S.gold+=v;S.inv={};pops.push({x:P.x,y:P.y-24,t:'Sold! +'+v+' gold',l:1.3});$('hint').textContent='Sold for '+v+' gold!';ui();save()}}}
 const blockedAt=(x,y)=>S.more.some(o=>Math.hypot(o.x-x,o.y-y)<50)||BUILD.some(o=>{const p=S.built[o.id];return p&&o.id!==moving&&Math.hypot(p.x-x,p.y-y)<60});
 function wake(){if(auto){holding=false;P.tx=null}idle=0;auto=false}
-$('apb').onclick=()=>{autoOn=!autoOn;wake();$('apb').textContent='🤖 Autopilot '+(autoOn?'on':'off');$('hint').textContent=autoOn?'Autopilot will start after a few idle seconds.':'Autopilot off.'};
+$('apb').onclick=()=>{autoOn=!autoOn;wake();$('apb').textContent='🤖 Auto '+(autoOn?'on':'off');$('hint').textContent=autoOn?'Autopilot will start after a few idle seconds.':'Autopilot off.'};
 function tDown(e){if(joy.id!=null||document.body.classList.contains('menu'))return;joy.id=e.pointerId;joy.sx=joy.ax=e.clientX;joy.sy=joy.ay=e.clientY;joy.t=performance.now();joy.drag=false;try{cv.setPointerCapture(e.pointerId)}catch(_){};[mx,my]=cpos(e)}
 cv.addEventListener('pointermove',e=>{if(e.pointerId!==joy.id)return;const dx=e.clientX-joy.ax,dy=e.clientY-joy.ay,d=Math.hypot(dx,dy);
  if(!joy.drag&&Math.hypot(e.clientX-joy.sx,e.clientY-joy.sy)>12){joy.drag=true;P.tx=null}
@@ -256,7 +256,7 @@ const gb=$('grindb');
 gb.addEventListener('pointerdown',e=>{e.preventDefault();try{gb.setPointerCapture(e.pointerId)}catch(_){};gh=true;holding=true;gb.classList.add('on')});
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>gb.addEventListener(n,()=>{gh=false;holding=false;gb.classList.remove('on')}));
 $('closeSheet').onclick=closeMenu;
-$('pok').onclick=()=>{if(mx==null)return;const r=cv.getBoundingClientRect();cvDown({clientX:r.left+mx*r.width/W,clientY:r.top+my*r.height/H})};
+$('pok').onclick=()=>{if(mx==null)return;const r=cv.getBoundingClientRect();cvDown({clientX:r.left+mx*r.width/VW,clientY:r.top+my*r.height/VH})};
 $('pno').onclick=()=>{placing=null;moving=null;$('hint').textContent='Placement cancelled.'};
 addEventListener('keydown',wake,true);addEventListener('pointerdown',wake,true);
 let stuckT=0,stuckX=0,stuckY=0,acts=0,stuckA=0,roam=0;
@@ -321,22 +321,46 @@ function syncHelpers(){while(helpers.length<S.helpers)helpers.push({x:320+Math.r
 syncHelpers();
 
 let streak=0,lastFell=-9,goldT=50+Math.random()*30;
-const onScr=(x,y)=>Math.abs(x-camX-320)<350&&Math.abs(y-camY-210)<240;
+const onScr=(x,y)=>Math.abs(x-camX-W/2)<W/2+30&&Math.abs(y-camY-H/2)<H/2+30;
 function hit(t,power,helper){
+ if(rush&&!helper){t.wasGold=t.gold>0;power=3}
  const vis=!inCave&&onScr(t.x,t.y);
  t.hp--;t.shake=.25;t.lean=(t.x>=P.x?1:-1)*.1;if(!helper)acts++;
  if(vis)for(let i=0;i<5;i++)parts.push({x:t.x,y:t.y,vx:(Math.random()-.5)*110,vy:-Math.random()*90,l:.5,c:Math.random()<.5?'#d9a65c':'#8a5a2b'});
- let gain=(power+(S.charm?1:0))*(S.tonic>0?2:1);const gold=t.gold>0;if(gold)gain*=3;
+ let gain=rush?power:(power+(S.charm?1:0))*(S.tonic>0?2:1);const gold=t.gold>0;if(gold)gain*=3;
  if(t.hp<=0){t.dead=true;t.regrow=30+Math.random()*20;S.cut[t.i]=1;gain+=3;t.fall={p:0,dir:t.x>=P.x?1:-1};if(vis)for(let i=0;i<8;i++)parts.push({x:t.x+t.fall.dir*(8+i*2),y:t.y+8,vx:(Math.random()-.3)*t.fall.dir*150,vy:-Math.random()*120,l:.7,c:i<5?'#d9a65c':'#4f9a4a'})
   if(gold){t.gold=0;const g0=20+2*S.axe;S.gold+=g0;pops.push({x:t.x,y:t.y-50,t:'Golden tree! +'+g0+' gold',l:1.6});$('hint').textContent='Golden tree! +'+g0+' gold.';for(let i=0;i<14;i++)parts.push({x:t.x,y:t.y-10,vx:(Math.random()-.5)*180,vy:-Math.random()*160,l:.9,c:i%2?'#ffd34d':'#fff3b0'});if(au&&mus){tone(988,au.currentTime,.12,'square',.04);tone(1319,au.currentTime+.1,.25,'square',.04)}}
   // timber combo: fell 10 trees in a row (each within 5s of the last) while you are playing, not on autopilot, for a wood burst
-  if(!helper&&!auto){streak=S.t-lastFell<5?streak+1:1;lastFell=S.t;if(streak>=10){const b=25+10*S.axe;gain+=b;streak=0;pops.push({x:t.x,y:t.y-50,t:'TIMBER! +'+b,l:1.6});$('hint').textContent='Timber combo! +'+b+' wood.';for(let i=0;i<12;i++)parts.push({x:t.x,y:t.y-6,vx:(Math.random()-.5)*200,vy:-Math.random()*170,l:.9,c:i%2?'#d9a65c':'#ffe9a8'});if(au&&mus){tone(523,au.currentTime,.1,'square',.04);tone(659,au.currentTime+.08,.1,'square',.04);tone(784,au.currentTime+.16,.22,'square',.04)}}else if(streak>1)pops.push({x:t.x,y:t.y-48,t:'Combo '+streak+'/10',l:1})}}
- S.wood+=gain;if(vis)pops.push({x:t.x,y:t.y-30,t:'+'+gain,l:.9});
+  if(!helper&&!auto&&!rush){streak=S.t-lastFell<5?streak+1:1;lastFell=S.t;if(streak>=10){const b=25+10*S.axe;gain+=b;streak=0;pops.push({x:t.x,y:t.y-50,t:'TIMBER! +'+b,l:1.6});$('hint').textContent='Timber combo! +'+b+' wood.';for(let i=0;i<12;i++)parts.push({x:t.x,y:t.y-6,vx:(Math.random()-.5)*200,vy:-Math.random()*170,l:.9,c:i%2?'#d9a65c':'#ffe9a8'});if(au&&mus){tone(523,au.currentTime,.1,'square',.04);tone(659,au.currentTime+.08,.1,'square',.04);tone(784,au.currentTime+.16,.22,'square',.04)}}else if(streak>1)pops.push({x:t.x,y:t.y-48,t:'Combo '+streak+'/10',l:1})}}
+ if(rush&&!helper)rushHit(t);
+ S.wood+=gain;if(vis&&!rush)pops.push({x:t.x,y:t.y-30,t:'+'+gain,l:.9});
  if(au&&mus&&(vis||!helper))tone(t.dead?90:150+Math.random()*30,au.currentTime,t.dead?.3:.08,(helper?'sine':'triangle'),helper?.04:.08);
  ui();
 }
 const nearest=(x,y,r,ng)=>{let b=null,bd=r;for(const t of trees){if(t.dead||(ng&&t.gold>0))continue;const d=Math.hypot(t.x-x,t.y-(y-6));if(d<bd){bd=d;b=t}}return b};
 
+// ---- Timber Rush: 90 seconds, same axe for everyone, points for skill ----
+let rush=null;const RT=90,spd=()=>rush?4:S.speed;
+function startRush(){if(rush){endRush(true);return}
+ closeMenu();clearInput();placing=null;moving=null;inCave=false;auto=false;idle=0;P.x=320;P.y=215;P.tx=null;
+ for(const t of trees)if(Math.hypot(t.x-320,t.y-215)<620){t.dead=false;t.hp=4;t.fall=null;t.grow=1;t.gold=0;t.regrow=0;if(S.cut[t.i]===1)delete S.cut[t.i]}
+ rush={t:RT+3,pts:0,chain:0,best:0,last:-9,felled:0};goldT=8;$('rushb').textContent='✕ Stop';$('hint').textContent='Chop fast. Fell trees back to back to build a multiplier.'}
+function endRush(quit){const r=rush;rush=null;holding=false;$('rushb').textContent='⏱ Rush';goldT=40;save();
+ if(quit||!r.pts){$('hint').textContent='Rush stopped.';return}
+ const g0=Math.round(r.pts/60);S.gold+=g0;ui();save();$('hint').textContent='Time! '+r.pts.toLocaleString()+' points, '+r.felled+' trees, best chain '+r.best+'. +'+g0+' gold.';
+ if(au&&mus)[523,659,784,1047].forEach((q,i)=>tone(q,au.currentTime+i*.09,.25,'square',.05));
+ if(window.GlowScores)GlowScores.submit({game:'little-lumberjack',score:r.pts,mode:'rush',label:'Timber Rush'})}
+function rushHit(t){const r=rush,gold=t.wasGold;r.pts+=2;if(!t.dead)return;
+ r.felled++;r.chain=r.t<r.last-0&&r.last-r.t<4.5?r.chain+1:1;r.last=r.t;r.best=Math.max(r.best,r.chain);const m=Math.min(5,1+Math.floor(r.chain/3)),p=(gold?150:20)*m;r.pts+=p;t.regrow=13+Math.random()*6;
+ pops.push({x:t.x,y:t.y-48,t:'+'+p+(m>1?'  ×'+m:''),l:1.1})}
+function rushHud(){const r=rush,go=r.t>RT,left=Math.min(RT,Math.ceil(r.t)),m=Math.min(5,1+Math.floor(r.chain/3)),alive=r.last-r.t<4.5,cx=W/2;
+ g.save();g.textAlign='center';g.fillStyle='rgba(20,16,10,.66)';g.beginPath();g.roundRect(cx-92,34,184,50,14);g.fill();
+ g.fillStyle='#fff8e6';g.font='600 22px Fredoka, sans-serif';g.fillText(r.pts.toLocaleString(),cx-38,62);g.fillStyle=left<=10?'#ff8a70':'#ffd34d';g.fillText(left+'s',cx+50,62);
+ g.fillStyle='#ffffff30';g.fillRect(cx-78,72,156,5);g.fillStyle=left<=10?'#ff8a70':'#8ac46f';g.fillRect(cx-78,72,156*Math.max(0,Math.min(1,r.t/RT)),5);
+ if(m>1&&alive){g.font='600 20px Fredoka, sans-serif';g.lineWidth=4;g.strokeStyle='#3b2a1a';g.strokeText('×'+m,cx,108);g.fillStyle='#ffd34d';g.fillText('×'+m,cx,108)}
+ if(go){g.font='600 64px Fredoka, sans-serif';g.lineWidth=8;g.strokeStyle='#3b2a1a';const n=String(Math.ceil(r.t-RT));g.strokeText(n,cx,H*.36);g.fillStyle='#fff8e6';g.fillText(n,cx,H*.36)}
+ g.restore()}
+$('rushb').onclick=startRush;
 let last=performance.now();
 function loop(now){
  if(document.hidden){last=now;requestAnimationFrame(loop);return}
@@ -345,7 +369,7 @@ function loop(now){
   const gv=!!(S.grinder&&!inCave&&stump(P.x,P.y,52));if($('grindb').hidden===gv)$('grindb').hidden=!gv;if(!gv&&gh){gh=false;holding=false}
   const pv=!!placing&&tq.matches;if(pv!==pbs){pbs=pv;$('pbar').hidden=!pv;document.body.classList.toggle('placing',pv)}}
  // autopilot: after a few idle seconds the lumberjack gets on with things
- if(!autoOn||Object.values(keys).some(v=>v)||placing||joy.on||(!auto&&(holding||P.tx!=null)))idle=0;else idle+=dt;
+ if(!autoOn||rush||Object.values(keys).some(v=>v)||placing||joy.on||(!auto&&(holding||P.tx!=null)))idle=0;else idle+=dt;
  if(idle>4&&!auto){auto=true;$('hint').textContent='Autopilot on. Move or tap to take over.'}
  if(auto)autoStep(dt);
  // move
@@ -356,10 +380,11 @@ function loop(now){
   if(d<6)P.tx=null;else{dx=ex/d;dy=ey/d}
  }
  const m=Math.hypot(dx,dy);
- if(m){const sp=S.boots?190:140;P.x+=dx/m*sp*dt;P.y+=dy/m*sp*dt;if(dx)P.face=dx>0?1:-1}
+ if(m){const sp=rush?180:S.boots?190:140;P.x+=dx/m*sp*dt;P.y+=dy/m*sp*dt;if(dx)P.face=dx>0?1:-1}
  if(inCave){P.x=Math.max(30,Math.min(610,P.x));P.y=Math.max(70,Math.min(412,P.y))}else{P.x=Math.max(-770,Math.min(1410,P.x));P.y=Math.max(-490,Math.min(920,P.y))}
  // chop
  const tgt=(inCave||gh)?null:nearest(P.x+P.face*12,P.y,48);
+ if(rush){rush.t-=dt;if(rush.t>RT)holding=false;if(rush.t<=0)endRush()}
  const chopping=holding&&tgt;
  const stp=!tgt&&S.grinder&&!inCave?stump(P.x,P.y,52):null;
  if(holding&&stp)$('hint').textContent='Grinding the stump...';
@@ -368,11 +393,11 @@ function loop(now){
  else if(holding)$('hint').textContent='Chop chop!';
  if(chopping){
   P.swing+=dt*(10+S.speed*1.5);P.cd-=dt;
-  if(P.cd<=0){hit(tgt,S.axe+(S.gaxe?3:0)+(S.daxe?6:0));P.cd=.5/(1+.25*(S.speed-1))}
+  if(P.cd<=0){hit(tgt,S.axe+(S.gaxe?3:0)+(S.daxe?6:0));P.cd=.5/(1+.25*(spd()-1))}
   if(tgt.x>P.x)P.face=1;else if(tgt.x<P.x-4)P.face=-1;
  }else if(holding&&inCave){P.swing+=dt*(10+S.speed*1.5);P.cd-=dt;const f=foeNear();if(f&&P.cd<=0){hitFoe(f);P.cd=.5/(1+.25*(S.speed-1))}}else if(holding&&stp){P.swing+=dt*10;P.cd-=dt;if(P.cd<=0){grind(stp);P.cd=.35}}else{P.swing*=.8;P.cd=Math.min(P.cd,0)}
  // helpers
- for(const h of helpers){
+ for(const h of rush?[]:helpers){
   if(!h.t||h.t.dead||h.t.gold>0)h.t=nearest(h.x,h.y,9999,1);
   if(!h.t)continue;
   const ex=h.t.x-h.x,ey=h.t.y+8-h.y,d=Math.hypot(ex,ey);
@@ -383,9 +408,10 @@ function loop(now){
  // reseed a thinned forest: up to 20 saplings per day, never near buildings or the cave
  if(Math.floor(S.t/120)!==Math.floor((S.t-dt)/120)&&trees.length<TOTAL*.85){let n=0;for(let i=gone.length;i--&&n<20;){const t=gone[i];if(blockedAt(t.x,t.y)||Math.hypot(t.x-CAVE.x,t.y-CAVE.y)<60||Math.hypot(t.x-P.x,t.y-P.y)<40)continue;gone.splice(i,1);Object.assign(t,{dead:false,hp:4,grow:0,regrow:0,fall:null,g:0});delete S.cut[t.i];trees.push(t);n++}if(n)$('hint').textContent=n+' saplings sprouted in the forest.'}
  // golden tree: every minute or so a nearby tree glows gold for 20s
- if(!inCave){goldT-=dt;if(goldT<=0){goldT=55+Math.random()*35;const c=trees.filter(t=>!t.dead&&!t.fall&&onScr(t.x,t.y)&&Math.hypot(t.x-P.x,t.y-P.y)>90);if(c.length){const t=c[Math.floor(Math.random()*c.length)];t.gold=20;$('hint').textContent='A golden tree is glowing nearby! Chop it before it fades.';if(au&&mus)tone(1175,au.currentTime,.3,'sine',.05)}}}
+ if(!inCave){goldT-=dt;if(goldT<=0){goldT=rush?9+Math.random()*4:55+Math.random()*35;const c=trees.filter(t=>!t.dead&&!t.fall&&onScr(t.x,t.y)&&Math.hypot(t.x-P.x,t.y-P.y)>90);if(c.length){const t=c[Math.floor(Math.random()*c.length)];t.gold=20;$('hint').textContent='A golden tree is glowing nearby! Chop it before it fades.';if(au&&mus)tone(1175,au.currentTime,.3,'sine',.05)}}}
  for(const t of trees)if(t.gold>0){t.gold-=dt;if(t.gold<=0&&!t.dead)$('hint').textContent='The golden glow faded.'}
  if(inCave){if(P.y>398&&Math.abs(P.x-320)<45){const E=entOf(realm);inCave=false;P.x=E.x;P.y=E.y+55;P.tx=null}}
+ else if(rush){}
  else if(Math.hypot(P.x-GATE.x,P.y-GATE.y-10)<22){enter(1)}
  else if(ENT.some(e=>Math.hypot(P.x-e.x,P.y-e.y-10)<24)){enter(ENT.find(e=>Math.hypot(P.x-e.x,P.y-e.y-10)<24).r)}
  else if(homeDoor()){startHome(homeDoor())}
@@ -450,15 +476,15 @@ function bld(b,tm){
   g.fillStyle='#8a5a2b';g.fillRect(x+22,y-46,12,20);g.fillStyle='#4a90c8';g.fillRect(x-36,y,16,14);g.fillRect(x+20,y,16,14);g.fillStyle='#3b2a1a';g.fillRect(x-8,y+16,16,26);break;
  }
 }
-function draw(tm){g.setTransform(RES,0,0,RES,0,0);camX=Math.max(-784,Math.min(784,P.x-320));camY=Math.max(-514,Math.min(514,P.y-210));if(inCave){camX=camY=0;drawCave(tm);return}
+function draw(tm){g.setTransform(RES,0,0,RES,0,0);if(inCave){W=640;H=420;camX=camY=0;g.fillStyle='#14131f';g.fillRect(0,0,VW,VH);g.setTransform(RES*CK,0,0,RES*CK,RES*CX,RES*CY);g.save();g.beginPath();g.rect(0,0,W,H);g.clip();drawCave(tm);g.restore();return}W=VW;H=VH;camX=Math.max(-784,Math.min(1424-W,P.x-W/2));camY=Math.max(-514,Math.min(934-H,P.y-H/2));
  g.fillStyle='#8fc36a';g.fillRect(0,0,W,H);
  
  g.translate(-camX,-camY);
  // dirt clearing
  for(let ty=Math.floor(camY/TS);ty<=Math.floor((camY+H)/TS);ty++)for(let tx=Math.floor(camX/TS);tx<=Math.floor((camX+W)/TS);tx++)g.drawImage(tile(tx,ty),tx*TS,ty*TS,TS+1,TS+1);
  const items=[];
- trees.forEach(t=>{if(Math.abs(t.x-camX-320)<360&&Math.abs(t.y-camY-210)<260){t.occ=!t.dead&&t.y+10>P.y&&t.y-P.y<46&&Math.abs(t.x-P.x)<26*t.s;items.push({y:t.y+10,f:()=>treeN(t,tm)})}});
- pick.forEach(k=>{if(!k.got&&Math.abs(k.x-camX-320)<360&&Math.abs(k.y-camY-210)<260)items.push({y:k.y,f:()=>pk(k,tm)})});
+ trees.forEach(t=>{if(Math.abs(t.x-camX-W/2)<W/2+40&&Math.abs(t.y-camY-H/2)<H/2+50){t.occ=!t.dead&&t.y+10>P.y&&t.y-P.y<46&&Math.abs(t.x-P.x)<26*t.s;items.push({y:t.y+10,f:()=>treeN(t,tm)})}});
+ pick.forEach(k=>{if(!k.got&&Math.abs(k.x-camX-W/2)<W/2+40&&Math.abs(k.y-camY-H/2)<H/2+50)items.push({y:k.y,f:()=>pk(k,tm)})});
  items.push({y:CAVE.y+16,f:cavedraw});
  items.push({y:GATE.y+26,f:()=>gatedraw(tm)});
  ENT.forEach(e=>items.push({y:e.y+16,f:()=>entdraw(e,tm)}));
@@ -478,17 +504,18 @@ function draw(tm){g.setTransform(RES,0,0,RES,0,0);camX=Math.max(-784,Math.min(78
  if(fx&&day>.1){const R=160;for(let cx=Math.floor(camX/R);cx<=Math.floor((camX+W)/R);cx++)for(let cy=Math.floor(camY/R);cy<=Math.floor((camY+H)/R);cy++){const h=((cx*73856093)^(cy*19349663))>>>0,px=cx*R+h%140,py=cy*R+((h>>>8)%140),a=(.5+.5*Math.sin(tm*.4+h%7))*day;if(h&1){g.fillStyle='rgba(255,240,170,'+(.05*a).toFixed(3)+')';g.beginPath();g.ellipse(px,py,46,28,.4,0,7);g.fill()}}}
  g.setTransform(RES,0,0,RES,0,0);
  if(fx&&day>.2){g.fillStyle='rgba(255,236,160,'+(.055*day).toFixed(3)+')';for(let i=0;i<4;i++){const bx=((i*210+tm*5)%(W+260))-130,w=44+i*9;g.beginPath();g.moveTo(bx,0);g.lineTo(bx+w,0);g.lineTo(bx-90+w,H);g.lineTo(bx-90,H);g.fill()}}
- if(!vig){vig=g.createRadialGradient(320,210,140,320,210,400);vig.addColorStop(0,'rgba(8,28,16,0)');vig.addColorStop(1,'rgba(8,28,16,.3)')}
+ if(!vig){vig=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.34,W/2,H/2,Math.hypot(W,H)*.53);vig.addColorStop(0,'rgba(8,28,16,0)');vig.addColorStop(1,'rgba(8,28,16,.3)')}
  g.fillStyle=vig;g.fillRect(0,0,W,H);
  const c=Math.cos((S.t%120)/120*6.2832),dark=Math.max(0,Math.min(.62,(.25-c)*.7));
  isNight=dark>.2;setClock((dark>.2?'🌙':'☀️')+' Day '+(Math.floor(S.t/120)+1));
- if(dark>.01){dg.setTransform(RES/2,0,0,RES/2,0,0);dg.globalCompositeOperation='source-over';dg.clearRect(0,0,W,H);dg.fillStyle='rgba(12,18,56,'+dark+')';dg.fillRect(0,0,W,H);dg.globalCompositeOperation='destination-out';
+ if(rush)rushHud();
+ if(dark>.01&&!rush){dg.setTransform(RES/2,0,0,RES/2,0,0);dg.globalCompositeOperation='source-over';dg.clearRect(0,0,W,H);dg.fillStyle='rgba(12,18,56,'+dark+')';dg.fillRect(0,0,W,H);dg.globalCompositeOperation='destination-out';
   const L=(x,y,r)=>{const q=dg.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba(0,0,0,.9)');q.addColorStop(1,'rgba(0,0,0,0)');dg.fillStyle=q;dg.fillRect(x-r,y-r,2*r,2*r)};
   for(const k of ['fire','lamp','cabin','house']){const p=S.built[k];if(p)L(p.x-camX,p.y-8-camY,k==='fire'?90:k==='lamp'?80:60)}
   for(const o of S.more)if(o.id==='lamp'||o.id==='fire')L(o.x-camX,o.y-8-camY,o.id==='fire'?90:80);
   L(P.x-camX,P.y-10-camY,70);for(const t of trees)if(t.gold>0&&!t.dead)L(t.x-camX,t.y-6-camY,60);
   g.setTransform(1,0,0,1,0,0);g.drawImage(dk,0,0,cv.width,cv.height);g.setTransform(RES,0,0,RES,0,0);
-  g.fillStyle='#ffe98a';for(let i=0;i<(fx===2?14:fx===1?5:0);i++){const a=S.t*.4+i*7;g.globalAlpha=dark*(.5+.5*Math.sin(S.t*3+i));g.fillRect(320+Math.sin(a*.7+i)*260,215+Math.cos(a*.5+i*2)*160,2,2)}g.globalAlpha=1}
+  g.fillStyle='#ffe98a';for(let i=0;i<(fx===2?14:fx===1?5:0);i++){const a=S.t*.4+i*7;g.globalAlpha=dark*(.5+.5*Math.sin(S.t*3+i));g.fillRect(W/2+Math.sin(a*.7+i)*W*.4,H/2+Math.cos(a*.5+i*2)*H*.4,2,2)}g.globalAlpha=1}
 }
 
 // UI
@@ -534,7 +561,20 @@ const GOODS={boots:50,charm:60,gaxe:150,fox:120,tonic:50,fert:35,map:60,daxe:400
 addBtn($('tp'),'sell',()=>{let v=0;for(const k in S.inv)v+=VAL[k]*S.inv[k];if(v){S.gold+=v;S.inv={};$('hint').textContent='Sold for '+v+' gold!'}});
 for(const k in GOODS)addBtn($('tp'),k,()=>{if((CONS[k]||!S[k])&&S.gold>=GOODS[k]){S.gold-=GOODS[k];if(CONS[k])useCons(k);else{S[k]=1;$('hint').textContent='Bought!'}}});
 ['sell','boots','charm','gaxe','fox','tonic','fert','map','daxe','crown'].forEach(k=>btns[k].g=1);
-baseRes=Math.max(1,Math.min(window.devicePixelRatio||1,Math.min(screen.width,screen.height)<700?1.5:2));setRes(baseRes);
+// phones held upright: the forest fills the screen instead of a strip across the top
+function view(){
+ const tall=mq.matches&&innerHeight>innerWidth*1.15,menu=document.body.classList.contains('menu');let w=640,h=420;
+ if(tall){const cw=document.documentElement.clientWidth-12,top=cv.parentElement.getBoundingClientRect().top+scrollY+(cv.parentElement.querySelector('.top').offsetHeight||38)+4,pad=parseFloat(getComputedStyle(document.documentElement).paddingBottom)||0;
+  const room=menu?innerHeight*(document.body.classList.contains('sheet-q')?.72:.5)-58:innerHeight-top-8-pad,ch=Math.max(200,room),k=.84;w=Math.round(cw/k);h=Math.min(900,Math.round(ch/k));
+  cv.style.width=cw+'px';cv.style.height=Math.round(h*k)+'px';cv.style.maxHeight='none'}
+ else cv.style.width=cv.style.height=cv.style.maxHeight='';
+ document.body.classList.toggle('tall',tall);
+ CK=Math.min(w/640,h/420);CX=(w-640*CK)/2;CY=(h-420*CK)/2;
+ baseRes=tall?.84*Math.max(1,Math.min(2,window.devicePixelRatio||1)):Math.max(1,Math.min(window.devicePixelRatio||1,Math.min(screen.width,screen.height)<700?1.5:2));
+ if(w!==VW||h!==VH||!view.did){view.did=1;VW=w;VH=h;setRes(fx?baseRes:Math.min(1,baseRes))}}
+view();for(const e of['resize','orientationchange','pageshow'])addEventListener(e,()=>{view();setTimeout(view,300)});
+new MutationObserver(view).observe(document.body,{attributes:true,attributeFilter:['class']});
+
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(au&&au.state==='running')au.suspend()}else{last=performance.now();ema=16.7;lowT=0;if(au&&mus)au.resume()}});
 syncVill();ui();setInterval(save,5000);
 if(tq.matches)$('hint').textContent='Drag on the map to walk. Hold the chop button next to a tree.';
@@ -554,7 +594,7 @@ const ch=$('chop');
 ch.addEventListener('pointerdown',e=>{e.preventDefault();try{ch.setPointerCapture(e.pointerId)}catch(_){};const c=ctx();if(c==='Talk'||c==='Trade')doAct(c);else{holding=true;ch.classList.add('on')}});
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>ch.addEventListener(n,()=>{holding=false;ch.classList.remove('on')}));
 ch.addEventListener('keydown',e=>{if(e.code==='Space')e.preventDefault()});
-const cpos=e=>{lastC={clientX:e.clientX,clientY:e.clientY};const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
+const cpos=e=>{lastC={clientX:e.clientX,clientY:e.clientY};const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*VW/r.width,y=(e.clientY-r.top)*VH/r.height;return inCave?[(x-CX)/CK,(y-CY)/CK]:[x,y]};
 cv.addEventListener('pointermove',e=>{[mx,my]=cpos(e)});
 cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')mx=null});
 function cvDown(e){
@@ -603,7 +643,7 @@ const tw=document.createElement('div');tw.id='toasts';tw.setAttribute('aria-live
 const toast=h=>{const e=document.createElement('div');e.className='toast';e.innerHTML=h;tw.appendChild(e);setTimeout(()=>e.remove(),4200)};
 // panel
 const box=document.createElement('div');box.innerHTML='<h2>Goals</h2><div class="gstats" id="gst"></div><div id="gl"></div><label class="gopt"><input type="checkbox" id="rainOpt"> Rain showers</label>';
-if(window.GlowScores){const ps=document.createElement('style');ps.textContent='.postscore{display:block;width:100%;min-height:48px;margin:8px 0;padding:0 14px;font:800 1rem system-ui,sans-serif;color:#12091c;background:#ffcf88;border:0;border-radius:12px;cursor:pointer;box-shadow:0 3px 0 #0006}.postscore:active{transform:translateY(2px)}';document.head.appendChild(ps);const pb=document.createElement('button');pb.type='button';pb.className='postscore';pb.textContent='\uD83C\uDFC6 Post my score to the arcade';pb.onclick=()=>{GlowScores.submit({game:'little-lumberjack',score:Math.floor(S.stat.wood),label:'Little Lumberjack'})};box.insertBefore(pb,box.querySelector('#gl'))}
+if(window.GlowScores){const ps=document.createElement('style');ps.textContent='.postscore{display:block;width:100%;min-height:48px;margin:8px 0;padding:0 14px;font:800 1rem system-ui,sans-serif;color:#12091c;background:#ffcf88;border:0;border-radius:12px;cursor:pointer;box-shadow:0 3px 0 #0006}.postscore:active{transform:translateY(2px)}';document.head.appendChild(ps);const pb=document.createElement('button');pb.type='button';pb.className='postscore';pb.textContent='\uD83C\uDFC6 Post my lifetime wood';pb.onclick=()=>{GlowScores.submit({game:'little-lumberjack',score:Math.floor(S.stat.wood),label:'Little Lumberjack'})};box.insertBefore(pb,box.querySelector('#gl'));const rb=document.createElement('button');rb.type='button';rb.className='postscore';rb.textContent='\u23F1 Timber Rush: high scores';rb.onclick=()=>GlowScores.board({game:'little-lumberjack',mode:'rush',label:'Timber Rush'});pb.after(rb)}
 $('reset').before(box);const ro=$('rainOpt');ro.checked=!S.rainOff;ro.onchange=()=>{S.rainOff=!ro.checked;save()};
 let sig='';
 const fmt=n=>Math.floor(n).toLocaleString();
@@ -660,6 +700,8 @@ render();
  .shead b{flex:1;font-size:1.05rem}
  .shead button{min-height:38px;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:600 .85rem 'Fredoka','Trebuchet MS',sans-serif;cursor:pointer}
  .shead .x{background:var(--accent);border-color:var(--accent);color:#fff}
+  body.tall #chop{width:104px;height:104px;font-size:1rem}body.tall #grindb{width:74px;height:74px;right:calc(var(--hr,12px) + 116px);font-size:.8rem}
+ body.tall .top button.wood{font-size:.76rem;padding:3px 4px}
  body.roomy #chop{top:calc(var(--cb) + 16px);bottom:auto;width:112px;height:112px;font-size:1rem}
  body.roomy #grindb{top:calc(var(--cb) + 40px);bottom:auto;width:80px;height:80px;right:calc(var(--hr,12px) + 124px);font-size:.85rem}
  body.roomy .hint{top:calc(var(--cb) + 16px);bottom:auto;max-width:calc(var(--cw,100vw) - 250px);font-size:.9rem;padding:6px 10px}
