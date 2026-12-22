@@ -21,11 +21,12 @@ function wayAt(step){
   const t=step*run.step,q=run.wander;
   return [1.45*Math.sin(t*.64+q)+.55*Math.sin(t*1.42+q*2),1.25*Math.sin(t*.53+q*3)+.6*Math.sin(t*1.26+1)];
 }
-function startRun(kind){
+const dailyRun=()=>window.GlowScores&&GlowScores.daily?GlowScores.daily('solar-drift'):null;
+function startRun(kind,daily=null){
   if(dialog.open){closingForAction=true;dialog.close();}
   const track=TRACKS[kind],step=60/track.bpm/4,lead=track.count*3;
-  let seed=kind==='saturn-sprint'?20461:Math.floor(Math.random()*1e9);
-  run={kind,step,lead,pos:-lead,rate:1,stamp:performance.now(),heard:-lead-1,t:-lead*step,z:-lead*step*10,speed:30,x:0,y:0,tx:0,ty:0,
+  let seed=kind==='saturn-sprint'?20461:daily?daily.seed:Math.floor(Math.random()*1e9);
+  run={kind,daily,reseed(n){seed=(daily.seed^Math.imul(n+1,2654435761))>>>0;},step,lead,pos:-lead,rate:1,stamp:performance.now(),heard:-lead-1,t:-lead*step,z:-lead*step*10,speed:30,x:0,y:0,tx:0,ty:0,
     shields:3,hits:0,safe:0,stars:0,streak:0,gates:0,near:0,points:0,things:[],zones:[],ride:[],lights:[],hills:[0],row:4,over:0,paused:false,
     shake:0,flash:0,boom:0,thump:0,low:0,full:kind==='saturn-sprint'?0:1,sparks:[],pops:[],lean:0,count:4,level:0,wander:0,frameTime:16,
     rand(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296;}};
@@ -130,6 +131,7 @@ function putRock(z,at,[wx,wy],size,room,aim=null,sway=0){
 // Lay the next half-beat of tunnel. Only ever called about two seconds ahead.
 function addRow(){
   const p=run.row;run.row+=2;
+  if(run.daily)run.reseed(p);   // each row has its own dice, so the way you fly never changes what everyone else meets
   const S=rideAt(p),s=p-S.step0,bar=Math.floor(s/16),b=s%16,z=rideZ(p),beat=b%4===0,L=S.level,r=run.rand,list=run.things;
   if(beat||S.name!=='calm')run.lights.push({z,strong:b===0});
   const way=wayAt(p),star=()=>list.push({type:'star',x:way[0],y:way[1],z,at:p,r:.3});
@@ -149,7 +151,7 @@ function addRow(){
   if(!shower&&bar%2===1&&beat)star();
   if(edge)return;
   const room=Math.max(.42,.68-.05*L),count=shower?(beat?4:2):beat?Math.min(7,3+L*.9):Math.min(5,1+L*.6);
-  for(let i=0;i<Math.floor(count);i++)putRock(z,p,way,.36+r()*(.42+Math.min(.22,L*.04)),room,beat&&!i?[run.tx,run.ty]:null,L>0&&r()<.35?.7+L*.15:0);
+  for(let i=0;i<Math.floor(count);i++)putRock(z,p,way,.36+r()*(.42+Math.min(.22,L*.04)),room,beat&&!i?(run.daily?[way[0]*.4,way[1]*.4]:[run.tx,run.ty]):null,L>0&&r()<.35?.7+L*.15:0);
 }
 
 /* ---- where the song is ---- */
@@ -515,14 +517,14 @@ function runFrame(time){
 }
 function pauseRun(){if(mode==='run'&&run&&!run.over)run.paused=true;}
 function showResults(){
-  const kind=run.kind,score=runScore(),old=ship.best[kind]||0,record=score>old;
+  const kind=run.kind,daily=run.daily,score=runScore(),old=ship.best[kind]||0,record=score>old;
   if(record)ship.best[kind]=score;
   save();
   const finished=settleMissions();
   const line=kind==='saturn-sprint'?run.t.toFixed(1)+' seconds · '+run.gates+' rings · '+run.stars+' stars':number(run.z)+' distance · '+run.stars+' stars · '+run.near+' close calls';
-  openDialog(RUNS[kind].name,'<p class="big-score">'+number(score)+'</p><p class="centre">'+line+'</p><p class="centre">'+(record?(old?'New best! It was '+number(old)+'.':'Your first score on the board.'):'Your best is '+number(old)+'.')+'</p>'+(kind==='saturn-sprint'&&run.finished?'<p class="centre">'+ghostLine()+'</p>':'')+finished.map(m=>'<p class="centre"><strong>Mission complete: '+m.name+' · +'+number(m.points)+'</strong></p>').join('')+
+  openDialog(run.daily?'Today’s Asteroid Run':RUNS[kind].name,'<p class="big-score">'+number(score)+'</p><p class="centre">'+line+'</p><p class="centre">'+(record?(old?'New best! It was '+number(old)+'.':'Your first score on the board.'):'Your best is '+number(old)+'.')+'</p>'+(kind==='saturn-sprint'&&run.finished?'<p class="centre">'+ghostLine()+'</p>':'')+finished.map(m=>'<p class="centre"><strong>Mission complete: '+m.name+' · +'+number(m.points)+'</strong></p>').join('')+
     '<div class="stack-buttons">'+(window.GlowScores&&score>0?'<button class="primary" data-do="post">🏆 Post my score</button>':'')+'<button data-do="again">Fly it again</button><button data-do="leave">Back to the ship</button></div>');
-  const act={post:async()=>{await postScore(kind,score);if(mode==='run'){showRunMenuAfterPost(kind);}},again:()=>startRun(kind),leave:()=>enterMode('flight')};
+  const act={post:async()=>{await postScore(daily?daily.mode:kind,score);if(mode==='run'){showRunMenuAfterPost(kind);}},again:()=>startRun(kind,daily&&dailyRun()),leave:()=>enterMode('flight')};
   for(const b of dialog.querySelectorAll('[data-do]'))b.onclick=()=>{closingForAction=true;dialog.close();act[b.dataset.do]();};
   sound(finished.length?'mission':'scan');save();
 }
@@ -534,7 +536,8 @@ function ghostLine(){
 }
 function showRunMenuAfterPost(){enterMode('flight');openRuns();}
 function openRuns(){
-  openDialog('Arcade runs',Object.entries(RUNS).filter(([,r])=>!r.burst).map(([id,r])=>'<div class="run-card"><h3>'+r.name+'</h3><p class="track">♫ '+TRACKS[id].title+' <span>'+TRACKS[id].style+'</span></p><p>'+r.blurb+'</p><p class="cap">YOUR BEST · '+number(ship.best[id]||0)+'</p><div class="routes"><button class="primary" data-run="'+id+'">Start</button>'+(window.GlowScores?'<button data-board="'+id+'">High scores</button>':'')+'</div></div>').join(''));
+  openDialog('Arcade runs',Object.entries(RUNS).filter(([,r])=>!r.burst).map(([id,r])=>'<div class="run-card"><h3>'+r.name+'</h3><p class="track">♫ '+TRACKS[id].title+' <span>'+TRACKS[id].style+'</span></p><p>'+r.blurb+'</p><p class="cap">YOUR BEST · '+number(ship.best[id]||0)+'</p><div class="routes"><button class="primary" data-run="'+id+'">Start</button>'+(window.GlowScores?'<button data-board="'+id+'">High scores</button>':'')+'</div>'+(id==='asteroid-run'&&dailyRun()?'<p>Today’s run is the same tunnel for everyone, with its own board. It changes at midnight.</p><div class="routes"><button class="primary" data-daily="go">Today’s run</button><button data-daily="board">Today’s board</button></div>':'')+'</div>').join(''));
+  for(const b of dialog.querySelectorAll('[data-daily]'))b.onclick=async()=>{const d=dailyRun();if(b.dataset.daily==='go'){startRun('asteroid-run',d);return;}dialog.close();await GlowScores.board({game:'solar-drift',mode:d.mode,label:'Today’s Asteroid Run'});openRuns();};
   for(const b of dialog.querySelectorAll('[data-run]'))b.onclick=()=>startRun(b.dataset.run);
   for(const b of dialog.querySelectorAll('[data-board]'))b.onclick=async()=>{dialog.close();await GlowScores.board({game:'solar-drift',mode:b.dataset.board,label:RUNS[b.dataset.board].name});openRuns();};
 }
