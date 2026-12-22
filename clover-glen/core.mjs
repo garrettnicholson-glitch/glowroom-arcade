@@ -1,3 +1,4 @@
+import {enterFair} from './fair.mjs';
 import {herdDestination,inHill} from './herd-routes.mjs';
 import {communityOrder,discoverValley} from './community.mjs';
 import {dogWaypoint} from './navigation.mjs';
@@ -32,6 +33,7 @@ else if(id==='reward'){if(!s.dog.reward)return 'Give Bramble a command and wait 
 else if(id==='command:roam'||id==='command:follow'){s.dog.mode=id.split(':')[1];s.dog.target=null;s.dog.assisting=false;s.dog.commandTimer=0;msg=s.dog.mode==='roam'?'Off you go, Bramble. Have a little wander!':'At ease, Bramble. Follow along.'}
 else if(id.startsWith('command:')){let m=id.split(':')[1];if(m==='gather'&&s.dog.xp<2)return 'Practice Come twice to learn Gather.';if(m==='drive'&&s.dog.xp<5)return 'Practice and reward Bramble to level 5 first.';s.dog.mode=m;s.dog.crossing=null;s.dog.commandTimer=0;s.dog.reward=false;s.dog.praised=false;msg=m==='come'?'Bramble, come!':m==='gather'?'Bramble circles out to gather the flock.':'Choose a highlighted gate.'}
 else if(id.startsWith('gate:')){let k=id.split(':')[1];if(k==='hill'&&!s.bought.hill)return 'Repair the Heather Hill path at the stall · 100 coins.';s.gates[k]=!s.gates[k];msg=`${k==='yard'?'Collection':k==='pen'?'Night pen':'Heather Hill'} gate ${s.gates[k]?'opened':'closed'}.`}
+else if(id==='fair')msg=enterFair(s);
 return msg;}
 // Axis-segment fences include physical gaps; all moving characters use the same collisions.
 export function fences(s){let f=[];function line(x1,z1,x2,z2){f.push({x1,z1,x2,z2})}line(8,-8,24,-8);line(24,-8,24,9);line(8,9,24,9);line(8,-8,8,-3.3);line(8,3.3,8,9);if(!s.gates.yard)line(8,-3.3,8,3.3);line(-24,18,-18,18);line(-12,18,-7,18);line(-24,18,-24,29);line(-24,29,-7,29);line(-7,18,-7,29);if(!s.gates.pen)line(-18,18,-12,18);line(-28,-27,-19,-27);line(-13,-27,-5,-27);if(!s.gates.hill)line(-19,-27,-13,-27);return f;}
