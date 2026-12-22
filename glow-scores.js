@@ -6,6 +6,9 @@
      GlowScores.top(game, mode, n)                  -> Promise of [{initials, score}]; a mode ending in * (like "obsidian-*") matches every mode with that start
      GlowScores.modes(game)                         -> Promise of the modes that have scores, most-played first
      GlowScores.champions()                         -> Promise of {game:{initials,score}}, best score per game in any mode
+     GlowScores.daily(game)                         -> {day, mode, seed, rng(salt)}: today's challenge. Everyone gets the same seed until midnight
+                                                       Ontario time; submit with that mode and it lands on today's own board
+     GlowScores.mine(game)                          -> the best score this device has finished a run with (0 if none)
    game must be a folder id: clover-glen, little-lumberjack, solar-drift, bramble, dragon-eater,
    epoch-warfront, moonlight-pop, star-eater, terms-and-collisions, neon-nova-84, puppy-adventure. mode is optional text like "hard" (max 24 chars). */
 (function(){
@@ -21,6 +24,13 @@
  function localAdd(g,m,ini,sc){var a=lsGet(localKey(g,m),[]);a.push({initials:ini,score:sc});a.sort(function(x,y){return y.score-x.score});lsSet(localKey(g,m),a.slice(0,10))}
  function timeout(ms){var c=new AbortController();setTimeout(function(){c.abort()},ms);return c.signal}
  function headers(c,extra){var h={apikey:c.key,Authorization:'Bearer '+c.key};for(var k in extra)h[k]=extra[k];return h}
+ // ---- daily challenge: one seed a day for everyone, on Ontario time ----
+ function today(){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}catch(e){return new Date(Date.now()-5*36e5).toISOString().slice(0,10)}}
+ function hash(t){var h=2166136261;for(var i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+ function rng(seed){var a=seed>>>0;return function(){a=(a+0x6D2B79F5)|0;var t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
+ function daily(game){var d=today(),seed=hash(game+'|'+d);return{day:d,mode:'daily-'+d,seed:seed,rng:function(salt){return rng(hash(seed+'|'+(salt==null?'':salt)))}}}
+ function mine(game){return Number(lsGet('glow-mine-'+game,0))||0}
+ function remember(game,mode,score){if(score>mine(game))lsSet('glow-mine-'+game,score);if(mode.indexOf('daily-')===0)lsSet('glow-daily-'+game,mode.slice(6))}
  function dedupe(rows,n){var seen={},out=[];for(var i=0;i<rows.length&&out.length<n;i++){var r=rows[i];if(seen[r.initials])continue;seen[r.initials]=1;out.push({initials:r.initials,score:Number(r.score)})}return out}
  function top(game,mode,n){
   n=n||10;var c=cfg();
@@ -35,9 +45,9 @@
  }
  function modes(game){
   var c=cfg();
-  function fromLocal(){var out=[],pre='glow-scores-'+game+'-';try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf(pre)===0&&lsGet(k,[]).length)out.push(k.slice(pre.length))}}catch(e){}return out}
+  function fromLocal(){var out=[],pre='glow-scores-'+game+'-';try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf(pre)===0&&k.indexOf(pre+'daily-')!==0&&lsGet(k,[]).length)out.push(k.slice(pre.length))}}catch(e){}return out}
   if(!c)return Promise.resolve(fromLocal());
-  return fetch(c.url+'/rest/v1/scores?select=mode&game=eq.'+encodeURIComponent(game)+'&limit=1000',{headers:headers(c),signal:timeout(6000)}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(rows){var n={},o=[];rows.forEach(function(r){n[r.mode]=(n[r.mode]||0)+1});for(var m in n)o.push(m);o.sort(function(a,b){return n[b]-n[a]});return o}).catch(function(){return fromLocal()});
+  return fetch(c.url+'/rest/v1/scores?select=mode&game=eq.'+encodeURIComponent(game)+'&limit=1000',{headers:headers(c),signal:timeout(6000)}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(rows){var n={},o=[];rows.forEach(function(r){n[r.mode]=(n[r.mode]||0)+1});for(var m in n)if(m.indexOf('daily-')!==0)o.push(m);o.sort(function(a,b){return n[b]-n[a]});return o}).catch(function(){return fromLocal()});
  }
  function champions(){
   var c=cfg();if(!c)return Promise.resolve({});
@@ -78,6 +88,7 @@
  function submit(o){
   return new Promise(function(done){
    var score=Math.max(0,Math.round(Number(o.score)||0)),mode=o.mode||'',game=o.game;
+   if(score>0)remember(game,mode,score);
    var c=openCard(),card=c.card;
    card.appendChild(el('h2',null,o.label||'Your score'));card.appendChild(el('div','gs-big',fmt(score)));
    if(score<=0){card.textContent='';renderBoard(card,game,mode,o.label,null,null,done,c.close);return}
@@ -102,5 +113,5 @@
    setTimeout(function(){try{inp.focus();inp.select()}catch(e){}},50);
   });
  }
- window.GlowScores={submit:submit,board:board,modes:modes,champions:champions,top:function(g,m,n){return top(g,m,n).then(function(r){return r.rows})}};
+ window.GlowScores={daily:daily,mine:mine,submit:submit,board:board,modes:modes,champions:champions,top:function(g,m,n){return top(g,m,n).then(function(r){return r.rows})}};
 })();
