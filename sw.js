@@ -22,7 +22,7 @@ self.addEventListener('fetch', e => {
   const saved = () => caches.match(r, { ignoreSearch: true });
   const began = Date.now(), live = fetch(r, { cache: 'no-cache' }).then(res => {
     if (Date.now() - began < 1500) weak = 0;
-    if (res.status === 200) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r, copy)); }
+    if (res.status === 200) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(u.origin + u.pathname, copy)); /* one copy per page, whatever ?challenge link opened it */ }
     return res;
   });
   // one bar of signal: after 3.5 seconds use the saved copy if there is one, and let the download finish for next time
