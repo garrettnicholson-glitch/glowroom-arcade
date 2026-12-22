@@ -46,6 +46,7 @@
       .card p { margin: 0 0 10px; font-weight: 700; color: var(--ink-soft); font-size: 16px; line-height: 1.45; }
       .card p b { color: var(--ink); }
       .big-btn { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 28px; cursor: pointer; border: none; border-radius: 999px; padding: 18px 40px; min-height: 84px; width: 100%; background: var(--grass); color: #fff; box-shadow: 0 5px 0 var(--grass-dark); touch-action: manipulation; position: relative; z-index: 5; }
+      .cancel-btn.day { width:100%; border-color:#9775fa; background:#9775fa; color:#fff; }
       .big-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--grass-dark); }
       .place-btns { display: grid; gap: 12px; margin-top: 6px; }
       .place-btn { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 23px; cursor: pointer; border: 3px solid var(--line); border-radius: 18px; padding: 14px 18px; min-height: 80px; background: var(--panel); color: var(--ink); text-align: left; display: flex; align-items: center; gap: 14px; touch-action: manipulation; width: 100%; }
@@ -173,6 +174,7 @@
           <h2 id="rushTitle">⏱️ PUPPY RUSH!</h2>
           <div id="rushBody"></div>
           <button class="big-btn" id="rushGo" type="button">GO!</button>
+          <button class="cancel-btn day" id="rushDay" type="button" hidden></button>
           <button class="cancel-btn" id="rushCancel" type="button">Not now</button>
         </div>
       </div>
@@ -573,28 +575,35 @@
           var was=Math.ceil(rush.t); rush.t-=dt; if(rush.comboT>0){ rush.comboT-=dt; if(rush.comboT<=0){ rush.n=0; rush.mult=1; } }
           if(Math.ceil(rush.t)!==was && rush.t<=10 && rush.t>0) tone(880,0.08,"square",0.08);
           rush.goldT-=dt;
-          if(!golden && rush.goldT<=0 && sceneKey!=="inside"){ golden={x:wrapX(player.x+(Math.random()<0.5?-1:1)*(350+Math.random()*350)),y:535,t:11,key:sceneKey}; sndSparkle(); }
+          if(!golden && rush.goldT<=0 && sceneKey!=="inside"){ golden={x:wrapX(player.x+(rush.rnd()<0.5?-1:1)*(350+rush.rnd()*350)),y:535,t:11,key:sceneKey}; sndSparkle(); }
           if(golden){ golden.t-=dt; var gy=riding?player.y+72:player.y;
             if(golden.key===sceneKey && !flying && wrapDist(player.x,gy,golden.x,golden.y)<46) grabGolden();
             else if(golden.t<=0||golden.key!==sceneKey){ golden=null; rush.goldT=6; } }
           if(rush.t<=0) endRush();
         } else { saveT-=dt; if(saveT<=0){ saveT=5; save(); } }
       }
-      function grabGolden(){ if(!golden||!rush) return; burst(golden.x,golden.y-20,["#ffd43b","#fff3b0","#ffa94d"],26,190); sndGood(); award("golden",golden.x,golden.y-70); golden=null; rush.goldT=7+Math.random()*5; }
+      function grabGolden(){ if(!golden||!rush) return; burst(golden.x,golden.y-20,["#ffd43b","#fff3b0","#ffa94d"],26,190); sndGood(); award("golden",golden.x,golden.y-70); golden=null; rush.goldT=7+rush.rnd()*5; }
 
       // ---------- PUPPY RUSH: 90 seconds, same fresh world for everybody, posts to the arcade scoreboard ----------
-      var rushOverlay=document.getElementById("rushOverlay"), shopOverlay=document.getElementById("shopOverlay"), rushBody=document.getElementById("rushBody"), rushGo=document.getElementById("rushGo"), rushCancel=document.getElementById("rushCancel"), rushTitle=document.getElementById("rushTitle");
+      var rushOverlay=document.getElementById("rushOverlay"), shopOverlay=document.getElementById("shopOverlay"), rushBody=document.getElementById("rushBody"), rushGo=document.getElementById("rushGo"), rushCancel=document.getElementById("rushCancel"), rushTitle=document.getElementById("rushTitle"), rushDay=document.getElementById("rushDay");
+      // Today's Rush: everyone starts in the same land that day and meets the same golden bones, with its own board
+      var LANDS=[["meadow","🌳 THE MEADOW"],["forest","🌲 THE BIG FOREST"],["lake","🏖️ BLUE LAKE"],["snow","❄️ SNOW WORLD"],["candy","🍭 CANDY LAND"]], rushDaily=null;
+      function todayRush(){ return window.GlowScores&&GlowScores.daily?GlowScores.daily("puppy-adventure"):null; }
+      function landOf(d){ return LANDS[d.seed%LANDS.length]; }
+      function drawDay(){ var d=todayRush(); if(!d) return; rushDay.hidden=false; rushDay.textContent="📅 TODAY'S RUSH: "+landOf(d)[1]; }
       function rushCard(){
-        if(rush||cardOpen) return; pending=null;
+        if(rush||cardOpen) return; pending=null; rushDaily=null; drawDay();
         rushTitle.textContent="⏱️ PUPPY RUSH!";
         rushBody.innerHTML="<p><b>90 seconds. Grab EVERYTHING!</b></p><p>Trees, birds, bones, treasure, stars and dirt piles all give points. Go fast to build a <b>COMBO up to x5</b>. Chase the <b>✨ golden bones</b>!</p><p>Your best: <b>"+rushBest.toLocaleString("en-US")+"</b></p>";
         rushGo.textContent="GO!"; rushCancel.textContent="Not now"; rushOverlay.hidden=false;
       }
-      function startRush(){
+      function startRush(day){
         rushOverlay.hidden=true; if(rush) return; save();
+        rushDaily=day===true||(day!==false&&rushDaily)?todayRush():null;
         stash={scenes:scenes,sceneKey:sceneKey,ww:WORLD_W,player:player,puppy:puppy,wood:wood,feathers:feathers,bone:boneCount,gems:gems,won:wonShown,inside:insideFrom,cam:camX,weather:weather,weatherT:weatherT,day:dayClock};
         riding=false; flying=false;
-        resetGame(); rush={t:RUSH_T,score:0,n:0,mult:1,best:1,comboT:0,log:{},goldT:5}; golden=null; puppy.hat=stash.puppy.hat; toastEl.classList.remove("show"); document.getElementById("startHint").style.display="none";
+        resetGame(); rush={t:RUSH_T,score:0,n:0,mult:1,best:1,comboT:0,log:{},goldT:5,day:rushDaily,rnd:rushDaily?rushDaily.rng("gold"):Math.random}; golden=null; puppy.hat=stash.puppy.hat;
+        if(rushDaily){ var lk=landOf(rushDaily)[0]; if(scenes[lk]&&lk!=="meadow"){ sceneKey=lk; var pod=scenes[lk].pods[0]; player.x=pod.x+80; player.y=pod.y+75; puppy.x=player.x-45; puppy.y=player.y+18; camX=clamp(player.x-W/2,0,WORLD_W-W); } } toastEl.classList.remove("show"); document.getElementById("startHint").style.display="none";
         weather="clear"; weatherT=999; rainbowT=0; dayClock=40; setBtns(); updateHUD();
         sndWhoosh(); floater(player.x,player.y-150,"GO GO GO! 🐶","#ffd43b");
       }
@@ -608,10 +617,10 @@
         var big=document.createElement("div"); big.className="rushbig"; big.textContent=r.score.toLocaleString("en-US"); rushBody.appendChild(big);
         var pz=document.createElement("p"); pz.textContent="Best combo x"+r.best+". You won "+prize+" gems 💎"; rushBody.appendChild(pz);
         var rows=document.createElement("div"); rows.className="rushrows"; Object.keys(r.log).sort(function(a,b){ return r.log[b]*PTS[b]-r.log[a]*PTS[a]; }).slice(0,5).forEach(function(k){ var d=document.createElement("div"),l=document.createElement("span"),v=document.createElement("span"); l.textContent=WHAT[k]||k; v.textContent="x"+r.log[k]; d.appendChild(l); d.appendChild(v); rows.appendChild(d); }); rushBody.appendChild(rows);
-        rushGo.textContent="PLAY AGAIN"; rushCancel.textContent="Back to my world";
+        rushGo.textContent="PLAY AGAIN"; rushCancel.textContent="Back to my world"; if(r.day) rushDay.hidden=true; else drawDay();
         function show(){ cardOpen=false; rushOverlay.hidden=false; }
         cardOpen=true;
-        if(r.score>0 && window.GlowScores) setTimeout(function(){ GlowScores.submit({game:"puppy-adventure",score:r.score,mode:"rush",label:"Puppy Rush"}).then(show,show); },700); else show();
+        if(r.score>0 && window.GlowScores) setTimeout(function(){ GlowScores.submit(r.day?{game:"puppy-adventure",score:r.score,mode:r.day.mode,label:"Today's Puppy Rush"}:{game:"puppy-adventure",score:r.score,mode:"rush",label:"Puppy Rush"}).then(show,show); },700); else show();
       }
       function setBtns(){ ["rushBtn","shopBtn","topBtn"].forEach(function(id){ document.getElementById(id).disabled=!!rush; }); }
 
@@ -657,7 +666,7 @@
         return true;
       }
       onTap(document.getElementById("rushBtn"), rushCard);
-      onTap(rushGo, startRush);
+      onTap(rushGo, startRush); onTap(rushDay, function(){ startRush(true); });
       onTap(rushCancel, function(){ rushOverlay.hidden=true; });
       onTap(document.getElementById("shopBtn"), function(){ if(rush) return; drawShop(); shopOverlay.hidden=false; });
       onTap(document.getElementById("shopClose"), function(){ shopOverlay.hidden=true; });
