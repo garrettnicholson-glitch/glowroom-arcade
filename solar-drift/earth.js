@@ -5,6 +5,7 @@
 const EARTH_WONDERS=[{id:'stonehenge',name:'Stonehenge'},{id:'pyramid',name:'the Great Pyramid'},{id:'amazon',name:'the Amazon'},{id:'falls',name:'Angel Falls'},
   {id:'reef',name:'the Great Barrier Reef'},{id:'everest',name:'Mount Everest'},{id:'wall',name:'the Great Wall'},{id:'sequoia',name:'the giant sequoias'}];
 const WONDER_COUNT=EARTH_WONDERS.length;
+const SIGHTS={earth:EARTH_WONDERS.map(w=>({...w,full:w.id}))};
 
 /* ---- people ---- */
 const SKINS=['#f6d2b8','#e8b48f','#c98b62','#9a6340','#6e4429','#f1c7a3'];

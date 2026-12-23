@@ -183,7 +183,7 @@ function surfaceStep(dt){
   walk.vx+=(push*RUN_SPEED-walk.vx)*Math.min(1,dt*(walk.grounded?11:5));
   if(push)walk.dir=push;
   if(held('jump')&&walk.grounded&&!still){walk.vy=w.jump;walk.grounded=false;sound('jump');}
-  if(!held('jump')&&walk.vy>w.jump*.45)walk.vy-=w.gravity*1.6*dt;   // let go early for a smaller hop
+  if(!held('jump')&&!walk.boost&&walk.vy>w.jump*.45)walk.vy-=w.gravity*1.6*dt;   // let go early for a smaller hop
   const before=walk.y;
   walk.x=((walk.x+walk.vx*dt)%LAP+LAP)%LAP;
   if(walk.grounded){
@@ -193,7 +193,7 @@ function surfaceStep(dt){
   if(!walk.grounded){
     walk.vy=Math.max(-420,walk.vy-w.gravity*dt);walk.y+=walk.vy*dt;
     const floor=footing(walk.x,Math.max(before,walk.y));
-    if(walk.vy<=0&&walk.y<=floor||walk.y<w.height(walk.x)){walk.y=Math.max(floor,w.height(walk.x));if(walk.vy<-150)puff(walk.x,walk.y);walk.vy=0;walk.grounded=true;}
+    if(walk.vy<=0&&walk.y<=floor||walk.y<w.height(walk.x)){walk.y=Math.max(floor,w.height(walk.x));if(walk.vy<-150)puff(walk.x,walk.y);walk.vy=0;walk.grounded=true;walk.boost=false;}
   }
   walk.run+=((walk.grounded?Math.min(1,Math.abs(walk.vx)/RUN_SPEED):0)-walk.run)*Math.min(1,dt*14);
   walk.cam+=(walk.y-walk.cam)*Math.min(1,dt*3.6);
@@ -205,6 +205,8 @@ function surfaceStep(dt){
     if(o.roam&&!still){o.home??=o.x;o.x=o.home+Math.sin(walk.t*.35)*46;o.dir=Math.cos(walk.t*.35)<0?-1:1;}
     else if(o.npc&&!walk.busy&&Math.abs(arc(o.x,walk.x))<120)o.dir=arc(walk.x,o.x)<0?-1:1;
   }
+  // Geysers, updrafts and flares throw you up when you step on them.
+  if(walk.grounded&&!still)for(const o of walk.things)if(o.launch&&Math.abs(arc(o.x,walk.x))<13&&Math.abs(walk.y-w.height(o.x))<8){walk.vy=o.launch;walk.grounded=false;walk.boost=true;sound('jump');break;}
   for(const b of walk.bits)if(Math.abs(arc(b.x,walk.x))<17&&Math.abs(b.alt-(walk.y+20))<27){
     b.got=true;ship.bits.push(b.id);sound('star',ship.bits.length);
   }
@@ -312,7 +314,7 @@ function surfaceFrame(time){
   $('walkAct').classList.toggle('ready',!!o);
   if(walk.flash>0){ctx.fillStyle='rgba(255,255,255,'+walk.flash*(ship.reduced?.3:.9)+')';ctx.fillRect(0,0,width,height);}
   const here=DOGS.filter(d=>d.home===w.name),found=here.filter(d=>ship.dogs.includes(d.id)).length;
-  setText('walkName',w.name);setText('walkSub','Dogs '+found+' of '+here.length+(walk.key==='earth'?' · Wonders '+ship.wonders.length+' of '+WONDER_COUNT:'')+' · Stars '+(walk.total-walk.bits.length)+' of '+walk.total);
+  setText('walkName',w.name);setText('walkSub','Dogs '+found+' of '+here.length+(SIGHTS[walk.key]?.length?(walk.key==='earth'?' · Wonders ':' · Sights ')+sightsFound(walk.key)+' of '+SIGHTS[walk.key].length:'')+' · Stars '+(walk.total-walk.bits.length)+' of '+walk.total);
   const main=nextStep(currentMission()),side=sideLine();setText('walkMission',main?'Mission: '+stepText(main):'');setText('walkQuest',side?'★ Side quest: '+side:'');$('walkQuest').hidden=!side;
 }
 function caveShape(spot,s,a,b,high,flat,w){
@@ -335,7 +337,7 @@ function drawGround(spot,s,cx,cy,w){
   for(let d=0;d<=3.5*GLOBE;d+=5){const x=from+d,[px,py]=spot(x,w.height(x));d?ctx.lineTo(px,py):ctx.moveTo(px,py);}
   ctx.strokeStyle=w.rim;ctx.lineWidth=5*s;ctx.lineJoin='round';ctx.stroke();
   ctx.lineTo(cx,cy+GLOBE*s);ctx.closePath();ctx.fillStyle=g;ctx.fill();
-  for(const m of GROUND_MARKS){
+  if(!w.puff)for(const m of GROUND_MARKS){
     const h=w.height(m.x),[x,y,a]=spot(m.x,h-m.deep);if(Math.abs(a)>1.5||x<-30||x>width+30||y>height+30)continue;
     ctx.save();ctx.translate(x,y);ctx.rotate(a);oval(ctx,0,0,m.r*s*1.5,m.r*s*.8,'rgba(25,10,50,.17)');oval(ctx,0,m.r*s*.22,m.r*s*1.3,m.r*s*.6,'rgba(255,240,255,.07)');ctx.restore();
   }
