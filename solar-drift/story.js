@@ -1,7 +1,7 @@
 /* Solar Drift: side quests, space dogs, pockets and what they are worth. Rules only, no drawing. */
 'use strict';
-const STORY_DEFAULTS={quests:{},items:[],balls:[],dogs:[],dog:null,landed:[],bits:[],paid:{},bonus:0,track:null,noodleLeft:null};
-const DONE=99, LANDING_POINTS=150, QUEST_POINTS=300, DOG_POINTS=250, BIT_POINTS=5, BONUS_CAP=3000, NOODLE_TIME=90;
+const STORY_DEFAULTS={quests:{},items:[],balls:[],dogs:[],dog:null,landed:[],bits:[],paid:{},bonus:0,track:null,noodleLeft:null,wonders:[]};
+const DONE=99, LANDING_POINTS=150, QUEST_POINTS=300, DOG_POINTS=250, BIT_POINTS=5, BONUS_CAP=3000, NOODLE_TIME=90, WONDER_POINTS=50;
 const DOGS=[
   {id:'rufus',name:'Rufus',home:'The Moon',line:'A little black poodle. Runs the whole cave.'},
   {id:'biscuit',name:'Biscuit',home:'The Moon',line:'Guards the old lander. From what? Nobody knows.'},
@@ -9,6 +9,8 @@ const DOGS=[
   {id:'moose',name:'Moose',home:'Mars',line:'Tiny. Has not been told.'},
   {id:'noodle',name:'Noodle',home:'Mars',line:'Front half is very brave. Back half is catching up.'},
   {id:'dusty',name:'Dusty',home:'Mars',line:'Was white once. Found a canyon.'},
+  {id:'mango',name:'Mango',home:'Earth',line:'Lives in the jungle. Smells like it too.'},
+  {id:'blizzard',name:'Blizzard',home:'Earth',line:'A husky who thinks snow is for digging.'},
   {id:'comet',name:'Comet',home:'Out in space',line:'Fastest dog alive, as long as nobody stops her.'},
   {id:'orbit',name:'Orbit',home:'Out in space',line:'Mostly round. Entirely happy.'}
 ];
@@ -18,6 +20,7 @@ const QUESTS={
   golf:{name:'Very Serious Golf',giver:'grutt',steps:['Find Grutt’s three golf balls on the Moon.','Take the golf balls back to Grutt.']},
   noodles:{name:'Hot Noodles',giver:'zizi',steps:['Take the noodles to Grutt on the Moon.']},
   tourist:{name:'Say Cheese',giver:'mimsy',steps:['Scan Olympus Mons from Mars orbit.','Meet Mimsy on top of Olympus Mons.']},
+  moonrock:{name:'Rock Collector',giver:'ollie',steps:['Bring Ollie a rock from the Moon.','Take the Moon rock to Ollie on Earth.']},
   speeding:{name:'Do You Know How Fast',giver:'pud',steps:['Find Captain Pud in space and settle up.']}
 };
 const questStage=id=>ship.quests[id]||0;
@@ -71,8 +74,8 @@ function sideLine(){
 }
 function extraPoints(){
   const landings=ship.landed.length*LANDING_POINTS,quests=Object.values(ship.paid).reduce((a,b)=>a+b,0);
-  const dogs=ship.dogs.length*DOG_POINTS,bits=ship.bits.length*BIT_POINTS;
-  return {landings,quests,dogs,bits,bonus:ship.bonus,total:landings+quests+dogs+bits+ship.bonus};
+  const dogs=ship.dogs.length*DOG_POINTS,bits=ship.bits.length*BIT_POINTS,wonders=ship.wonders.length*WONDER_POINTS;
+  return {landings,quests,dogs,bits,wonders,bonus:ship.bonus,total:landings+quests+dogs+bits+wonders+ship.bonus};
 }
 // Make whatever was saved safe to use.
 function tidyStory(){
@@ -83,7 +86,7 @@ function tidyStory(){
     ship.best={};ship.runsVersion=2;
     for(const kind of ['saturn-sprint','asteroid-run'])try{localStorage.removeItem('glow-scores-solar-drift-'+kind);}catch{}
   }
-  for(const key of ['items','balls','dogs','landed','bits'])ship[key]=Array.isArray(ship[key])?[...new Set(ship[key])]:[];
+  for(const key of ['items','balls','dogs','landed','bits','wonders'])ship[key]=Array.isArray(ship[key])?[...new Set(ship[key])]:[];
   for(const key of ['quests','paid'])ship[key]=ship[key]&&typeof ship[key]==='object'&&!Array.isArray(ship[key])?{...ship[key]}:{};
   ship.dogs=ship.dogs.filter(id=>DOGS.some(d=>d.id===id));
   if(!ship.dogs.includes(ship.dog))ship.dog=ship.dogs.at(-1)||null;

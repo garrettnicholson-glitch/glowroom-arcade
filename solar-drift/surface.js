@@ -249,7 +249,7 @@ function surfaceFrame(time){
   const spot=(x,alt)=>{const a=arc(x,walk.x)/GLOBE,r=(GLOBE+alt)*s;return [cx+Math.sin(a)*r,cy-Math.cos(a)*r,a];};
   const place=(x,alt,draw)=>{const [px,py,a]=spot(x,alt);if(Math.abs(a)>1.75||px<-150*s||px>width+150*s)return;ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.scale(s,s);draw(ctx,t);ctx.restore();};
   // Hazy hills behind, turning more slowly.
-  for(const [k,alt,colour] of walk.key==='moon'?[[.55,64,'#231d48'],[.75,34,'#383163']]:[[.5,96,'#a6476a'],[.72,52,'#8a3659']]){
+  for(const [k,alt,colour] of w.hills||(walk.key==='moon'?[[.55,64,'#231d48'],[.75,34,'#383163']]:[[.5,96,'#a6476a'],[.72,52,'#8a3659']])){
     ctx.fillStyle=colour;ctx.beginPath();
     for(let a=-1.7;a<=1.7;a+=.03){const q=a+turn*k,h=alt+22*Math.sin(q*5)+13*Math.sin(q*11+1)+7*Math.sin(q*23),r=(GLOBE+h)*s;ctx.lineTo(cx+Math.sin(a)*r,cy-Math.cos(a)*r);}
     ctx.lineTo(cx,cy);ctx.fill();
@@ -262,7 +262,9 @@ function surfaceFrame(time){
     for(const [x,h,c] of [[1692,20,'#8ff0e4'],[1782,30,'#b98cff'],[1808,17,'#ff8fd2'],[1895,25,'#8ff0e4']])place(x,w.height(x),p=>{p.fillStyle=c;p.beginPath();p.moveTo(-5,2);p.lineTo(-2,-h);p.lineTo(5,2);p.fill();oval(p,0,-h*.5,h*.9,h*.9,'rgba(160,230,255,.10)');});
   }
   drawGround(spot,s,cx,cy,w);
+  w.under?.(spot,s,t);
   for(const [x,wide,alt] of w.ledges)place(x,alt,p=>{
+    if(w.ledge){w.ledge(p,wide,alt);return;}
     p.fillStyle=w.ground[2];p.beginPath();p.moveTo(-wide/2,0);p.quadraticCurveTo(-wide*.36,17,0,21);p.quadraticCurveTo(wide*.36,17,wide/2,0);p.fill();
     box(p,-wide/2-2,-2,wide+4,9,4.5,w.ground[1]);box(p,-wide/2,-2.5,wide,3.6,1.8,w.rim);
   });
@@ -286,6 +288,7 @@ function surfaceFrame(time){
     }
     place(walk.x,walk.y,p=>{oval(p,0,0,10,2.2,'rgba(10,5,30,.25)');drawAstronaut(p,{t,dir:walk.dir,run:walk.run,air:walk.grounded?0:1});});
   }
+  w.over?.(spot,s,t);
   for(const o of walk.things){
     if(o.front&&visible(o))place(o.x,w.height(o.x),o.draw);
     if(o.cover)place(o.x,w.height(o.x),o.cover);
@@ -309,7 +312,7 @@ function surfaceFrame(time){
   $('walkAct').classList.toggle('ready',!!o);
   if(walk.flash>0){ctx.fillStyle='rgba(255,255,255,'+walk.flash*(ship.reduced?.3:.9)+')';ctx.fillRect(0,0,width,height);}
   const here=DOGS.filter(d=>d.home===w.name),found=here.filter(d=>ship.dogs.includes(d.id)).length;
-  setText('walkName',w.name);setText('walkSub','Dogs '+found+' of '+here.length+' · Stars '+(walk.total-walk.bits.length)+' of '+walk.total);
+  setText('walkName',w.name);setText('walkSub','Dogs '+found+' of '+here.length+(walk.key==='earth'?' · Wonders '+ship.wonders.length+' of '+WONDER_COUNT:'')+' · Stars '+(walk.total-walk.bits.length)+' of '+walk.total);
   const main=nextStep(currentMission()),side=sideLine();setText('walkMission',main?'Mission: '+stepText(main):'');setText('walkQuest',side?'★ Side quest: '+side:'');$('walkQuest').hidden=!side;
 }
 function caveShape(spot,s,a,b,high,flat,w){
