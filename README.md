@@ -33,3 +33,11 @@ Settings → Pages → Deploy from branch → `main` / root. (Free GitHub Pages 
 
 ## Install as an app
 The arcade is a web app (manifest + service worker). On Android/Chrome an install button appears in the hub's top-left corner; on iPhone use Share, then Add to Home Screen. Pages are fetched fresh when online and fall back to saved copies offline. Bump `CACHE` in `sw.js` only if you need to force-clear saved copies.
+
+## Star Eater online
+
+"Play online" in Star Eater opens a waiting room for real players. With two or more people a countdown starts, and up to 6 play one live match with computer stars filling the galaxy. The hub shows "1 WAITING" over the cabinet, and `star-eater/play.html?online=1` opens straight into the waiting room.
+
+- `glow-link.js`: one live connection (Supabase Realtime broadcast, no database table) that any game can use. The comment at the top shows how.
+- `star-eater/online.js`: the waiting room, the match and the results. One phone runs the match and the rest follow it. If that phone leaves, the next one takes over.
+- The free Supabase plan allows 100 live messages a second for the whole arcade. A full match uses about 60 (`RATE` and `INRATE` in `online.js`), so two full matches at once would go over.

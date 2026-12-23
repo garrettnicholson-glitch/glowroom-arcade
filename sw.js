@@ -4,7 +4,7 @@
    only same-site GET requests are handled, the score database is a different site. */
 const CACHE = 'glowroom-v1', SLOW = 3500;
 let weak = 0; // time of the last stalled download: for a minute after one, stop waiting around for the rest
-const SHELL = ['./', 'index.html', 'arcade.css', 'fit.js', 'glow-config.js', 'glow-scores.js', 'hub-live.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const SHELL = ['./', 'index.html', 'arcade.css', 'fit.js', 'glow-config.js', 'glow-scores.js', 'glow-link.js', 'hub-live.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

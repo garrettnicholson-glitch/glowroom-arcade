@@ -5,11 +5,13 @@
 (function () {
   'use strict';
   const cfg = window.GLOW_SCORES || {};
-  const TOPIC = 'realtime:glowroom-hub';
+  const TOPIC = 'realtime:glowroom-hub', WAITROOM = 'realtime:glowroom-star-eater'; // also listens (never talks) to Star Eater's waiting room, for the sign over its cabinet
   const KINDS = ['egg', 'pie', 'confetti', 'highfive', 'wave'];
   const MAX_OTHERS = 24, EXPIRE = 9000, KEEPALIVE = 2500, SEND_EVERY = 200;
   const Live = { id: '', others: new Map(), peace: false, bounds: { w: 180, h: 400 }, onprank: null, onchange: null, getMe: null };
   window.GlowLive = Live;
+  const waiting = new Map();
+  Live.waiting = () => { const t = Date.now(); for (const [id, at] of waiting) if (t - at > 7500) waiting.delete(id); return waiting.size; };
 
   const rid = () => { const a = new Uint8Array(6); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach((_, i) => a[i] = Math.random() * 256); return Array.from(a, b => (b % 36).toString(36)).join(''); };
   Live.id = rid();
@@ -38,9 +40,11 @@
     };
     me.onmessage = ev => {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m && m.topic === WAITROOM && m.event === 'broadcast' && m.payload && m.payload.payload) { const p = m.payload.payload, id = String(p.i || ''); if (/^[a-z0-9]{8}$/.test(id)) { if (m.payload.event === 'w') { if (waiting.size < 30) waiting.set(id, Date.now()); } else if (m.payload.event === 'b') waiting.delete(id); else if (m.payload.event === 'g' && Array.isArray(p.p)) p.p.slice(0, 6).forEach(q => q && waiting.delete(String(q[0]))); } return; }
       if (!m || m.topic !== TOPIC) return;
       if (m.event === 'phx_reply' && m.ref === '1') {
-        if (m.payload && m.payload.status === 'ok') { open = true; retry = 0; sent = null; startTimers(); sendPos(true); }
+        if (m.payload && m.payload.status === 'ok') { open = true; retry = 0; sent = null; startTimers(); sendPos(true);
+          raw({ topic: WAITROOM, event: 'phx_join', payload: { config: { broadcast: { ack: false, self: false }, presence: { enabled: false, key: '' }, postgres_changes: [], private: false }, access_token: cfg.key }, ref: 'w1', join_ref: 'w1' }); }
         else { joinFailed = Date.now() + 300000; try { me.close(); } catch (e) {} }   // server said no: leave it alone for 5 minutes
         return;
       }

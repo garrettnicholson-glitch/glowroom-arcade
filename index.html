@@ -232,7 +232,7 @@ function openDaily(){if(sbOpen||going)return;sbOpen=true;pkShown=false;sbReq++;f
  for(const c of GAMES){if(!DAILY.has(c.id))continue;const li=mk('li','dl'),b=mk('button','dlgo'+(didDaily[c.id]?' ok':''),didDaily[c.id]?'\u2713 Again':'Play');b.type='button';b.style.setProperty('--g',c.col);b.onclick=()=>{closeBoard();launch(c)};li.appendChild(mk('span',null,c.name));li.appendChild(b);sbList.appendChild(li)}
  const s=GlowScores.streak();sbNote.textContent=(s.n?s.n+(s.n===1?' day':' days')+' in a row'+(s.today?'.':'. Finish one today to keep it.')+(s.best>s.n?' Best: '+s.best+'.':''):'Finish one run a day to start a streak.')+' New ones at midnight.'}
 $('dly').onclick=openDaily;
-function drawDaily(c,top){if(!DAILY.has(c.id))return;const done=didDaily[c.id];drawText('DAILY',c.cx,top-7,done?'#6d6490':Math.sin(T*3+c.i)>-.3?'#ffd84a':'#ff7be5')}
+function drawDaily(c,top){const wn=c.id==='star-eater'&&window.GlowLive&&GlowLive.waiting?GlowLive.waiting():0;if(wn){drawText(wn+' WAITING',c.cx,top-7,Math.sin(T*5)>-.3?'#7dff9a':'#ffffff');return}if(!DAILY.has(c.id))return;const done=didDaily[c.id];drawText('DAILY',c.cx,top-7,done?'#6d6490':Math.sin(T*3+c.i)>-.3?'#ffd84a':'#ff7be5')}
 function drawCab(c,isNear){
  const x=c.x,b=c.base,top=b-46,col=c.col,pulse=.5+.5*Math.sin(T*3+c.i*1.7);
  g.fillStyle='#1b1332';g.fillRect(x,top,36,46);
