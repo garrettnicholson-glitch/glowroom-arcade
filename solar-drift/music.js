@@ -21,7 +21,12 @@ const MOODS={
   run:{cut:5200,drums:1.15,echo:.24},
   moon:{cut:1900,drums:.35,echo:.55},
   mars:{cut:3400,drums:1,echo:.34},
-  earth:{cut:2800,drums:.75,echo:.4}
+  earth:{cut:2800,drums:.75,echo:.4},
+  ice:{cut:2100,drums:.45,echo:.62},
+  fire:{cut:4200,drums:1.1,echo:.3},
+  dark:{cut:1500,drums:.4,echo:.66},
+  gas:{cut:2500,drums:.55,echo:.72},
+  sun:{cut:5200,drums:1.2,echo:.34}
 };
 function create(ctx,destination,seed=Math.random()*1e9){
   const rand=()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296;};

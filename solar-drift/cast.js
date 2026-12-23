@@ -91,6 +91,21 @@ const DOG_LOOKS={
   comet:{coat:'#f2f4ff',dark:'#a9b2d8',light:'#ffffff',ear:'long',len:13,size:1,legs:1.22,collar:'#ff7a5c',patch:'#8b96c6'},
   mango:{coat:'#f2b84b',dark:'#b47a22',light:'#ffe2a0',ear:'flop',len:12,size:1,collar:'#ff5f8f'},
   blizzard:{coat:'#c9d0de',dark:'#5d6478',light:'#ffffff',ear:'point',len:12,size:1.05,collar:'#ff7a3c',mask:'#ffffff',patch:'#7d8498',curl:true},
+  sunny:{coat:'#ffcf4a',dark:'#c98a1a',light:'#fff2b8',ear:'point',len:10,size:.9,collar:'#ff3b3b'},
+  toast:{coat:'#c98a5a',dark:'#7a4a2a',light:'#f0c89a',ear:'flop',len:11,size:.95,collar:'#4fb3ff',patch:'#6a3a1a'},
+  sizzle:{coat:'#e8a040',dark:'#a8601e',light:'#ffd88a',ear:'bat',len:7,size:.7,collar:'#7ddc93'},
+  pebble:{coat:'#9a9394',dark:'#5a5456',light:'#d8d2d2',ear:'flop',len:8,size:.75,legs:.7,fat:1.35,collar:'#ffd35c'},
+  ember:{coat:'#e8c440',dark:'#a8822a',light:'#fff0a0',ear:'point',len:11,size:.95,collar:'#8f6bff',patch:'#e06a2a'},
+  frosty:{coat:'#eef4ff',dark:'#9fb0cc',light:'#ffffff',ear:'long',len:11,size:1,collar:'#4fb3ff',curl:true},
+  magnet:{coat:'#a39585',dark:'#5e5246',light:'#d8ccbe',ear:'point',len:12,size:1,collar:'#7ddcff'},
+  shadow:{coat:'#3a3440',dark:'#1a1620',light:'#6a6070',ear:'point',len:12,size:1.05,legs:1.1,collar:'#b98cff'},
+  sprinkles:{coat:'#ffffff',dark:'#b8d0dc',light:'#ffffff',ear:'flop',len:9,size:.8,collar:'#ff6f91',patch:'#9fe0ff'},
+  drizzle:{coat:'#c9873a',dark:'#7a4a1a',light:'#f0c080',ear:'long',len:16,size:.88,legs:.68,collar:'#7dffe0'},
+  valentine:{coat:'#e8d2c0',dark:'#a88a74',light:'#ffffff',ear:'flop',len:10,size:.9,collar:'#ff5f8f',patch:'#ffffff'},
+  bubbles:{coat:'#f0c8a0',dark:'#b88a5a',light:'#fff0dc',ear:'flop',len:10,size:.95,legs:.7,fat:1.6,collar:'#62c8ff'},
+  halo:{coat:'#e8d6a8',dark:'#a8946a',light:'#fff6dc',ear:'long',len:11,size:.95,collar:'#b98cff',curl:true},
+  tilt:{coat:'#9fe6ea',dark:'#5aa0a8',light:'#e6ffff',ear:'bat',len:9,size:.85,collar:'#ff7a3c'},
+  gust:{coat:'#5b86e8',dark:'#2f4f9a',light:'#a9c4ff',ear:'long',len:13,size:1,legs:1.15,collar:'#ffd35c'},
   orbit:{coat:'#dcb98e',dark:'#a57c55',light:'#f5e0c0',ear:'flop',len:10,size:.95,legs:.75,fat:1.5,collar:'#62c8ff',mask:'#4a3630',curl:true}
 };
 function drawDog(p,id,{t=0,dir=1,run=0,air=0,shadow=false,bare=false}={}){
