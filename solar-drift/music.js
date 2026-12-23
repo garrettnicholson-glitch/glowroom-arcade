@@ -20,7 +20,8 @@ const MOODS={
   survey:{cut:1500,drums:.6,echo:.46},
   run:{cut:5200,drums:1.15,echo:.24},
   moon:{cut:1900,drums:.35,echo:.55},
-  mars:{cut:3400,drums:1,echo:.34}
+  mars:{cut:3400,drums:1,echo:.34},
+  earth:{cut:2800,drums:.75,echo:.4}
 };
 function create(ctx,destination,seed=Math.random()*1e9){
   const rand=()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296;};

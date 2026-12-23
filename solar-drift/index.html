@@ -490,6 +490,7 @@ function coastForecast(position, velocity, target, orbitRadius) {
 <script src="space.js"></script>
 <script src="catch.js"></script>
 <script src="surface.js"></script>
+<script src="earth.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -1270,6 +1271,7 @@ function logbook(){
       return '<div class="entry'+(done?' done':'')+'"><strong>'+tick(done)+' '+m.name+' <span>+'+number(m.points)+'</span></strong>'+(m===active?m.steps.map(step=>'<p>'+tick(stepDone(step))+' '+stepText(step)+'</p>').join(''):'')+'</div>';}).join('')+
     '<h3>Space dogs · '+ship.dogs.length+' of '+DOGS.length+'</h3><p>Tap one to walk with you.</p><div class="dogs">'+DOGS.map(d=>{const got=ship.dogs.includes(d.id);
       return '<button data-dog="'+d.id+'" aria-pressed="'+(ship.dog===d.id)+'"'+(got?'':' disabled')+'><canvas width="150" height="110"></canvas><strong>'+(got?d.name:'???')+'</strong><span>'+(got?d.line:d.home)+'</span></button>';}).join('')+'</div>'+
+    '<h3>Wonders of Earth · '+ship.wonders.length+' of '+WONDER_COUNT+'</h3><p>'+(ship.wonders.length?'Found: '+EARTH_WONDERS.filter(w=>ship.wonders.includes(w.id)).map(w=>w.name).join(', ')+'.':'Land on Earth and look around.')+'</p>'+
     '<h3>Side quests</h3>'+(Object.keys(ship.quests).length?Object.entries(QUESTS).filter(([id])=>questStage(id)).map(([id,q])=>{const done=questStage(id)===DONE;
       return '<div class="entry'+(done?' done':'')+'"><strong>'+tick(done)+' '+q.name+' <span>'+(done?'+'+ship.paid[id]:ALIENS[q.giver].name)+'</span></strong>'+(done?'':'<p>'+q.steps[questStage(id)-1]+'</p><button data-track="'+id+'"'+(trackedQuest()===id?' disabled>Following':'>Follow this one')+'</button>')+'</div>';}).join(''):'<p>None yet. Say hello to strangers.</p>')+
     '<h3>Worlds · '+seen+' of '+worlds.length+'</h3><p>Reach orbit to score. Fly there without Cruise for half as much again (★).</p><div class="routes">'+

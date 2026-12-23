@@ -57,6 +57,7 @@ function localLook(seed){
     wear(p){if(seed%3===1)line(p,[[-w+1,-h*.95],[w-1,-h*.95]],3.6,['#ff6f91','#6ff3e6','#ffd35c'][seed%3]);if(seed%4===2){box(p,-5,-h*2-5,11,7,2,'#39466f');box(p,-8,-h*2,17,2.2,1,'#39466f');}}};
 }
 function drawAlien(p,look,{t=0,dir=1,talk=false}={}){
+  if(look.draw){look.draw(p,{t,dir,talk});return;}
   const {w,h,a,b}=look,bob=Math.sin(t*2.4+w)*.9,blink=(t*1.1+w*.37)%4<.13;
   p.save();p.scale(dir,1);
   if(look.tentacles)for(let i=0;i<5;i++){const x=(i-2)*5.5;line(p,[[x*.6,-9],[x,-5],[x+Math.sin(t*3+i)*2.4,0]],4.6,i%2?b:'#f08a5c');}
@@ -88,6 +89,8 @@ const DOG_LOOKS={
   noodle:{coat:'#9a5538',dark:'#62311f',light:'#e0a474',ear:'flop',len:19,size:.86,legs:.62,collar:'#ffb45c'},
   dusty:{coat:'#f0d2bd',dark:'#c08468',light:'#fff6ee',ear:'point',len:11,size:1.05,collar:'#5d8cff',patch:'#cf7a58',curl:true},
   comet:{coat:'#f2f4ff',dark:'#a9b2d8',light:'#ffffff',ear:'long',len:13,size:1,legs:1.22,collar:'#ff7a5c',patch:'#8b96c6'},
+  mango:{coat:'#f2b84b',dark:'#b47a22',light:'#ffe2a0',ear:'flop',len:12,size:1,collar:'#ff5f8f'},
+  blizzard:{coat:'#c9d0de',dark:'#5d6478',light:'#ffffff',ear:'point',len:12,size:1.05,collar:'#ff7a3c',mask:'#ffffff',patch:'#7d8498',curl:true},
   orbit:{coat:'#dcb98e',dark:'#a57c55',light:'#f5e0c0',ear:'flop',len:10,size:.95,legs:.75,fat:1.5,collar:'#62c8ff',mask:'#4a3630',curl:true}
 };
 function drawDog(p,id,{t=0,dir=1,run=0,air=0,shadow=false,bare=false}={}){
@@ -158,7 +161,7 @@ function drawLostDog(p,id,t){
 // A face for the speech bubble: an alien, a dog or a plain sign.
 function drawPortrait(p,who,t,talking,size){
   p.save();p.clearRect(0,0,size,size);p.fillStyle=shade(p,size/2,size/2,size*.6,'#4b3590','#141033');p.fillRect(0,0,size,size);
-  if(ALIENS[who]){const look=ALIENS[who],s=size/({pud:46,blorp:46,grutt:47,zizi:52,mimsy:56}[who]);p.translate(size*.46,size*.97);p.scale(s,s);drawAlien(p,look,{t,talk:talking});}
+  if(ALIENS[who]){const look=ALIENS[who],s=size/({pud:46,blorp:46,grutt:47,zizi:52,mimsy:56}[who]||look.portrait||50);p.translate(size*.46,size*.97);p.scale(s,s);drawAlien(p,look,{t,talk:talking});}
   else if(typeof who==='number'){p.translate(size*.48,size*.95);p.scale(size/42,size/42);drawAlien(p,localLook(who),{t,talk:talking});}
   else if(DOG_LOOKS[who]){const d=DOG_LOOKS[who],s=size/(30+d.len*1.6)/d.size;p.translate(size*.40,size*.90);p.scale(s,s);drawDog(p,who,{t,bare:true});}
   else{p.translate(size/2,size*.92);p.scale(size/46,size/46);line(p,[[0,0],[0,-20]],3.4,'#b98a5a');box(p,-17,-38,34,21,3,'#e6bd83');for(const y of [-32,-27,-22])line(p,[[-11,y],[y===-22?3:11,y]],2,'#7d5733');}
