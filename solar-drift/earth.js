@@ -157,7 +157,7 @@ function driftCover(p){p.fillStyle=shade(p,0,-10,26,'#ffffff','#c9d6ee');p.begin
 const WALL_TOP=48, TOWER_TOP=94;
 WALKS.earth={
   name:'Earth',mood:'earth',gravity:520,jump:288,ground:['#9a7650','#6b4d33','#2e2433'],rim:'#5fcf5f',dustColour:'#e2d3a8',
-  height:x=>4*Math.sin(x*tau/LAP*8)+3*Math.sin(x*tau/LAP*21)+bump(x,655,220,18)+bump(x,1800,400,212)-bump(x,1450,300,40),
+  height:x=>4*Math.sin(x*tau/BASE_LAP*8)+3*Math.sin(x*tau/BASE_LAP*21)+bump(x,655,220,18)+bump(x,1800,400,212)-bump(x,1450,300,40),
   ledges:[[2078,72,WALL_TOP],[2152,72,WALL_TOP],[2222,46,TOWER_TOP]],
   hills:[[.5,92,'#86b8de'],[.72,48,'#5d9a6c']],
   bits:[[255,6,46],[655,7,150],[1000,6,56],[1180,6,190],[1800,8,258],[2152,6,90]],

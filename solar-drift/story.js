@@ -1,6 +1,6 @@
 /* Solar Drift: side quests, space dogs, pockets and what they are worth. Rules only, no drawing. */
 'use strict';
-const STORY_DEFAULTS={quests:{},items:[],balls:[],dogs:[],dog:null,landed:[],bits:[],paid:{},bonus:0,track:null,noodleLeft:null,wonders:[]};
+const STORY_DEFAULTS={quests:{},items:[],balls:[],dogs:[],dog:null,pack:null,jobs:[],carry:[],delivery:null,delivered:0,landed:[],bits:[],paid:{},bonus:0,track:null,noodleLeft:null,wonders:[]};
 const DONE=99, LANDING_POINTS=150, QUEST_POINTS=300, DOG_POINTS=250, BIT_POINTS=5, BONUS_CAP=3000, NOODLE_TIME=90, WONDER_POINTS=50;
 const DOGS=[
   {id:'rufus',name:'Rufus',home:'The Moon',line:'A little black poodle. Runs the whole cave.'},
@@ -60,7 +60,7 @@ function giveItem(id){if(!hasItem(id))ship.items.push(id);save();}
 function takeItem(id){const had=hasItem(id);ship.items=ship.items.filter(x=>x!==id);save();return had;}
 function findDog(id){
   if(ship.dogs.includes(id))return false;
-  ship.dogs.push(id);ship.dog=id;save();return true;
+  ship.dogs.push(id);ship.dog=id;if(!ship.pack.includes(id))ship.pack.push(id);save();return true;
 }
 function addBonus(points){
   const given=Math.max(0,Math.min(points,BONUS_CAP-ship.bonus));ship.bonus+=given;save();return given;
@@ -101,10 +101,14 @@ function tidyStory(){
     ship.best={};ship.runsVersion=2;
     for(const kind of ['saturn-sprint','asteroid-run'])try{localStorage.removeItem('glow-scores-solar-drift-'+kind);}catch{}
   }
-  for(const key of ['items','balls','dogs','landed','bits','wonders'])ship[key]=Array.isArray(ship[key])?[...new Set(ship[key])]:[];
+  for(const key of ['items','balls','dogs','landed','bits','wonders','jobs','carry'])ship[key]=Array.isArray(ship[key])?[...new Set(ship[key])]:[];
   for(const key of ['quests','paid'])ship[key]=ship[key]&&typeof ship[key]==='object'&&!Array.isArray(ship[key])?{...ship[key]}:{};
   ship.dogs=ship.dogs.filter(id=>DOGS.some(d=>d.id===id));
   if(!ship.dogs.includes(ship.dog))ship.dog=ship.dogs.at(-1)||null;
+  // Every dog you have found walks with you unless you leave it on the ship.
+  ship.pack=Array.isArray(ship.pack)?ship.pack.filter((id,i,a)=>ship.dogs.includes(id)&&a.indexOf(id)===i):[...ship.dogs];
+  if(!Number.isFinite(ship.delivered))ship.delivered=0;
+  if(!ship.delivery||typeof WALKS==='undefined'||!WALKS[ship.delivery.world])ship.delivery=null;
   if(!Number.isFinite(ship.bonus))ship.bonus=0;
   if(!Number.isFinite(ship.noodleLeft))ship.noodleLeft=null;
 }

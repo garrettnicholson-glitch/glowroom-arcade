@@ -1,7 +1,7 @@
 /* Solar Drift: landing and walking. Each world is a small globe seen from the side; x runs around its edge.
    Heights are measured up from the globe's base circle. */
 'use strict';
-const GLOBE=400, LAP=2*Math.PI*GLOBE, RUN_SPEED=88, REACH=38;
+const GLOBE=400, BASE_LAP=2*Math.PI*GLOBE, AREAS=5, LAP=BASE_LAP*AREAS, RUN_SPEED=88, REACH=38;
 const arc=(a,b)=>{const d=((a-b)%LAP+LAP*1.5)%LAP-LAP/2;return d;};   // shortest signed way round from b to a
 const bump=(x,centre,w,h)=>{const d=Math.abs(arc(x,centre))/(w/2);return d>=1?0:h*(.5+.5*Math.cos(Math.PI*d));};
 const pit=(x,centre,w,h)=>{const d=Math.abs(arc(x,centre))/(w/2);return d<.8?-h*Math.cos(Math.PI/2*(d/.8)**2.2)+(d>.62?(d-.62)/.18*9:0):d<1.15?9*(1-(d-.8)/.35):0;};
@@ -10,14 +10,14 @@ const walkKeys=new Set();
 const WALKS={
   moon:{
     name:'The Moon',mood:'moon',gravity:170,jump:192,ground:['#d6d4e6','#8d89ad','#3a3560'],rim:'#f5f3ff',dustColour:'#e9e6ff',
-    height:x=>5*Math.sin(x*tau/LAP*9)+3*Math.sin(x*tau/LAP*23)+pit(x,980,330,92)+bump(x,2230,320,44),
+    height:x=>5*Math.sin(x*tau/BASE_LAP*9)+3*Math.sin(x*tau/BASE_LAP*23)+pit(x,980,330,92)+bump(x,2230,320,44),
     ledges:[[770,46,92],[1330,50,52],[1410,50,112],[1492,50,172]],
     cave:[1660,1930],
     bits:[[300,8,40],[1010,9,-20],[1450,6,210],[2230,9,90]]
   },
   mars:{
     name:'Mars',mood:'mars',gravity:420,jump:262,ground:['#f3a071','#c25c42','#5a2140'],rim:'#ffd2a0',dustColour:'#ffc48f',
-    height:x=>6*Math.sin(x*tau/LAP*7)+3*Math.sin(x*tau/LAP*19)+pit(x,1090,230,118)+bump(x,1690,640,205),
+    height:x=>6*Math.sin(x*tau/BASE_LAP*7)+3*Math.sin(x*tau/BASE_LAP*19)+pit(x,1090,230,118)+bump(x,1690,640,205),
     ledges:[[1040,40,-28],[1150,40,16],[2030,46,56],[2105,46,104]],
     bits:[[170,7,48],[1090,8,50],[1500,9,150],[2105,6,150]]
   }
@@ -134,8 +134,15 @@ function landOn(key){
   if(!LANDABLE(key)||ship.orbit!==key||talking)return;
   const first=!ship.landed.includes(key);
   walk={key,world:WALKS[key],t:0,phase:'landing',x:0,y:0,vx:0,vy:0,dir:1,grounded:true,cam:0,trail:[],floats:[],busy:false,run:0,bark:1,flash:0,
-    things:buildThings(key),bits:bitPlaces(key).filter(b=>!ship.bits.includes(b.id)),total:bitPlaces(key).length,first};
+    pad:0,drop:null,pack:[],things:buildThings(key),bits:bitPlaces(key).filter(b=>!ship.bits.includes(b.id)),total:bitPlaces(key).length,first};
+  const pad=walk.things.find(o=>o.ship);if(pad)Object.defineProperty(pad,'x',{get:()=>walk?walk.pad:0,configurable:true});
   enterMode('surface');sound('land');flashUntil=0;
+}
+// Call the ship down next to you, wherever you are.
+function callShip(){
+  if(!walk||walk.phase!=='walk'||talking||walk.challenge)return;
+  const near=walk.things.find(o=>o.ship);if(near&&Math.abs(arc(walk.pad,walk.x))<140)return;
+  walk.pad=((walk.x+walk.dir*70)%LAP+LAP)%LAP;walk.drop=walk.t;sound('land');
 }
 function takeOff(){if(walk&&walk.phase==='walk'){walk.phase='leaving';walk.t=0;walkKeys.clear();sound('land');}}
 function leaveSurface(){
@@ -153,6 +160,7 @@ const thingAlt=o=>o.alt??walk.world.height(o.x);
 function nearestThing(){
   let best=null,gap=REACH;
   for(const o of walk.things){
+    if(walk.challenge&&(o.job||o.label==='Ring dash'))continue;
     if(!o.act||o.when&&!o.when()||Math.abs(thingAlt(o)-walk.y)>46)continue;
     const d=Math.abs(arc(o.x,walk.x))-(o.npc||o.dog?6:0);if(d<gap){gap=d;best=o;}
   }
@@ -172,7 +180,7 @@ function surfaceStep(dt){
   const long=ship.reduced?.5:1;
   if(walk.phase==='landing'){
     if(walk.t>2.6*long){
-      walk.phase='walk';walk.x=26;walk.y=w.height(26)+22;walk.vy=60;walk.grounded=false;
+      walk.phase='walk';walk.x=walk.pad+26;walk.y=w.height(walk.x)+22;walk.vy=60;walk.grounded=false;
       if(walk.first){ship.landed.push(walk.key);save();banners.push({small:'First steps on',big:w.name,foot:'+'+LANDING_POINTS+' points'});mission();}
     }
     return;
@@ -200,7 +208,7 @@ function surfaceStep(dt){
   // The dog keeps to your footprints, a little way back.
   const tail=walk.trail;
   if(!tail.length||Math.abs(arc(walk.x,tail.at(-1).x))>2||Math.abs(walk.y-tail.at(-1).y)>2)tail.push({x:walk.x,y:walk.y,dir:walk.dir,air:!walk.grounded});
-  while(tail.length>19)tail.shift();
+  while(tail.length>16+packDogs().length*11)tail.shift();
   for(const o of walk.things){
     if(o.roam&&!still){o.home??=o.x;o.x=o.home+Math.sin(walk.t*.35)*46;o.dir=Math.cos(walk.t*.35)<0?-1:1;}
     else if(o.npc&&!walk.busy&&Math.abs(arc(o.x,walk.x))<120)o.dir=arc(walk.x,o.x)<0?-1:1;
@@ -211,6 +219,7 @@ function surfaceStep(dt){
     b.got=true;ship.bits.push(b.id);sound('star',ship.bits.length);
   }
   if(walk.bits.some(b=>b.got)){walk.bits=walk.bits.filter(b=>!b.got);save();}
+  areaStep(dt);
   // Hidden dogs bark, louder as you get close.
   walk.bark-=dt;
   if(walk.bark<0&&!still){
@@ -247,7 +256,7 @@ function surfaceFrame(time){
   const w=walk.world,t=time/1000,turn=walk.x/GLOBE;
   const s=clamp(Math.min(width/325,height/460),.8,1.8),cx=width/2,base=height*(height<500?.60:.585);
   surfaceSky(time,turn);
-  const lift=walk.phase==='walk'?walk.cam*.82:walk.world.height(0)*.82,cy=base+(GLOBE+lift)*s;
+  const lift=walk.phase==='walk'?walk.cam*.82:walk.world.height(walk.pad)*.82,cy=base+(GLOBE+lift)*s;
   const spot=(x,alt)=>{const a=arc(x,walk.x)/GLOBE,r=(GLOBE+alt)*s;return [cx+Math.sin(a)*r,cy-Math.cos(a)*r,a];};
   const place=(x,alt,draw)=>{const [px,py,a]=spot(x,alt);if(Math.abs(a)>1.75||px<-150*s||px>width+150*s)return;ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.scale(s,s);draw(ctx,t);ctx.restore();};
   // Hazy hills behind, turning more slowly.
@@ -272,22 +281,18 @@ function surfaceFrame(time){
   });
   for(const o of walk.things)if(!o.front&&visible(o)&&o.draw)place(o.x,thingAlt(o),(p,q)=>o.draw(p,q));
   for(const b of walk.bits)place(b.x,b.alt,p=>sparkle(p,0,-Math.sin(t*3+b.x)*2,t+b.x));
-  const onPad=walk.phase==='walk'?0:walk.phase==='landing'?Math.max(0,1-walk.t/(ship.reduced?1.1:2.2))**2:Math.min(1,walk.t/(ship.reduced?.95:1.9))**2.2;
-  const rise=onPad*460,[sx,sy,sa]=spot(0,w.height(0)+rise+24);
+  areaDraw(place,t,spot);
+  const dropping=walk.phase==='walk'&&walk.drop!==null&&walk.t-walk.drop<2.2;
+  const onPad=walk.phase==='walk'?(dropping?(1-(walk.t-walk.drop)/2.2)**2:0):walk.phase==='landing'?Math.max(0,1-walk.t/(ship.reduced?1.1:2.2))**2:Math.min(1,walk.t/(ship.reduced?.95:1.9))**2.2;
+  const P=walk.pad,rise=onPad*460,[sx,sy,sa]=spot(P,w.height(P)+rise+24);
   if(Math.abs(sa)<1.6){
-    const firing=walk.phase!=='walk'&&onPad<1&&!(walk.phase==='landing'&&walk.t>2.1);
-    place(0,w.height(0),p=>{box(p,-34,-2,68,4,2,'#5a5f80');for(const x of [-30,30])oval(p,x,-3,2.6,2.6,Math.sin(t*5+x)>0?'#ffd35c':'#7b5a3a');for(const x of [-13,13])if(!rise)line(p,[[x,-12],[x*1.5,-2]],2.6,'#9bb0bc');});
-    if(firing&&rise<90)place(0,w.height(0),p=>{for(let i=0;i<7;i++){const k=(t*1.8+i/7)%1;oval(p,(i-3)*14*(1+k),-4-k*6,8*(1-k)+3,5*(1-k)+2,w.dustColour+'66');}});
+    const firing=(walk.phase!=='walk'||dropping)&&onPad<1&&!(walk.phase==='landing'&&walk.t>2.1)&&!(dropping&&walk.t-walk.drop>2.05);
+    place(P,w.height(P),p=>{box(p,-34,-2,68,4,2,'#5a5f80');for(const x of [-30,30])oval(p,x,-3,2.6,2.6,Math.sin(t*5+x)>0?'#ffd35c':'#7b5a3a');for(const x of [-13,13])if(!rise)line(p,[[x,-12],[x*1.5,-2]],2.6,'#9bb0bc');});
+    if(firing&&rise<90)place(P,w.height(P),p=>{for(let i=0;i<7;i++){const k=(t*1.8+i/7)%1;oval(p,(i-3)*14*(1+k),-4-k*6,8*(1-k)+3,5*(1-k)+2,w.dustColour+'66');}});
     frameShip(time,{x:sx,y:sy,size:66*s,tilt:sa,power:firing?.9:0});
   }
   if(walk.phase==='walk'){
-    if(ship.dog&&walk.trail.length){
-      const q=walk.trail[0],moving=walk.run>.25||!walk.grounded;
-      const behind=Math.abs(arc(q.x,walk.x))<14&&!moving?{...q,x:walk.x-walk.dir*30,y:footing(walk.x-walk.dir*30,walk.y+12),dir:walk.dir}:q;
-      walk.dogX=walk.dogX===undefined||Math.abs(arc(behind.x,walk.dogX))>140?behind.x:walk.dogX+arc(behind.x,walk.dogX)*.16;
-      walk.dogY=walk.dogY===undefined?behind.y:walk.dogY+(behind.y-walk.dogY)*.22;
-      place(walk.dogX,Math.max(walk.dogY,w.height(walk.dogX)),p=>drawDog(p,ship.dog,{t,dir:behind.dir,run:moving?1:0,air:behind.air&&moving?1:0}));
-    }
+    drawPack(place,t);
     place(walk.x,walk.y,p=>{oval(p,0,0,10,2.2,'rgba(10,5,30,.25)');drawAstronaut(p,{t,dir:walk.dir,run:walk.run,air:walk.grounded?0:1});});
   }
   w.over?.(spot,s,t);
@@ -312,9 +317,10 @@ function surfaceFrame(time){
   const label=o?o.label:'';
   if($('walkAct').textContent!==label)$('walkAct').textContent=label;
   $('walkAct').classList.toggle('ready',!!o);
+  areaHud();
   if(walk.flash>0){ctx.fillStyle='rgba(255,255,255,'+walk.flash*(ship.reduced?.3:.9)+')';ctx.fillRect(0,0,width,height);}
   const here=DOGS.filter(d=>d.home===w.name),found=here.filter(d=>ship.dogs.includes(d.id)).length;
-  setText('walkName',w.name);setText('walkSub','Dogs '+found+' of '+here.length+(SIGHTS[walk.key]?.length?(walk.key==='earth'?' · Wonders ':' · Sights ')+sightsFound(walk.key)+' of '+SIGHTS[walk.key].length:'')+' · Stars '+(walk.total-walk.bits.length)+' of '+walk.total);
+  setText('walkName',w.name+(AREA_THEMES[walk.key]?' · '+areaLabel():''));setText('walkSub','Dogs '+found+' of '+here.length+(SIGHTS[walk.key]?.length?(walk.key==='earth'?' · Wonders ':' · Sights ')+sightsFound(walk.key)+' of '+SIGHTS[walk.key].length:'')+' · Stars '+(walk.total-walk.bits.length)+' of '+walk.total);
   const main=nextStep(currentMission()),side=sideLine();setText('walkMission',main?'Mission: '+stepText(main):'');setText('walkQuest',side?'★ Side quest: '+side:'');$('walkQuest').hidden=!side;
 }
 function caveShape(spot,s,a,b,high,flat,w){
@@ -329,7 +335,7 @@ function caveShape(spot,s,a,b,high,flat,w){
   const alpha=ctx.globalAlpha;
   for(const [x,dir] of [[a+34,1],[b-34,-1]]){const [px,py,q]=spot(x,h(x));ctx.save();ctx.translate(px,py);ctx.rotate(q);ctx.scale(s,s);ctx.globalAlpha=alpha;ctx.fillStyle='#17112f';ctx.beginPath();ctx.ellipse(0,0,21,54,0,Math.PI,0);ctx.fill();oval(ctx,dir*9,-13,2,2,'rgba(140,255,230,.5)');ctx.restore();}
 }
-const GROUND_MARKS=Array.from({length:70},(_,i)=>({x:(i*137.5)%LAP,deep:14+(i*53)%150,r:3+(i*29)%13}));
+const GROUND_MARKS=Array.from({length:350},(_,i)=>({x:(i*137.5)%LAP,deep:14+(i*53)%150,r:3+(i*29)%13}));
 function drawGround(spot,s,cx,cy,w){
   const g=ctx.createRadialGradient(cx,cy,(GLOBE-190)*s,cx,cy,(GLOBE+90)*s);
   g.addColorStop(0,w.ground[2]);g.addColorStop(.62,w.ground[1]);g.addColorStop(1,w.ground[0]);
