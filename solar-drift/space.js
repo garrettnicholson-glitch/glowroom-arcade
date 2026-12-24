@@ -29,8 +29,29 @@ const ENCOUNTERS={
   comet:{text:'Is that… a dog?',go:'Get the dog',draw:(p,t)=>drawLostDog(p,'comet',t)},
   orbit:{text:'Something round is barking.',go:'Check it out',draw:(p,t)=>drawLostDog(p,'orbit',t)},
   junk:{text:'A trail of shiny space junk.',go:'Grab it',draw:drawJunk},
-  shower:{text:'Asteroid shower ahead!',go:'Fly through it',skip:'Go around',draw:drawShower}
+  shower:{text:'Asteroid shower ahead!',go:'Fly through it',skip:'Go around',draw:drawShower},
+  whale:{text:'Something huge is singing out here…',go:'Sing along',draw:drawWhale},
+  pizza:{text:'A little drone is beeping at you.',go:'Answer it',draw:drawDrone},
+  ghost:{text:'A ghost ship drifts out of the dark. Wooo.',go:'Follow it',draw:drawGhost}
 };
+function drawWhale(p,t){
+  const s=Math.sin(t*1.4);p.fillStyle='#4a6ad8';p.beginPath();p.ellipse(0,-22,34,15,0,0,tau);p.fill();
+  p.fillStyle='#8fb0ff';p.beginPath();p.ellipse(4,-15,26,7,0,0,Math.PI);p.fill();
+  p.fillStyle='#4a6ad8';p.beginPath();p.moveTo(-30,-22);p.lineTo(-50,-34+s*5);p.lineTo(-46,-22);p.lineTo(-50,-10+s*5);p.fill();
+  oval(p,20,-26,2.4,2.4,'#fff');oval(p,20.6,-26,1.2,1.2,'#1a1220');
+  for(let i=0;i<3;i++){const k=(t*.5+i/3)%1;p.fillStyle='rgba(255,230,150,'+(1-k)+')';p.font='12px system-ui';p.fillText('♪',26+k*16,-40-k*18+i*3);}
+}
+function drawDrone(p,t){
+  for(const x of [-14,14]){line(p,[[x*.5,-24],[x,-30]],1.4,'#8a8f9c');oval(p,x,-31,8,1.6+Math.abs(Math.sin(t*30))*1.2,'rgba(220,230,255,.7)');}
+  box(p,-10,-26,20,12,3,'#ff6f61');box(p,-12,-14,24,10,2,'#ffd35c');p.fillStyle='#b8401a';p.font='bold 7px system-ui';p.fillText('PIZZA',-10,-7);
+  oval(p,6,-22,1.8,1.8,Math.sin(t*6)>0?'#7dffe0':'#2a5a50');
+}
+function drawGhost(p,t){
+  p.globalAlpha=.55+.25*Math.sin(t*2);
+  p.fillStyle='#d8e6ff';p.beginPath();p.moveTo(-30,-14);p.quadraticCurveTo(0,0,30,-14);p.lineTo(24,-24);p.lineTo(-24,-24);p.fill();
+  line(p,[[0,-24],[0,-56]],2,'#d8e6ff');p.fillStyle='rgba(230,240,255,.8)';p.beginPath();p.moveTo(2,-54);p.quadraticCurveTo(22,-44+Math.sin(t*2)*3,2,-30);p.fill();
+  oval(p,-10,-20,2,2,'#7dffe0');oval(p,10,-20,2,2,'#7dffe0');p.globalAlpha=1;
+}
 function drawJunk(p,t){
   for(let i=0;i<7;i++){const a=t*.5+i*.9,x=Math.cos(a)*(10+i*3),y=-20+Math.sin(a*1.3)*16;p.save();p.translate(x,y);p.rotate(a*2);box(p,-4,-3,8,6,1,['#ffd35c','#8fe0ff','#ff9fb0','#c9ee7e'][i%4]);p.restore();}
 }
@@ -45,7 +66,8 @@ function likelyMeetings(){
   if(!questStage('tourist'))list.push('mimsy','mimsy');
   if(questStage('speeding')!==DONE)list.push('pud','pud');
   for(const id of ['comet','orbit'])if(!ship.dogs.includes(id))list.push(id,id);
-  list.push('junk','shower');
+  list.push('junk','shower','whale','ghost');
+  if(!ship.delivery)list.push('pizza','pizza');
   return list;
 }
 function spawnMeeting(kind){
@@ -141,6 +163,21 @@ const MEETINGS={
   comet:()=>joinDog('comet'),
   orbit:()=>joinDog('orbit'),
   async junk(){const {stars,quit}=await burst('junk');if(!quit)notify('Space junk · +'+addBonus(Math.min(150,stars*5)));},
+  async whale(){
+    sound('scan');
+    await talk('A space whale',['Hmmmmmmm. Mmmmmmm. Ooooooo.','It sings louder when you join in. The whole ship hums.','Then it swims off, leaving a trail of glittering stars.']);
+    notify('Whale song · +'+addBonus(100));
+  },
+  async pizza(){
+    if(ship.delivery){await talk('Pizza drone',['BEEP. YOU ALREADY HAVE A PIZZA. DELIVER IT FIRST. BEEP.']);return;}
+    const options=Object.keys(WALKS).filter(k=>k!==ship.orbit),world=options[Math.floor(Math.random()*options.length)];
+    const pick=await talk('Pizza drone',['BEEP. MY PROPELLERS ARE TIRED.','THIS PIZZA IS FOR '+WALKS[world].name.toUpperCase()+'. CAN YOU TAKE IT?','LAND THERE AND THEY WILL FIND YOU. BEEP.'],['I’ll take it','No thanks']);
+    if(pick===0){ship.delivery={world};save();banners.push({small:'Delivery job',big:'Pizza for '+WALKS[world].name,foot:'Land there to deliver it'});}
+  },
+  async ghost(){
+    await talk('The ghost ship',['Wooooooo.','A spooky voice: “Have you seen my dog? He’s… a ghost too.”','The ship fades away, and a trail of glowing stars is left where it was.']);
+    notify('Spooky stars · +'+addBonus(120));
+  },
   async shower(){const {hits,quit}=await burst('shower');if(!quit)notify((hits?hits+(hits===1?' dent':' dents'):'Not a scratch!')+' · +'+addBonus(Math.max(0,150-hits*25)));}
 };
 function drawMeeting(time,{right,up,forward,f,cx,cy}){

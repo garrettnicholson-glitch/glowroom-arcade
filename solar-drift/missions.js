@@ -83,6 +83,17 @@ const MISSIONS=[
   {id:'ring-runner',name:'Ring Runner',points:900,steps:[['orbit','saturn'],['scan','saturn',0],['orbit','enceladus'],['scan','enceladus',0],['orbit','titan'],['scan','titan',0],['run','saturn-sprint',1000]]},
   {id:'ice-giants',name:'Ice Giants',points:1000,steps:[['orbit','uranus'],['scan','uranus',0],['orbit','neptune'],['scan','neptune',0]]},
   {id:'heart-of-pluto',name:'Heart of Pluto',points:1200,steps:[['orbit','pluto'],['scan','pluto',1]]},
+  {id:'boots-on',name:'Boots on the Ground',points:400,steps:[['land','moon'],['land','mars'],['land','earth']]},
+  {id:'pack-leader',name:'Pack Leader',points:500,steps:[['dogs',10]]},
+  {id:'odd-jobs',name:'Odd Jobs',points:600,steps:[['jobs',10]]},
+  {id:'sunburnt',name:'Sunburnt',points:700,steps:[['land','sun'],['land','mercury'],['land','venus']]},
+  {id:'ride-the-spray',name:'Ride the Spray',points:700,steps:[['land','enceladus'],['sight','enceladus:stripes'],['land','io'],['sight','io:pele']]},
+  {id:'tourist',name:'Space Tourist',points:800,steps:[['sights',20]]},
+  {id:'cloud-walker',name:'Cloud Walker',points:900,steps:[['land','jupiter'],['land','saturn'],['land','uranus'],['land','neptune']]},
+  {id:'star-hoarder',name:'Star Hoarder',points:900,steps:[['stars',300]]},
+  {id:'busy-bee',name:'Busy Bee',points:1200,steps:[['jobs',40]]},
+  {id:'world-walker',name:'World Walker',points:1500,steps:[['allland']]},
+  {id:'every-good-dog',name:'Every Good Dog',points:1500,steps:[['alldogs']]},
   {id:'deep-survey',name:'Deep Survey',points:2500,steps:[['all']]}
 ];
 const number=n=>Math.round(n).toLocaleString('en-US');
@@ -90,6 +101,14 @@ function stepDone([kind,key,value]){
   if(kind==='orbit')return ship.visits.includes(key);
   if(kind==='scan')return ship.discoveries.includes(key+':'+value);
   if(kind==='run')return Math.max(ship.best[key]||0,ship.passed[key]||0)>=value;
+  if(kind==='land')return ship.landed.includes(key);
+  if(kind==='dogs')return ship.dogs.length>=key;
+  if(kind==='jobs')return ship.jobs.length>=key;
+  if(kind==='sights')return ship.wonders.length>=key;
+  if(kind==='sight')return ship.wonders.includes(key);
+  if(kind==='stars')return ship.bits.length>=key;
+  if(kind==='alldogs')return ship.dogs.length>=DOGS.length;
+  if(kind==='allland')return Object.keys(WALKS).every(k=>ship.landed.includes(k));
   return LANDMARKS.every(id=>ship.discoveries.includes(id));
 }
 const currentMission=()=>MISSIONS.find(m=>!ship.missions.includes(m.id));
@@ -98,6 +117,14 @@ function stepText([kind,key,value]){
   if(kind==='orbit')return 'Fly to '+(['sun','moon'].includes(key)?'the ':'')+bodies[key].name+' and enter orbit.';
   if(kind==='scan')return 'Scan '+features[key][value][0]+' on '+(key==='moon'?'the ':'')+bodies[key].name+'.';
   if(kind==='run')return 'Score '+number(value)+' or more in '+RUNS[key].name+'.';
+  if(kind==='land')return 'Land on '+(['sun','moon'].includes(key)?'the ':'')+bodies[key].name+' and take a walk.';
+  if(kind==='dogs')return 'Find '+key+' space dogs: '+Math.min(key,ship.dogs.length)+' so far.';
+  if(kind==='jobs')return 'Do '+key+' jobs (races, ring dashes, digs, lost things): '+Math.min(key,ship.jobs.length)+' so far.';
+  if(kind==='sights')return 'Look at '+key+' sights on any world: '+Math.min(key,ship.wonders.length)+' so far.';
+  if(kind==='sight'){const s=allSights().find(x=>x.full===key);return 'Look at '+(s?s.name:key)+'.';}
+  if(kind==='stars')return 'Collect '+key+' stars on the ground: '+Math.min(key,ship.bits.length)+' so far.';
+  if(kind==='alldogs')return 'Find every space dog: '+ship.dogs.length+' of '+DOGS.length+'.';
+  if(kind==='allland'){const n=Object.keys(WALKS).filter(k=>ship.landed.includes(k)).length;return 'Land on every world: '+n+' of '+Object.keys(WALKS).length+'.';}
   const found=LANDMARKS.filter(id=>ship.discoveries.includes(id)).length;
   return 'Scan every landmark: '+found+' of '+LANDMARKS.length+'.';
 }

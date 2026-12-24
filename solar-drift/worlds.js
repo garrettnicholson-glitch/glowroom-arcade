@@ -104,7 +104,7 @@ const cloudLedge=c=>(p,wide)=>{for(const [x,y,r] of [[-wide*.35,6,.32],[0,2,.42]
 /* ---- one world from its description ---- */
 function makeWorld(key,o){
   const maxH=o.jump*o.jump/(2*o.gravity);
-  const height=x=>{let y=(o.wave?o.wave[0]*Math.sin(x*tau/LAP*o.wave[1])+o.wave[2]*Math.sin(x*tau/LAP*o.wave[3]):0);
+  const height=x=>{let y=(o.wave?o.wave[0]*Math.sin(x*tau/BASE_LAP*o.wave[1])+o.wave[2]*Math.sin(x*tau/BASE_LAP*o.wave[3]):0);
     for(const [c,w,d] of o.bumps||[])y+=bump(x,c,w,d);for(const [c,w,d] of o.pits||[])y+=pit(x,c,w,d);for(const [c,w,d] of o.pools||[])y-=bump(x,c,w,d);return y;};
   WALKS[key]={name:o.name,mood:o.mood,gravity:o.gravity,jump:o.jump,ground:o.ground,rim:o.rim,dustColour:o.dust,height,
     ledges:o.ledges||stairs(o.stairs,maxH),bits:o.bits,hills:o.hills,bands:o.bands,pools:o.pools,puff:o.puff,ledge:o.ledge,

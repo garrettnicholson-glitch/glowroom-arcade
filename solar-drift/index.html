@@ -83,7 +83,8 @@ dialog{bottom:var(--cut);max-height:calc(85dvh - var(--cut))}
 .in-talk #walkAct{visibility:hidden!important}
 #walkHud{position:fixed;z-index:2;top:0;left:0;right:0;display:flex;align-items:flex-start;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 22px;background:linear-gradient(#0b0620cc,#0b062000);pointer-events:none}
 #walkHud div{flex:1;min-width:0}#walkHud b{display:block;font-size:22px;line-height:1.1}#walkHud span{display:block;font-size:14px;color:#e5dcff;line-height:1.35}
-#walkLog{pointer-events:auto;width:46px;height:46px;font-size:19px;padding:0;color:#ffe29a}
+.hudButtons{display:grid;grid-template-columns:repeat(2,44px);gap:6px;flex:none}.hudButtons button{width:44px!important;height:44px!important;font-size:18px!important}
+#walkLog,#walkDogs,#walkShip{pointer-events:auto;width:46px;height:46px;font-size:19px;padding:0;color:#ffe29a}
 #walkPad{position:fixed;z-index:2;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:10px;padding:0 14px;pointer-events:none}
 #walkPad i{flex:1}
 #walkPad button{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;width:68px;height:68px;border-radius:50%;padding:0;font-size:23px;font-weight:800;background:#1a1136d9;border:2px solid #cdbcff88;color:#f3edff}
@@ -189,7 +190,7 @@ dialog .found strong{color:var(--ink)}
   </div>
   <button id="go" aria-label="Hold to boost">GO</button>
   <div id="meet" hidden><p id="meetText"></p><button id="meetGo" class="primary"></button><button id="meetSkip"></button><i id="meetTime"></i></div>
-  <div id="walkHud" hidden><div><b id="walkName"></b><span id="walkSub"></span><span id="walkMission"></span><span id="walkQuest" class="side"></span></div><button class="tune" aria-label="Music on or off">♫</button><button id="walkLog" aria-label="Logbook">★</button></div>
+  <div id="walkHud" hidden><div><b id="walkName"></b><span id="walkSub"></span><span id="walkMission"></span><span id="walkQuest" class="side"></span></div><nav class="hudButtons"><button class="tune" aria-label="Music on or off">♫</button><button id="walkLog" aria-label="Logbook">★</button><button id="walkDogs" aria-label="Your dogs">🐾</button><button id="walkShip" aria-label="Call the ship">🚀</button></nav></div>
   <div id="walkPad" hidden><button id="walkLeft" aria-label="Walk left">◀</button><button id="walkRight" aria-label="Walk right">▶</button><i></i><button id="walkAct" aria-label="Act"></button><button id="walkJump">Jump</button></div>
   <div id="talk" hidden role="dialog" aria-live="polite"><canvas id="talkFace" width="144" height="144" aria-hidden="true"></canvas><div><b id="talkName"></b><p id="talkText"></p><div id="talkChoices"></div><small id="talkNext">Tap to continue</small></div></div>
   <footer><span id="controlHint">DRAG TO STEER · HOLD GO TO BOOST</span><span><i></i> LOCAL SAVE</span></footer>
@@ -492,6 +493,7 @@ function coastForecast(position, velocity, target, orbitRadius) {
 <script src="surface.js"></script>
 <script src="earth.js"></script>
 <script src="worlds.js"></script>
+<script src="areas.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -1247,6 +1249,8 @@ $('walkAct').onclick=surfaceAct;$('talk').onclick=nextLine;
 $('landAction').onclick=$('surveyLand').onclick=()=>landOn(ship.orbit);
 $('meetGo').onclick=visitMeeting;$('meetSkip').onclick=skipMeeting;
 $('walkLog').onclick=()=>{if(!talking)logbook();};
+$('walkDogs').onclick=()=>{if(!talking)dogPicker();};
+$('walkShip').onclick=()=>callShip();
 $('cruise').onclick=toggleCruise;$('orbit').onclick=capture;$('runsTab').onclick=openRuns;$('chipGo').onclick=$('missionAction').onclick=()=>move?.act?.();
 $('runQuit').onclick=()=>enterMode('flight');
 $('surveyAction').onclick=()=>enterMode('survey');
@@ -1261,6 +1265,24 @@ function openDialog(title,html){
 }
 $('close').onclick=()=>dialog.close();
 dialog.addEventListener('close',()=>{if(!closingForAction&&mode==='run'&&run?.over)enterMode('flight');closingForAction=false;});
+// Dog buttons: tap to bring a dog along or leave it on the ship.
+function dogButtons(){
+  for(const button of dialog.querySelectorAll('[data-dog]')){
+    const id=button.dataset.dog,p=button.querySelector('canvas').getContext('2d'),d=DOG_LOOKS[id],z=Math.min(100/(d.len*2+30)/d.size*1.25,95/(46*d.size));
+    p.translate(62,102);p.scale(z,z);drawDog(p,id,{t:1,bare:true,shadow:!ship.dogs.includes(id)});
+    button.onclick=()=>{ship.pack=ship.pack.includes(id)?ship.pack.filter(x=>x!==id):[...ship.pack,id];save();sound('bark',1);button.setAttribute('aria-pressed',ship.pack.includes(id));setText('packCount',packText());};
+  }
+}
+const packText=()=>packDogs().length+' of '+ship.dogs.length+' dogs walking with you';
+function dogPicker(){
+  const got=DOGS.filter(d=>ship.dogs.includes(d.id));
+  openDialog('Your pack',got.length?'<p class="centre" id="packCount">'+packText()+'</p><div class="stack-buttons"><button class="primary" id="packAll">Bring everyone</button><button id="packNone">Just me</button></div><div class="dogs">'+
+    got.map(d=>'<button data-dog="'+d.id+'" aria-pressed="'+ship.pack.includes(d.id)+'"><canvas width="150" height="110"></canvas><strong>'+d.name+'</strong><span>'+d.home+'</span></button>').join('')+'</div>':
+    '<p class="centre">No dogs yet. They’re hiding all over the solar system: behind rocks, in caves, even floating in space.</p>');
+  dogButtons();
+  if($('packAll'))$('packAll').onclick=()=>{ship.pack=[...ship.dogs];save();sound('bark',2);dogPicker();};
+  if($('packNone'))$('packNone').onclick=()=>{ship.pack=[];save();dogPicker();};
+}
 function logbook(){
   const parts=scoreParts(),tick=done=>done?'✓':'·';
   const worlds=Object.keys(WORLD_POINTS);
@@ -1270,8 +1292,8 @@ function logbook(){
     (window.GlowScores?'<div class="stack-buttons">'+(parts.total?'<button class="primary" id="postExplorer">🏆 Post my score</button>':'')+'<button id="explorerBoard">High scores</button></div>':'')+
     '<h3>Missions</h3>'+MISSIONS.map(m=>{const done=ship.missions.includes(m.id);
       return '<div class="entry'+(done?' done':'')+'"><strong>'+tick(done)+' '+m.name+' <span>+'+number(m.points)+'</span></strong>'+(m===active?m.steps.map(step=>'<p>'+tick(stepDone(step))+' '+stepText(step)+'</p>').join(''):'')+'</div>';}).join('')+
-    '<h3>Space dogs · '+ship.dogs.length+' of '+DOGS.length+'</h3><p>Tap one to walk with you.</p><div class="dogs">'+DOGS.map(d=>{const got=ship.dogs.includes(d.id);
-      return '<button data-dog="'+d.id+'" aria-pressed="'+(ship.dog===d.id)+'"'+(got?'':' disabled')+'><canvas width="150" height="110"></canvas><strong>'+(got?d.name:'???')+'</strong><span>'+(got?d.line:d.home)+'</span></button>';}).join('')+'</div>'+
+    '<h3>Space dogs · '+ship.dogs.length+' of '+DOGS.length+'</h3><p>Lit-up dogs walk with you. Tap one to bring it or leave it on the ship.</p><div class="dogs">'+DOGS.map(d=>{const got=ship.dogs.includes(d.id);
+      return '<button data-dog="'+d.id+'" aria-pressed="'+ship.pack.includes(d.id)+'"'+(got?'':' disabled')+'><canvas width="150" height="110"></canvas><strong>'+(got?d.name:'???')+'</strong><span>'+(got?d.line:d.home)+'</span></button>';}).join('')+'</div>'+
     '<h3>Sights · '+allSights().filter(x=>ship.wonders.includes(x.full)).length+' of '+allSights().length+'</h3><p>'+(ship.wonders.length?sightsSummary():'Land anywhere and look around. Every world has something to see.')+'</p>'+
     '<h3>Side quests</h3>'+(Object.keys(ship.quests).length?Object.entries(QUESTS).filter(([id])=>questStage(id)).map(([id,q])=>{const done=questStage(id)===DONE;
       return '<div class="entry'+(done?' done':'')+'"><strong>'+tick(done)+' '+q.name+' <span>'+(done?'+'+ship.paid[id]:ALIENS[q.giver].name)+'</span></strong>'+(done?'':'<p>'+q.steps[questStage(id)-1]+'</p><button data-track="'+id+'"'+(trackedQuest()===id?' disabled>Following':'>Follow this one')+'</button>')+'</div>';}).join(''):'<p>None yet. Say hello to strangers.</p>')+
@@ -1282,11 +1304,7 @@ function logbook(){
   for(const button of dialog.querySelectorAll('[data-route]'))button.onclick=()=>{
     dialog.close();enterMode('map');selected=button.dataset.route;updateCard();
   };
-  for(const button of dialog.querySelectorAll('[data-dog]')){
-    const id=button.dataset.dog,p=button.querySelector('canvas').getContext('2d'),d=DOG_LOOKS[id],z=Math.min(100/(d.len*2+30)/d.size*1.25,95/(46*d.size));
-    p.translate(62,102);p.scale(z,z);drawDog(p,id,{t:1,bare:true,shadow:!ship.dogs.includes(id)});
-    button.onclick=()=>{ship.dog=ship.dog===id?null:id;save();sound('bark',1);for(const b of dialog.querySelectorAll('[data-dog]'))b.setAttribute('aria-pressed',b.dataset.dog===ship.dog);};
-  }
+  dogButtons();
   for(const button of dialog.querySelectorAll('[data-track]'))button.onclick=()=>{ship.track=button.dataset.track;save();mission();logbook();};
   if($('postExplorer'))$('postExplorer').onclick=async()=>{dialog.close();await postScore('explorer',parts.total);logbook();};
   if($('explorerBoard'))$('explorerBoard').onclick=async()=>{dialog.close();await GlowScores.board({game:'solar-drift',mode:'explorer',label:'Solar Drift · Explorer'});logbook();};
