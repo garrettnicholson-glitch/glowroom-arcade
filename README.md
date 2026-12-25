@@ -29,7 +29,7 @@ Archived: `family-fighters/` is still in the site (open /family-fighters/ direct
 - **Add a hat or pet:** a line at the END of `HATS` or `PETS` in `hub-art.js` (other players receive the line number). `need` and `how` lock it until earned. Looks and unlocks are kept on the player's device.
 - **Add a track:** an entry in `tracks` in `hub-music.js`.
 - The window follows the clock on the player's device. `season()` decides snow, Christmas lights, Halloween bats and fireworks (Dec 31, Jan 1, Jul 1).
-- `hub-winter.js` is the holiday dress-up. Christmas (tree with a daily present, candy cane path, lights) runs December 1 to January 6. Snow, the ice rink and snowballs stay to the end of February. It all comes and goes by itself; the dates are in `season()` in `hub-art.js`.
+- `hub-winter.js` is the holiday dress-up. Christmas (tree with a daily present, candy cane path, lights) runs December 1 to January 6, and the tree always gets the last spot on the right, so adding games never pushes it out. Snow, the ice rink and snowballs stay to the end of February. It all comes and goes by itself; the dates are in `season()` in `hub-art.js`.
 - The picture gets less detailed by itself on a phone that can't keep up.
 
 ## Other players in the hub
