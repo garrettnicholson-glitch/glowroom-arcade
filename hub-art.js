@@ -68,7 +68,9 @@ const HATS = [
   { n: 'Space helmet', a: [".WWWWWW.", "WC....CW", "W......W", "W......W", "W......W", ".WWWWWW."], p: { W: '#e8f4ff', C: '#8fd8ff' }, y: -17, how: 'Post a Solar Drift score', need: i => i.best('solar-drift') },
   { n: 'Halo', a: [".YYYYYY.", "Y......Y", ".YYYYYY."], p: { Y: '#ffe98a' }, y: -21, how: '3 days in a row', need: i => i.streak >= 3 },
   { n: 'Wizard hat', a: ["....V...", "...VV...", "..VVSV..", "..VVVV..", "VVVVVVVV"], p: { V: '#5a3ad0', S: '#ffd84a' }, y: -21, how: 'Post scores in 5 games', need: i => i.games >= 5 },
-  { n: 'Crown', a: ["Y..YY..Y", "YY.YY.YY", "YYRYYCYY", "YYYYYYYY"], p: { Y: '#ffd84a', R: '#ff4d6d', C: '#2ee6ff' }, y: -19, how: 'Finish all of today\'s challenges', need: i => i.allDaily }
+  { n: 'Crown', a: ["Y..YY..Y", "YY.YY.YY", "YYRYYCYY", "YYYYYYYY"], p: { Y: '#ffd84a', R: '#ff4d6d', C: '#2ee6ff' }, y: -19, how: 'Finish all of today\'s challenges', need: i => i.allDaily },
+  { n: 'Antlers', a: ["B..BB..B", "BB.BB.BB", ".BB..BB.", "..B..B.."], p: { B: '#b07a3a' }, y: -20, how: 'A Christmas present', need: () => false },
+  { n: 'Elf hat', a: ["......Y.", "...GGG..", "..GGGG..", ".GGGGGG.", ".RRRRRR."], p: { G: '#23a559', R: '#e0202e', Y: '#ffd84a' }, y: -20, how: 'A Christmas present', need: () => false }
 ];
 const PETS = [
   { n: 'None' },
@@ -83,7 +85,9 @@ const PETS = [
   { n: 'Tiny tank', a: ["...RRSSS", "..RRRR..", "RRRRRRRR", "KSKSKSKS"], b: ["...RRSSS", "..RRRR..", "RRRRRRRR", "SKSKSKSK"], p: { R: '#ff6b6b', S: '#d0d4e8', K: '#2a2036' }, g: 'epoch-warfront' },
   { n: 'Wingman', a: ["...P...", "...P...", "..PWP..", ".PPPPP.", "PP.O.PP"], b: ["...P...", "...P...", "..PWP..", ".PPPPP.", "PP.Y.PP"], p: { P: '#ff5a9d', W: '#ffffff', O: '#ff8a3d', Y: '#ffe27a' }, fly: 1, glow: '#ff5a9d', g: 'neon-nova-84' },
   { n: 'Repair drone', a: ["OOO.OOO", "...S...", ".SSSSS.", ".SCSCS.", "..SSS.."], b: [".O...O.", "...S...", ".SSSSS.", ".SCSCS.", "..SSS.."], p: { O: '#ff8a3d', S: '#b8c0e0', C: '#7dff9a' }, fly: 1, g: 'terms-and-collisions' },
-  { n: 'Bird', a: ["..Y..YY.", ".YYY.YKO", "..YYYYY.", "...YYY.."], b: [".....YY.", ".....YKO", "..YYYYY.", ".YYYYY.."], p: { Y: '#ffe27a', K: '#1b0b0b', O: '#ff8a3d' }, fly: 1, g: 'bramble' }
+  { n: 'Bird', a: ["..Y..YY.", ".YYY.YKO", "..YYYYY.", "...YYY.."], b: [".....YY.", ".....YKO", "..YYYYY.", ".YYYYY.."], p: { Y: '#ffe27a', K: '#1b0b0b', O: '#ff8a3d' }, fly: 1, g: 'bramble' },
+  { n: 'Penguin', a: ["..KKK..", ".KKWKO.", ".KWWWK.", "KKWWWK.", ".KWWWK.", "..O.O.."], b: ["..KKK..", ".KKWKO.", ".KWWWKK", ".KWWWK.", ".KWWWK.", ".O...O."], p: { K: '#2b3358', W: '#ffffff', O: '#ff9a2e' }, how: 'A Christmas present', need: () => false },
+  { n: 'Reindeer', a: [".....B.B", "......BD", "DDDDDDDR", "WDDDDD..", ".D.DD.D.", ".D.DD.D."], b: [".....B.B", "......BD", "DDDDDDDR", "WDDDDD..", "..DD.D..", "..DD.D.."], p: { D: '#9a6432', B: '#e8d0a0', R: '#ff2a3a', W: '#ffffff' }, how: 'A Christmas present', need: () => false }
 ];
 for (const p of PETS) if (p.g) { p.need = i => i.best(p.g); }
 /* look = [skin, hair, shirt, hat, pet]. pose: 0 standing, 1 mid step, or 10 + beat (0-7) for dancing */

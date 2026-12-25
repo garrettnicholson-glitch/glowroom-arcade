@@ -6,7 +6,7 @@
   'use strict';
   const cfg = window.GLOW_SCORES || {};
   const TOPIC = 'realtime:glowroom-hub', WAITROOM = 'realtime:glowroom-star-eater'; // also listens (never talks) to Star Eater's waiting room, for the sign over its cabinet
-  const KINDS = ['egg', 'pie', 'confetti', 'highfive', 'wave'];
+  const KINDS = ['snow', 'egg', 'pie', 'confetti', 'highfive', 'wave'];
   const MAX_OTHERS = 24, EXPIRE = 9000, KEEPALIVE = 2500, SEND_EVERY = 200;
   const Live = { id: '', others: new Map(), peace: false, bounds: { w: 180, h: 400 }, onprank: null, onemote: null, onchange: null, getMe: null };
   window.GlowLive = Live;
