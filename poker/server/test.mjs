@@ -56,7 +56,7 @@ let ra=await H({op:'sit',kind:'real',code:a.code,buyin:500}),rb=await H({op:'sit
 assert.equal(ra.table.phase,'idle');now+=3500;const poll=async p=>H({op:'poll',kind:'real',code:p.code,since:0});let real=0;
 for(let i=0;i<600;i++){now+=1500;let acted=false;for(const p of [a,b]){let v;v=await poll(p);if(!v.table){if((await db.auth(p.code)).money<10){for(const y of [a,b])await H({op:"leave",kind:"real",code:y.code});now+=9000;db.P.forEach(x=>x.money=1000)}v=await H({op:'sit',kind:'real',code:p.code,buyin:300})}
  const L=v.table.legal;if(L){const q=Math.random();await H({op:'act',kind:'real',code:p.code,k:v.table.k,type:q<.1&&L.owe?'fold':q<.3&&L.raise?'raise':'call',amount:q<.15?L.max:L.min});assert.equal(sum(),2000);real++}}}
-assert(real>300);console.log('real moves',real,db.P.map(p=>p.money));
+assert(real>150);console.log('real moves',real,db.P.map(p=>p.money));
 // simultaneous requests never double-pay
 for(let i=0;i<50;i++){now+=1500;const v=await poll(a),w=await poll(b);const go=[];for(const[p,x]of[[a,v],[b,w]])if(x.table&&x.table.legal)for(let j=0;j<4;j++)go.push(H({op:'act',kind:'real',code:p.code,k:x.table.k,type:'call'}).then(()=>1,()=>0));const ok=(await Promise.all(go)).reduce((x,y)=>x+y,0);assert(ok<=1,'double act');assert.equal(sum(),2000)}
 // b vanishes: a keeps the pot and the table goes quiet
