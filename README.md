@@ -1,8 +1,8 @@
 # Glowroom Arcade
 
-A browser arcade: one walkable neon hub and twelve games. Static files only, no build step.
+A browser arcade: one walkable neon hub and thirteen games. Static files only, no build step.
 
-Games: Clover Glen, Little Lumberjack, Solar Drift, Bramble — Field & Feather, Dragon Eater, EPOCH — Warfront, Moonlight Pop, Star Eater, Terms and Collisions, Neon Nova 84, Puppy Adventure, Funkhouse Hold'em.
+Games: Clover Glen, Little Lumberjack, Solar Drift, Bramble — Field & Feather, Dragon Eater, EPOCH — Warfront, Moonlight Pop, Star Eater, Terms and Collisions, Neon Nova 84, Puppy Adventure, Goose Boss, Funkhouse Hold'em.
 
 ## Daily runs and personal bests
 `GlowScores.daily(game)` (in `glow-scores.js`) gives every player the same seed until midnight Ontario time, plus a mode like `daily-2026-12-22` so each day has its own board. Star Eater, Neon Nova 84, Solar Drift (Asteroid Run), Terms and Collisions, Moonlight Pop (Tonight) and Puppy Adventure (Today's Rush) use it. The hub's TODAY button lists them; also add the game's id to `DAILY` in `index.html`. Finishing one a day builds a streak (`GlowScores.streak()`), kept on the player's device.
@@ -15,6 +15,8 @@ To add a daily run to another game: seed the level with `daily.rng('some name')`
 `poker/` is Texas Hold'em. Everyone starts with $1,000 of play money, kept in the same Supabase project as the scores. Against the computers you keep what you win and losses are free; at the real-people table, what you lose the winner keeps. The slot machine takes a bet, has no daily limit and gives back 99.4% over time (the database function `poker_pull`). The table chat keeps the last 40 messages, has no word filter, and clears when the table empties. Cards are dealt and money is moved on the server (edge function `poker`, whose code is `poker/server/`, `poker/host.js`, `poker/engine.js` and `poker/goods.js`), so nobody can peek at cards or edit their bankroll. After changing `engine.js`, `host.js` or `goods.js`, redeploy the function too: the site and the server share those files. The hub lights up the table while anyone is playing, and the High Rollers board at the bottom is poker only. Database changes only ever add columns or functions (`poker/server/schema*.sql`), so bankrolls carry over through updates.
 
 `puppy-adventure/` keeps the free-play world, gems and quests on the player's own device; only Puppy Rush (a 90 second run in a fresh world) posts to the shared scoreboard, mode `rush`.
+
+`goose-boss/` is one file. Every finished run posts to the shared scoreboard, all towns on one board. Crumbs, upgrades, hats and unlocked towns stay on the player's own device (`goose-boss-v1`). To add a town, add an entry to `TOWNS` (its `kinds` are block layouts in `fill()`, its `foes` are in `HP`/`SP` and the attack tables).
 
 Archived: `family-fighters/` is still in the site (open /family-fighters/ directly) but is no longer on the hub. Dragon Eater took its cabinet.
 
