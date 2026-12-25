@@ -35,12 +35,14 @@ h1{font-size:clamp(32px,9vw,46px);line-height:1;font-weight:800;margin:0}
 #bar>button{min-height:60px;border-radius:20px;padding:0 14px}
 #zoom{position:absolute;right:12px;bottom:calc(172px + env(safe-area-inset-bottom));display:grid;gap:8px}
 #zoom button{width:46px;padding:0;font-size:26px;line-height:1}
+@media(max-height:479px){header{text-align:left;padding:8px 14px}h1{font-size:25px}#hint{bottom:calc(84px + env(safe-area-inset-bottom))}#bar{bottom:calc(10px + env(safe-area-inset-bottom))}#zoom{bottom:auto;top:12px}}
 @media(max-width:380px){#mode button{padding:0 12px}#bar>button{padding:0 10px;font-size:16px}#bar{gap:6px}}
 </style>
 <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
 <div id="bar"><div id="mode" role="group" aria-label="What your finger does"><button id="mdraw" aria-pressed="true">Draw</button><button id="mspin" aria-pressed="false">Spin</button></div><button id="undo">Undo</button><button id="fresh">New</button></div>
 <style>
 .card{position:absolute;top:10px;left:10px;right:10px;margin:auto;max-width:430px;background:var(--paper);border-radius:24px;padding:14px;box-shadow:0 6px 0 var(--ink);display:grid;gap:11px;animation:in .22s ease-out}
+@media(max-height:479px){.card{right:auto;margin:0;width:min(400px,46vw);max-height:calc(100% - 20px);overflow-y:auto}#start h2{font-size:24px}#fight .card{margin:auto;right:10px}}
 @keyframes in{from{transform:translateY(-30px);opacity:0}}
 .row{display:flex;gap:8px}.row>*{flex:1}
 #name{border:3px solid var(--ink);border-radius:15px;background:#fff;height:50px;padding:0 13px;font-size:21px;font-weight:700;width:100%;user-select:text;-webkit-user-select:text}
@@ -123,6 +125,7 @@ function placeLabels(){
       const pt=az.invert([a*span/5.5,b*span/5.5]);if(!pt||!d3.geoContains(q.g,pt))continue;
       const v=vec(pt);let m=-1;for(const w of walls){const d=dot(v,w);if(d>m)m=d}
       const s=Math.acos(Math.min(1,m));if(over.some(o=>has(o,pt)))continue;if(s>.012)spots.push([pt,s]);if(s>bs){bs=s;best=pt}}
+    if(!best)for(const k of info(c)){const n=k.v.findIndex(v=>{const pt=[Math.atan2(v[1],v[0])/RAD,Math.asin(Math.max(-1,Math.min(1,v[2])))/RAD];return!over.some(o=>has(o,pt))});if(n>=0){const v=k.v[n];best=[Math.atan2(v[1],v[0])/RAD,Math.asin(Math.max(-1,Math.min(1,v[2])))/RAD];break}} // only a sliver shows
     c.at=best;c.spots=spots.map((q,k)=>[((k+1)*7919+c.id*31)%997,q]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]).slice(0,14);c.room=Math.max(bs,0)})}
 
 /* ---- saving ---- */
@@ -136,9 +139,11 @@ const pick=a=>a[Math.random()*a.length|0];
 const state=()=>({v:1,list:pack(),rot,zoom,nid});
 function save(){try{localStorage.setItem('draw-a-world',JSON.stringify(state()))}catch(e){}}
 function remember(){hist.push(pack());if(hist.length>40)hist.shift()}
-function changed(){ver++;for(const c of list)if(c.owner!=null&&!byId(c.owner))c.owner=null;placeLabels();const n=list.length;$('count').textContent=n?n+(n===1?' country':' countries')+' on your globe':'No countries yet';$('undo').disabled=!hist.length;dirty=true;save()}
+function changed(){ver++;for(const c of list)if(c.owner!=null&&!byId(c.owner))c.owner=null;placeLabels();const n=seen().length;$('count').textContent=n?n+(n===1?' country':' countries')+' on your globe':'No countries yet';$('undo').disabled=!hist.length;dirty=true;save()}
 function load(s){list=s.list.map(strip);nid=s.nid;if(s.rot)rot=s.rot;if(s.zoom)zoom=s.zoom;changed()}
 function world(blank){close();hist=[];trips=[];won=false;nid=10;zoom=1;rot=[98,-42];list=blank?[]:LANDS.map((l,i)=>({id:i+1,name:l.name,color:l.color,snow:false,polys:l.polys,pop:20,owner:null,good:i,stuff:[]}));changed();say('Draw a loop to make a country')}
+// a country drawn over completely is still there (erase what's on top and it's back), but it can't be tapped, so it doesn't count
+const seen=()=>list.filter(c=>c.at);
 let sayT;function say(t,ms=5000){$('hint').textContent=t;$('hint').style.opacity=1;clearTimeout(sayT);sayT=setTimeout(()=>$('hint').style.opacity=0,ms)}
 
 /* ---- turning a finger line into land ---- */
@@ -222,10 +227,11 @@ function trip(kind,from,to,color,done,ms){trips.push({kind,go:d3.geoInterpolate(
 function arrive(id,n){const c=byId(id);if(!c)return;c.pop=Math.min(cap(c),c.pop+n);stat();save();dirty=true}
 function settle(c,n){if(!c.at)return;const a=Math.random()*6.3;trip('balloon',[c.at[0]+45*Math.cos(a),Math.max(-85,Math.min(85,c.at[1]+30*Math.sin(a)))],c.at,pick(COL),()=>arrive(c.id,n))}
 $('apeople').onclick=()=>{const c=cur();if(c.pop>=cap(c))return say(c.name+' is full! Bigger countries fit more people');settle(c,4);say('A balloon of people is on its way')};
-function choose(kind){const c=cur();if(list.length<2)return say('Draw another country first');if(!c.pop)return say('Nobody lives here yet. Tap People first');
+function choose(kind){const c=cur();if(seen().length<2)return say('Draw another country first');if(!c.pop)return say('Nobody lives here yet. Tap People first');
   close();picking={kind,id:c.id};$('ptxt').textContent=kind==='trade'?'Tap a country to trade with '+c.name:'Who should '+c.name+' battle?';show('pick');dirty=true}
 $('atrade').onclick=()=>choose('trade');$('abattle').onclick=()=>choose('battle');$('pcancel').onclick=close;
 function picked(b){const{kind,id}=picking,a=byId(id);if(!a||a===b)return say('Pick a different country. Drag to spin');
+  if(!a.at||!b.at)return say('That one is almost covered up. Pick another');
   if(!b.pop)return say('Nobody lives in '+b.name+' yet');
   if(kind==='trade'){close();flyTo(mid(a.at,b.at));const w=d3.geoDistance(a.at,b.at)*1600+1800;
     trip('boat',a.at,b.at,colOf(a),()=>{},w);
@@ -242,7 +248,7 @@ function join(l,w){ // the loser, and anyone on its team, joins the winner; beat
 $('vno').onclick=close;$('vcpu').onclick=()=>fight(false);$('vtwo').onclick=()=>fight(true);
 $('wgo').onclick=close;
 // ruling the world scores 100 a country, 10 for every kind of goods traded for, and 1 for every person
-const worldScore=()=>list.reduce((n,c)=>n+100+c.stuff.length*10+c.pop,0);
+const worldScore=()=>seen().reduce((n,c)=>n+100+c.stuff.length*10+c.pop,0);
 $('wpost').onclick=()=>{const score=worldScore();close();window.GlowScores&&GlowScores.submit({game:'draw-a-world',score,label:'Draw a World'})};$('wnew').onclick=()=>{close();show('start')};
 let F=null;const fc=$('fc'),y2=fc.getContext('2d');
 function fight(two){const[a,b]=duel.map(byId);close();const p=Math.max(-1,Math.min(1,Math.log2(a.pop/b.pop)))*.12;let ca=colOf(a),cb=colOf(b);if(ca===cb)cb=mix(cb,'#2b2150',.35);
@@ -269,7 +275,7 @@ function ftick(now){const f=F;if(!f)return;const d=Math.min(devicePixelRatio||1,
 function finishFight(){const f=F;f.over=true;const A=byId(f.a.id),B=byId(f.b.id),aw=f.line<.5,w=aw?A:B,l=aw?B:A;f.loser=aw?f.b:f.a;remember();const m=join(l,w);changed();
   $('ftxt').textContent=w.name+' wins the pie fight!';$('fsub').textContent=m;setTimeout(()=>{$('fend').hidden=false},700)}
 $('fback').onclick=()=>{const f=F;F=null;$('fight').hidden=true;const c=byId(f.a.id);if(c?.at)flyTo(c.at);
-  const B=list.length>2&&boss(list[0]);if(B&&list.every(c=>boss(c)===B)){if(!won){won=true;$('wtxt').textContent=B.name+' rules the whole world!';$('wpost').hidden=!window.GlowScores;$('wpost').textContent='Post my score: '+worldScore().toLocaleString();show('win');party=performance.now()}}else won=false;dirty=true};
+  const S=seen(),B=S.length>2&&boss(S[0]);if(B&&S.every(c=>boss(c)===B)){if(!won){won=true;$('wtxt').textContent=B.name+' rules the whole world!';$('wpost').hidden=!window.GlowScores;$('wpost').textContent='Post my score: '+worldScore().toLocaleString();show('win');party=performance.now()}}else won=false;dirty=true};
 let party=-1e9;
 setInterval(()=>{if(document.hidden||F||sel||picking||duel||trips.length>3)return;const o=list.filter(c=>c.at&&c.pop<cap(c)*.7);if(o.length)settle(pick(o),2+(Math.random()*3|0))},9000);
 
@@ -303,7 +309,7 @@ cv.onwheel=e=>{e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*.0015));save()
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(F){if(e.key===' '&&!e.repeat&&!F.over){e.preventDefault();throwPie(0)}return}const k={ArrowLeft:[30,0],ArrowRight:[-30,0],ArrowUp:[0,30],ArrowDown:[0,-30]}[e.key];if(k){turn(...k);touched=true}else if(e.key==='Escape')close();else if(e.key==='z'&&(e.ctrlKey||e.metaKey))undo()});
 
 /* ---- drawing ---- */
-function size(){const d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);cx=W/2;const t=88,b=165;cy=t+(H-t-b)/2;base=Math.max(90,Math.min(W/2-26,(H-t-b)/2-14,360));dirty=true}
+function size(){const d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);cx=W/2;const low=H<480,t=low?10:88,b=low?96:165;cy=t+(H-t-b)/2;base=Math.max(90,Math.min(W/2-26,(H-t-b)/2-14,360));dirty=true}
 new ResizeObserver(size).observe(cv);
 const mix=(a,b,t)=>{const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),p=h(a),q=h(b);return`rgb(${p.map((v,i)=>v+(q[i]-v)*t|0)})`};
 const flakes=Array.from({length:70},()=>[Math.random(),Math.random(),.5+Math.random(),Math.random()*6.3]);
