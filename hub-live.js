@@ -8,7 +8,7 @@
   const TOPIC = 'realtime:glowroom-hub', WAITROOM = 'realtime:glowroom-star-eater'; // also listens (never talks) to Star Eater's waiting room, for the sign over its cabinet
   const KINDS = ['egg', 'pie', 'confetti', 'highfive', 'wave'];
   const MAX_OTHERS = 24, EXPIRE = 9000, KEEPALIVE = 2500, SEND_EVERY = 200;
-  const Live = { id: '', others: new Map(), peace: false, bounds: { w: 180, h: 400 }, onprank: null, onchange: null, getMe: null };
+  const Live = { id: '', others: new Map(), peace: false, bounds: { w: 180, h: 400 }, onprank: null, onemote: null, onchange: null, getMe: null };
   window.GlowLive = Live;
   const waiting = new Map();
   Live.waiting = () => { const t = Date.now(); for (const [id, at] of waiting) if (t - at > 7500) waiting.delete(id); return waiting.size; };
@@ -22,7 +22,7 @@
   Live.cleanName = cleanName;
 
   let lastHello = 0, ws = null, open = false, want = false, ref = 0, hbT = 0, sendT = 0, expT = 0, retry = 0, rtT = 0, sent = null, sentAt = 0, pranked = 0, joinFailed = 0;
-  const lastPrank = new Map();
+  const lastPrank = new Map(), lastEmote = new Map(); let emoted = 0;
 
   const raw = o => { try { ws && ws.readyState === 1 && ws.send(JSON.stringify(o)); } catch (e) {} };
   const bcast = (event, payload) => { if (open) raw({ topic: TOPIC, event: 'broadcast', payload: { type: 'broadcast', event, payload }, ref: String(++ref) }); };
@@ -66,9 +66,9 @@
   function sendPos(force) {
     if (!open || !Live.getMe) return;
     const m = Live.getMe(); if (!m) return;
-    const p = { i: Live.id, n: cleanName(m.name), x: Math.round(m.x * 2) / 2, y: Math.round(m.y * 2) / 2, f: m.f > 0 ? 1 : -1, m: m.moving ? 1 : 0, pe: Live.peace ? 1 : 0 };
+    const p = { i: Live.id, n: cleanName(m.name), x: Math.round(m.x * 2) / 2, y: Math.round(m.y * 2) / 2, f: m.f > 0 ? 1 : -1, m: m.moving ? 1 : 0, pe: Live.peace ? 1 : 0, l: m.l ? m.l.slice(0, 5) : undefined };
     const now = Date.now();
-    if (!force && sent && now - sentAt < KEEPALIVE && p.x === sent.x && p.y === sent.y && p.m === sent.m && p.f === sent.f && p.n === sent.n && p.pe === sent.pe) return;
+    if (!force && sent && now - sentAt < KEEPALIVE && p.x === sent.x && p.y === sent.y && p.m === sent.m && p.f === sent.f && p.n === sent.n && p.pe === sent.pe && String(p.l) === String(sent.l)) return;
     sent = p; sentAt = now; bcast('p', p);
   }
 
@@ -86,9 +86,14 @@
       }
       e.name = cleanName(p.n); e.tx = num(p.x, 0, Live.bounds.w); e.ty = num(p.y, 0, Live.bounds.h);
       e.f = p.f > 0 ? 1 : -1; e.m = p.m ? 1 : 0; e.pe = p.pe ? 1 : 0; e.look = Live.look(id); e.seen = now;
+      e.l = Array.isArray(p.l) && p.l.length === 5 && p.l.every(v => Number.isInteger(v) && v >= 0 && v < 100) ? p.l : null;   // skin, hair, shirt, hat, pet
       if (!e.shown) { e.shown = 1; changed(); if (now - lastHello > 1000) { lastHello = now; setTimeout(() => sendPos(true), Math.random() * 300); } }   // newcomer: say where I am right away
     } else if (ev === 'b') {
       if (Live.others.delete(id)) changed();
+    } else if (ev === 'e') {
+      if (!Live.others.has(id) || !Number.isInteger(p.e) || p.e < 0 || p.e > 30 || now - (lastEmote.get(id) || 0) < 800) return;
+      lastEmote.set(id, now); if (lastEmote.size > 60) lastEmote.clear();
+      if (Live.onemote) try { Live.onemote(id, p.e); } catch (e) {}
     } else if (ev === 'k') {
       if (!KINDS.includes(p.k) || !/^[a-z0-9]{4,12}$/.test(String(p.to || ''))) return;
       if (now - (lastPrank.get(id) || 0) < 1500) return;        // nobody can machine-gun eggs
@@ -122,6 +127,7 @@
     bcast('k', { i: Live.id, to: toId, k: kind, n: cleanName(Live.getMe ? Live.getMe().name : '') });
     return true;
   };
+  Live.emote = i => { const now = Date.now(); if (!open || now - emoted < 1000) return false; emoted = now; bcast('e', { i: Live.id, e: i }); return true; };
   Live.cooldown = () => Math.max(0, 3000 - (Date.now() - pranked));
   Live.setPeace = on => { Live.peace = !!on; sendPos(true); };
   Live.bye = () => { if (open) bcast('b', { i: Live.id }); };
