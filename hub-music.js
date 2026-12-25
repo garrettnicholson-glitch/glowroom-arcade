@@ -69,6 +69,13 @@ window.HubMusic=(()=>{
    const bar=(step>>4)%8,s=step&15,q=s>>2,M=[[76,76,76,0],[76,76,76,0],[76,79,72,74],[76,0,0,0],[77,77,77,77],[77,76,76,76],[76,74,74,76],[74,0,79,0]],E=[[48,[60,64,67]],[48,[60,64,67]],[48,[60,64,67]],[48,[60,64,67]],[41,[60,65,69]],[48,[60,64,67]],[50,[57,62,66]],[43,[59,62,67]]][bar],end=(step>>4)%16>=8;
    if(s%4===0){I.kick(t);let n=M[bar][q];if(end&&bar===6)n=[79,79,77,74][q];if(end&&bar===7)n=[72,0,0,0][q];if(n){I.bell(t,n+12,SD*6,.11);I.chip(t,n,SD*3,.022)}}
    if(s===4||s===12)I.snare(t);if(s%2===0)I.noise(t,.05,'highpass',9000,2,s%4?.13:.07,false);if(s%4===2)I.stab(t,E[1],SD*1.2,.06);if(s%8===0)I.bass(t,E[0],SD*3);if(s%8===4)I.bass(t,E[0]+7,SD*2);
+  }},
+  {id:'bells',name:'Carol of the Circuits',sub:'stormy synth carol',bpm:150,xmas:true,play(step,t,I,SD){ // "Carol of the Bells" tune (Leontovych, 1916), three beats to a bar
+   const bar=Math.floor(step/12),s=step%12,p=bar%16,n={0:84,4:83,6:84,8:81}[s],B=[57,55,53,52][bar%4];
+   if(n){I.bell(t,n,SD*5,.08);if(p>=8)I.chip(t,n-12,SD*1.8,.03)}
+   if(p>=4){if(s===0)I.kick(t);if(s%4===0)I.noise(t,.04,'highpass',8500,1,.08,false);if(s===0)I.bass(t,B-12,SD*7);if(s===8)I.bass(t,B,SD*3)}
+   if(p>=8){if(s===8)I.snare(t);if(s===0)I.stab(t,[B,B+7,B+12],SD*6,.07);if(s%2===0)I.arp(t,B+12+[0,7,12,7,12,7][s>>1])}
+   if(p>=12&&s%4===0)I.lead(t,[76,77,79,81][bar%4]-(s===4?2:0),SD*3)
   }}
  ];
  const find=id=>tracks.find(x=>x.id===id)||tracks[0];
