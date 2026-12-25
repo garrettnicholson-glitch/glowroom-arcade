@@ -1,8 +1,8 @@
 # Glowroom Arcade
 
-A browser arcade: one walkable neon hub and thirteen games. Static files only, no build step.
+A browser arcade: one walkable neon hub and fourteen games. Static files only, no build step.
 
-Games: Clover Glen, Little Lumberjack, Solar Drift, Bramble — Field & Feather, Dragon Eater, EPOCH — Warfront, Moonlight Pop, Star Eater, Terms and Collisions, Neon Nova 84, Puppy Adventure, Goose Boss, Funkhouse Hold'em.
+Games: Clover Glen, Little Lumberjack, Solar Drift, Bramble — Field & Feather, Dragon Eater, EPOCH — Warfront, Moonlight Pop, Star Eater, Terms and Collisions, Neon Nova 84, Puppy Adventure, Goose Boss, Draw a World, Funkhouse Hold'em.
 
 ## Daily runs and personal bests
 `GlowScores.daily(game)` (in `glow-scores.js`) gives every player the same seed until midnight Ontario time, plus a mode like `daily-2026-12-22` so each day has its own board. Star Eater, Neon Nova 84, Solar Drift (Asteroid Run), Terms and Collisions, Moonlight Pop (Tonight) and Puppy Adventure (Today's Rush) use it. The hub's TODAY button lists them; also add the game's id to `DAILY` in `index.html`. Finishing one a day builds a streak (`GlowScores.streak()`), kept on the player's device.
@@ -17,6 +17,8 @@ To add a daily run to another game: seed the level with `daily.rng('some name')`
 `puppy-adventure/` keeps the free-play world, gems and quests on the player's own device; only Puppy Rush (a 90 second run in a fresh world) posts to the shared scoreboard, mode `rush`.
 
 `goose-boss/` is one file. Every finished run posts to the shared scoreboard, all towns on one board. Crumbs, upgrades, hats and unlocked towns stay on the player's own device (`goose-boss-v1`). To add a town, add an entry to `TOWNS` (its `kinds` are block layouts in `fill()`, its `foes` are in `HP`/`SP` and the attack tables).
+
+`draw-a-world/` is one file, with its map outlines and map maths built in. The world you draw stays on the player's own device (`draw-a-world`). Getting every country on one team offers a score for the shared scoreboard: 100 a country, 10 for each kind of goods traded for, 1 for each person.
 
 Archived: `family-fighters/` is still in the site (open /family-fighters/ directly) but is no longer on the hub. Dragon Eater took its cabinet.
 

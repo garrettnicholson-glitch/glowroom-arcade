@@ -13,7 +13,7 @@
    After a score is saved the card offers "Challenge a friend": a link like star-eater/play.html?beat=4200&by=GAR&m=daily-2026-12-22.
    Whoever opens it sees the score to beat, and the card tells them if they beat it.
    game must be a folder id: clover-glen, little-lumberjack, solar-drift, bramble, dragon-eater,
-   epoch-warfront, moonlight-pop, star-eater, terms-and-collisions, neon-nova-84, puppy-adventure, goose-boss. mode is optional text like "hard" (max 24 chars). */
+   epoch-warfront, moonlight-pop, star-eater, terms-and-collisions, neon-nova-84, puppy-adventure, goose-boss, draw-a-world. mode is optional text like "hard" (max 24 chars). */
 (function(){
  'use strict';
  // every game loads this file, so this stops a long press from highlighting text anywhere in the arcade (typing boxes still work)
