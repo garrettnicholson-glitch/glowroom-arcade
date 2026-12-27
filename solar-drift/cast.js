@@ -108,8 +108,8 @@ const DOG_LOOKS={
   gust:{coat:'#5b86e8',dark:'#2f4f9a',light:'#a9c4ff',ear:'long',len:13,size:1,legs:1.15,collar:'#ffd35c'},
   orbit:{coat:'#dcb98e',dark:'#a57c55',light:'#f5e0c0',ear:'flop',len:10,size:.95,legs:.75,fat:1.5,collar:'#62c8ff',mask:'#4a3630',curl:true}
 };
-function drawDog(p,id,{t=0,dir=1,run=0,air=0,shadow=false,bare=false}={}){
-  const d=DOG_LOOKS[id],L=d.len,tall=11*(d.legs||1),fat=d.fat||1,beat=t*13,wag=Math.sin(t*12)*(run?.35:.6);
+function drawDog(p,id,{t=0,dir=1,run=0,air=0,shadow=false,bare=false,wagSpeed=1}={}){
+  const d=DOG_LOOKS[id],L=d.len,tall=11*(d.legs||1),fat=d.fat||1,beat=t*13,wag=Math.sin(t*12*wagSpeed)*(run?.35:.6);
   p.save();p.scale(dir*d.size,d.size);
   const coat=shadow?'#0c0a18':d.coat,dark=shadow?'#0c0a18':d.dark,light=shadow?'#0c0a18':d.light;
   const leg=(x,phase,c)=>{const s=air?phase*3:Math.sin(beat+phase)*run*5,foot=[x+s,-Math.max(0,Math.cos(beat+phase))*run*2.5];
