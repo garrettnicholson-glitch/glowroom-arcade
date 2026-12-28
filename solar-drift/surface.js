@@ -190,6 +190,7 @@ function surfaceStep(dt){
   const push=still?0:(held('right')-held('left'));
   walk.vx+=(push*RUN_SPEED-walk.vx)*Math.min(1,dt*(walk.grounded?11:5));
   if(push)walk.dir=push;
+  if(!swimStep(dt,held,still)){
   if(held('jump')&&walk.grounded&&!still){walk.vy=w.jump;walk.grounded=false;sound('jump');}
   if(!held('jump')&&!walk.boost&&walk.vy>w.jump*.45)walk.vy-=w.gravity*1.6*dt;   // let go early for a smaller hop
   const before=walk.y;
@@ -202,6 +203,7 @@ function surfaceStep(dt){
     walk.vy=Math.max(-420,walk.vy-w.gravity*dt);walk.y+=walk.vy*dt;
     const floor=footing(walk.x,Math.max(before,walk.y));
     if(walk.vy<=0&&walk.y<=floor||walk.y<w.height(walk.x)){walk.y=Math.max(floor,w.height(walk.x));if(walk.vy<-150)puff(walk.x,walk.y);walk.vy=0;walk.grounded=true;walk.boost=false;}
+  }
   }
   walk.run+=((walk.grounded?Math.min(1,Math.abs(walk.vx)/RUN_SPEED):0)-walk.run)*Math.min(1,dt*14);
   walk.cam+=(walk.y-walk.cam)*Math.min(1,dt*3.6);
@@ -281,7 +283,7 @@ function surfaceFrame(time){
   });
   for(const o of walk.things)if(!o.front&&visible(o)&&o.draw)place(o.x,thingAlt(o),(p,q)=>o.draw(p,q));
   for(const b of walk.bits)place(b.x,b.alt,p=>sparkle(p,0,-Math.sin(t*3+b.x)*2,t+b.x));
-  areaDraw(place,t,spot);
+  areaDraw(place,t,spot);swimDraw(place,t);
   const dropping=walk.phase==='walk'&&walk.drop!==null&&walk.t-walk.drop<2.2;
   const onPad=walk.phase==='walk'?(dropping?(1-(walk.t-walk.drop)/2.2)**2:0):walk.phase==='landing'?Math.max(0,1-walk.t/(ship.reduced?1.1:2.2))**2:Math.min(1,walk.t/(ship.reduced?.95:1.9))**2.2;
   const P=walk.pad,rise=onPad*460,[sx,sy,sa]=spot(P,w.height(P)+rise+24);
@@ -292,8 +294,9 @@ function surfaceFrame(time){
     frameShip(time,{x:sx,y:sy,size:66*s,tilt:sa,power:firing?.9:0});
   }
   if(walk.phase==='walk'){
-    drawPack(place,t);
-    place(walk.x,walk.y,p=>{oval(p,0,0,10,2.2,'rgba(10,5,30,.25)');drawAstronaut(p,{t,dir:walk.dir,run:walk.run,air:walk.grounded?0:1});});
+    drawPack(place,t,spot);
+    walk.scale=s;walk.youAt=spot(walk.x,walk.y+20);
+    place(walk.x,walk.y,p=>drawPlayer(p,t));
   }
   w.over?.(spot,s,t);
   for(const o of walk.things){

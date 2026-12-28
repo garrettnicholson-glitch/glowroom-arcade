@@ -6,8 +6,9 @@ const JOB_POINTS=50, DELIVERY_POINTS=150;
 
 /* ---------------- your pack ---------------- */
 const packDogs=()=>(ship.pack||[]).filter(id=>ship.dogs.includes(id));
-function drawPack(place,t){
-  const pack=packDogs(),tail=walk.trail;if(!pack.length||!tail.length)return;
+function drawPack(place,t,spot){
+  if(walk.carrying&&!packDogs().includes(walk.carrying))walk.carrying=null;
+  const pack=packDogs().filter(id=>id!==walk.carrying),tail=walk.trail;walk.dogAt={};if(!pack.length||!tail.length)return;
   const w=walk.world,moving=walk.run>.25||!walk.grounded,zoom=walk.zoom&&walk.t<walk.zoom;walk.dogs??={};
   pack.forEach((id,i)=>{
     let q;
@@ -17,10 +18,18 @@ function drawPack(place,t){
       q=!moving&&Math.abs(arc(p.x,walk.x))<gap-8?{x:((walk.x-walk.dir*gap)%LAP+LAP)%LAP,dir:walk.dir,air:false}:{...p};
       q.y=q.y??footing(q.x,walk.y+12);q.run=moving?1:0;
     }
+    // Dogs paddle in water and hop over lava.
+    const sea=waterAt(q.x);let swim=false;
+    if(sea&&sea.kind!=='lava'&&w.height(q.x)<sea.top-8){q.y=sea.top-6+Math.sin(t*4+i)*1.2;q.run=1;swim=true;}
+    else if(sea&&sea.kind==='lava')q.y=Math.max(q.y,sea.top+Math.abs(Math.sin(t*6+i))*16);
     const d=walk.dogs[id]??={x:q.x,y:q.y};
+    if(d.x===undefined){d.x=q.x;d.y=q.y;}
     d.x=Math.abs(arc(q.x,d.x))>160?q.x:((d.x+arc(q.x,d.x)*(zoom?.3:.16))%LAP+LAP)%LAP;
     d.y+=(q.y-d.y)*.22;
-    place(d.x,Math.max(d.y,w.height(d.x)),p=>drawDog(p,id,{t:t+i*.37,dir:q.dir,run:q.run,air:q.air&&moving?1:0}));
+    const k=d.jump?(walk.t-d.jump)/.55:1,leap=k<1?Math.sin(k*Math.PI)*28:0;if(k>=1)d.jump=null;
+    const y=Math.max(d.y,w.height(d.x))+leap;
+    place(d.x,y,p=>{drawDog(p,id,{t:t+i*.37,dir:q.dir,run:q.run,air:(q.air&&moving)||leap>4?1:0});if(swim){p.strokeStyle='rgba(255,255,255,.5)';p.lineWidth=1.4;p.beginPath();p.ellipse(0,-6,14,2.4,0,0,tau);p.stroke();}});
+    const at=spot(d.x,y+12);walk.dogAt[id]=[at[0],at[1]];
   });
 }
 
@@ -108,20 +117,25 @@ function fallenStar(p,t){const g=.5+.5*Math.sin(t*5);oval(p,0,-10,20+g*6,20+g*6,
 const seeded=s=>()=>{s=(s*16807)%2147483647;return (s-1)/2147483646;};
 const keySeed=key=>[...key].reduce((a,c)=>a*31+c.charCodeAt(0),7)%100000+1;
 const AREA_PLAN={};
+// Worlds with ponds in some of their new areas, and what's in them.
+const POND={earth:{areas:[1,2,3,4],colour:'rgba(38,150,225,',kind:'water'},titan:{areas:[1,2,3,4],colour:'rgba(40,28,22,',kind:'water'},
+  europa:{areas:[2,4],colour:'rgba(40,110,190,',kind:'water'},enceladus:{areas:[1,3],colour:'rgba(60,130,210,',kind:'water'},io:{areas:[2],colour:'rgba(255,90,30,',kind:'lava'}};
 function planAreas(key){
   const w=WALKS[key],th=AREA_THEMES[key],maxH=w.jump*w.jump/(2*w.gravity),rand=seeded(keySeed(key)),plan=[];
   const launch=Math.sqrt(2*w.gravity*235),peak=launch*launch/(2*w.gravity);
   for(let r=1;r<AREAS;r++){
     const b=r*BASE_LAP;
     plan.push({r,b,
-      terrain:[['bump',b+830,200+rand()*90,22+rand()*44],['pit',b+1460,150+rand()*40,30+rand()*22],['bump',b+2230,170+rand()*70,16+rand()*34]],
+      terrain:[['bump',b+830,200+rand()*90,22+rand()*44],['pit',b+1460,150+rand()*40,30+rand()*22],POND[key]?.areas.includes(r)?['pool',b+2230,230,46]:['bump',b+2230,170+rand()*70,16+rand()*34]],
       ledges:[[b+1620,48,Math.round(maxH*.52)],[b+1700,48,Math.round(maxH*.9)]],
       bits:[[b+330,5,40],[b+1050,6,Math.round(peak*.78)],[b+1700,5,Math.round(maxH*.9)+40],[b+2470,4,40]],
       seeds:[1000+keySeed(key)%500+r*7,1300+keySeed(key)%500+r*7,1600+keySeed(key)%500+r*7,1900+keySeed(key)%500+r*7],launch});
   }
   AREA_PLAN[key]=plan;
   const base=w.height;
-  w.height=x=>{const r=areaOf(x);if(!r)return base(x);let y=base(x);for(const [kind,c,wide,h] of plan[r-1].terrain)y+=kind==='bump'?bump(x,c,wide,h):pit(x,c,wide,h);return y;};
+  w.height=x=>{const r=areaOf(x);if(!r)return base(x);let y=base(x);for(const [kind,c,wide,h] of plan[r-1].terrain)y+=kind==='bump'?bump(x,c,wide,h):kind==='pool'?-bump(x,c,wide,h):pit(x,c,wide,h);return y;};
+  // Ponds you can swim in.
+  if(POND[key])w.pools=[...(w.pools||[]),...plan.flatMap(a=>a.terrain.filter(f=>f[0]==='pool').map(f=>[f[1],f[2],f[3],POND[key].colour,POND[key].kind]))];
   w.ledges=[...w.ledges,...plan.flatMap(a=>a.ledges)];
   w.bits=[...w.bits,...plan.flatMap(a=>a.bits)];
 }
