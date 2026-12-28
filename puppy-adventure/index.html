@@ -104,7 +104,7 @@
       .quest { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 8px 12px; font-weight: 800; font-size: 15px; line-height: 1.3; }
       .qbar { height: 8px; margin-top: 6px; border-radius: 99px; background: rgba(120,120,120,0.22); overflow: hidden; }
       .qbar i { display: block; height: 100%; width: 0; background: var(--sun); transition: width .3s; }
-      .acts { display: grid; grid-template-columns: 2.2fr 1.2fr 1.3fr .6fr; gap: 7px; }
+      .acts { display: grid; grid-template-columns: 1.9fr 1fr 1.1fr 1fr .55fr; gap: 6px; }
       .act { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 15px; padding: 6px 4px; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); cursor: pointer; }
       .act.rush { background: var(--red); border-color: transparent; color: #fff; box-shadow: 0 3px 0 #b02a4c; }
       .act:disabled { opacity: .45; }
@@ -114,6 +114,9 @@
       .item .dot { display: block; width: 28px; height: 28px; border-radius: 50%; margin: 4px auto; border: 2px solid rgba(0,0,0,.2); }
       .item.on { border-color: var(--grass); }
       .item.no { opacity: .5; }
+      .tricks { display: grid; gap: 8px; }
+      .trick { display: flex; align-items: center; gap: 12px; border: 3px solid var(--line); border-radius: 16px; background: transparent; color: var(--ink); padding: 8px 14px; font: 600 20px "Fredoka", sans-serif; cursor: pointer; text-align: left; }
+      .trick .pic { font-size: 32px; } .trick small { display: block; font: 700 14px "Nunito", sans-serif; color: var(--ink-soft); letter-spacing: 1px; }
       .wipe { margin-top: 10px; background: none; border: 0; color: var(--ink-soft); font: 700 13px "Nunito", sans-serif; text-decoration: underline; cursor: pointer; }
       .rushrows { text-align: left; margin: 0 auto 12px; max-width: 300px; font-weight: 800; }
       .rushrows div { display: flex; justify-content: space-between; padding: 3px 0; }
@@ -131,7 +134,7 @@
         .hud .w { display: none; }
         .chip.place { display: none; }
         .side { grid-column: 2; grid-row: 2; max-width: 220px; margin-top: 6px; }
-        .acts { grid-template-columns: 1.1fr 1.3fr .8fr; gap: 5px; } .act { font-size: 12.5px; } .act.rush { grid-column: 1 / -1; }
+        .acts { grid-template-columns: 1fr 1fr; gap: 5px; } .act { font-size: 12.5px; } .act.rush { grid-column: 1 / -1; }
         .quest { font-size: 13px; padding: 6px 9px; }
         .how { grid-column: 1 / -1; }
       }
@@ -165,7 +168,8 @@
         <div class="acts">
           <button class="act rush" id="rushBtn" type="button">⏱️ PUPPY RUSH</button>
           <button class="act" id="shopBtn" type="button">🛍️ Shop</button>
-          <button class="act" id="topBtn" type="button">🏆 Top 10</button>
+          <button class="act" id="trickBtn" type="button">🎓 Tricks</button>
+          <button class="act" id="topBtn" type="button">🏆 Top</button>
           <button class="act" id="muteBtn" type="button" aria-label="Sound on or off">🔊</button>
         </div>
       </div>
@@ -176,6 +180,14 @@
           <button class="big-btn" id="rushGo" type="button">GO!</button>
           <button class="cancel-btn day" id="rushDay" type="button" hidden></button>
           <button class="cancel-btn" id="rushCancel" type="button">Not now</button>
+        </div>
+      </div>
+      <div class="overlay" id="trickOverlay" hidden>
+        <div class="card">
+          <h2>🎓 Teach Puppy a Trick</h2>
+          <p>Tap a trick! Puppy gets better every time he tries. ⭐</p>
+          <div class="tricks" id="trickList"></div>
+          <button class="cancel-btn" id="trickClose" type="button">Done</button>
         </div>
       </div>
       <div class="overlay" id="shopOverlay" hidden>
@@ -203,7 +215,7 @@
           <button class="big-btn" id="keepPlayingBtn" type="button">▶ KEEP PLAYING</button>
         </div>
       </div>
-      <details class="how"><summary>❓ How to play</summary><p class="tap-hint">🤗 Tap Puppy to HUG him — he jumps up at you! Tap him again while he hugs for a PIGGYBACK ride! 👑 If Puppy wears the crown, his bones turn GOLDEN! ⏱️ PUPPY RUSH is 90 seconds: grab everything you can, keep your combo going, and get on the Top 10! 🎯 Finish quests for gems 💎, then spend them in the 🛍️ Shop on hats, colors, trails and speedy boots. Tap a ❌ dirt pile and Puppy DIGS! Visit 🍭 CANDY LAND and bounce on the gumdrops! Your game saves by itself. 👆 Just tap! Tap ground to walk FAR — walk off one end and you LOOP to the other side! Tap a 🌳 tree, 🐦 bird, 🐶 puppy, a ⏰ time machine (BIG or little!), or the 🟣 portal! Tap YOUR house 🏠 to GO INSIDE — sit on the sofa, bounce on the bed, tap the lamp, and play FETCH with the chew toy: hold it, toss it, puppy catches it and drops it in your hand! In the Underworld the 🐉 Little Ender Dragon fights you — but the Warden is NICE and fights back, and Puppy bites his foot! Beat the dragon and he says SORRY and becomes your FRIEND — tap him to RIDE him and FLY! Find 🎁 treasure chests and ⭐ 5 hidden stars in every world — find all 5 for a PARTY and a silly hat for Puppy! Pet the 🐰 bunnies, 🐱 cat, 🦆 ducks and 🐸 frogs! Plant 🌱 flowers by your houses and watch them grow! Inside your house: tap the 📺 TV, the 🧊 fridge, and the 🧸 toy box for a ball Puppy fetches! The sky turns to 🌙 night with stars and a moon, sometimes it 🌧️ rains — look for the 🌈 rainbow after! Take a time machine to the ❄️ SNOW WORLD: ⛄ snowmen wave and 🐧 penguins slide! 🎶 The music starts with your first tap! You can NOT die! 💪🐶</p></details>
+      <details class="how"><summary>❓ How to play</summary><p class="tap-hint">🛁 Puppy gets MUDDY when he digs — give him a BATH in your house! 🌙 At night he gets sleepy: stand still and he curls up, or tap the 🏠 doghouse by your house to put him to bed. 🎓 Teach him tricks with the Tricks button! 🛏️ Buy him a bed, a bowl and toys in the shop for his own corner of your house. ❄️ In the Snow World, tap a snowman to throw a SNOWBALL — he throws one back and Puppy CATCHES it! 🤗 Tap Puppy to HUG him — he jumps up at you! Tap him again while he hugs for a PIGGYBACK ride! 👑 If Puppy wears the crown, his bones turn GOLDEN! ⏱️ PUPPY RUSH is 90 seconds: grab everything you can, keep your combo going, and get on the Top 10! 🎯 Finish quests for gems 💎, then spend them in the 🛍️ Shop on hats, colors, trails and speedy boots. Tap a ❌ dirt pile and Puppy DIGS! Visit 🍭 CANDY LAND and bounce on the gumdrops! Your game saves by itself. 👆 Just tap! Tap ground to walk FAR — walk off one end and you LOOP to the other side! Tap a 🌳 tree, 🐦 bird, 🐶 puppy, a ⏰ time machine (BIG or little!), or the 🟣 portal! Tap YOUR house 🏠 to GO INSIDE — sit on the sofa, bounce on the bed, tap the lamp, and play FETCH with the chew toy: hold it, toss it, puppy catches it and drops it in your hand! In the Underworld the 🐉 Little Ender Dragon fights you — but the Warden is NICE and fights back, and Puppy bites his foot! Beat the dragon and he says SORRY and becomes your FRIEND — tap him to RIDE him and FLY! Find 🎁 treasure chests and ⭐ 5 hidden stars in every world — find all 5 for a PARTY and a silly hat for Puppy! Pet the 🐰 bunnies, 🐱 cat, 🦆 ducks and 🐸 frogs! Plant 🌱 flowers by your houses and watch them grow! Inside your house: tap the 📺 TV, the 🧊 fridge, and the 🧸 toy box for a ball Puppy fetches! The sky turns to 🌙 night with stars and a moon, sometimes it 🌧️ rains — look for the 🌈 rainbow after! Take a time machine to the ❄️ SNOW WORLD: ⛄ snowmen wave and 🐧 penguins slide! 🎶 The music starts with your first tap! You can NOT die! 💪🐶</p></details>
       <div class="puppy-panel">
         <h2>🐶 Your Puppy — Your Hero!</h2>
         <div class="meter">
@@ -350,7 +362,10 @@
               {kind:"bed", x:730, y:490},
               {kind:"door", x:905, y:490},
               {kind:"table", x:150, y:566},
-              {kind:"toybox", x:800, y:566}
+              {kind:"toybox", x:800, y:566},
+              {kind:"tub", x:305, y:574},
+              {kind:"dogbed", x:650, y:576, need:"rdogbed"},
+              {kind:"bowl", x:465, y:580, need:"rbowl"}
             ],
             toy:{x:575,y:550,state:"floor",tx:0,ty:0,fx:0,fy:0,t:0,thrown:false},
             ball:{x:745,y:560,state:"floor",tx:0,ty:0,fx:0,fy:0,t:0,thrown:false},
@@ -425,7 +440,7 @@
       function clearSpot(sc,d){
         if(sc.pond && [1520,4200,6900].some(function(x){ return Math.abs(x-d.x)<190; })) return false;
         function near(list,r,dy){ return (list||[]).some(function(o){ return dist(o.x,o.y+(dy||0),d.x,d.y)<r; }); }
-        return !(near(sc.trees,82,-45)||near(sc.houses,104,-4)||near(sc.pods,96,-6)||near(sc.chests,60)||near(sc.gemrocks,60)||near(sc.gumdrops,70)||near(sc.houses.map(function(h){return {x:h.x-118,y:562};}).concat(sc.houses.map(function(h){return {x:h.x+118,y:562};})),62)||(sc.portal&&near([sc.portal],96,-10))||(sc.campfire&&near([sc.campfire],80))||(sc.picnic&&near([sc.picnic],80)));
+        return !(near(sc.trees,82,-45)||near(sc.houses,104,-4)||near(sc.houses.map(function(h){return {x:h.x+96,y:h.y+42};}),70)||near(sc.pods,96,-6)||near(sc.chests,60)||near(sc.gemrocks,60)||near(sc.gumdrops,70)||near(sc.houses.map(function(h){return {x:h.x-118,y:562};}).concat(sc.houses.map(function(h){return {x:h.x+118,y:562};})),62)||(sc.portal&&near([sc.portal],96,-10))||(sc.campfire&&near([sc.campfire],80))||(sc.picnic&&near([sc.picnic],80)));
       }
       function resetGame(){
         scenes = makeScenes(); sceneKey = "meadow";
@@ -541,11 +556,12 @@
       }
 
       // ---------- POINTS, LEVELS, QUESTS ----------
-      var PTS={tree:10,bone:8,bird:15,chest:50,gemrock:40,star:40,pet:12,plant:6,petal:10,dig:20,house:30,grump:60,baddie:35,dragon:250,feed:5,fetch:10,splash:0,bounce:12,golden:100};
-      var WHAT={tree:"🌳 Trees",bone:"🦴 Bones",bird:"🐦 Birds",chest:"🎁 Treasure",gemrock:"💎 Gem rocks",star:"⭐ Stars",pet:"🐰 Pets",plant:"🌱 Seeds",petal:"🌸 Flowers",dig:"🕳️ Digs",house:"🏠 Houses",grump:"😠 Grump",baddie:"🐷 Bad guys",dragon:"🐉 Dragon",bounce:"🍬 Bounces",golden:"✨ Golden bones",feed:"🍖 Snacks"};
+      var PTS={tree:10,bone:8,bird:15,chest:50,gemrock:40,star:40,pet:12,plant:6,petal:10,dig:20,house:30,grump:60,baddie:35,dragon:250,feed:5,fetch:10,splash:0,bounce:12,golden:100,bath:30,trick:15,snowball:15,catch:20,nap:10};
+      var WHAT={snowball:"❄️ Snowballs",catch:"🐶 Catches",tree:"🌳 Trees",bone:"🦴 Bones",bird:"🐦 Birds",chest:"🎁 Treasure",gemrock:"💎 Gem rocks",star:"⭐ Stars",pet:"🐰 Pets",plant:"🌱 Seeds",petal:"🌸 Flowers",dig:"🕳️ Digs",house:"🏠 Houses",grump:"😠 Grump",baddie:"🐷 Bad guys",dragon:"🐉 Dragon",bounce:"🍬 Bounces",golden:"✨ Golden bones",feed:"🍖 Snacks"};
       var COMBO_T=4.5, RUSH_T=90;
       var QUESTS=[["tree",5,"Chop 5 trees 🌳",3],["dig",2,"Tap 2 dirt piles ❌ so Puppy digs",3],["pet",3,"Pet 3 animals 🐰",3],["go-candy",1,"Take a time machine ⏰ to CANDY LAND 🍭",4],["bounce",4,"Bounce on 4 gumdrops 🍬",4],["house",2,"Get 2 houses 🏠",4],["fetch",3,"Go in your house and play fetch 3 times 🧸",4],["star",4,"Find 4 stars ⭐",5],["grump",1,"Beat the Grump 😠",5],["plant",3,"Plant 3 seeds 🌱",3],["go-underworld",1,"Go to the Underworld 🔥",3],["ride",1,"Ride the Warden 🥰",5],["baddie",3,"Beat 3 Underworld bad guys 🐷",5],["dragon",1,"Beat the Little Ender Dragon 🐉",10],["fly",1,"FLY on your dragon friend 🐉",5],["rush",1,"Play a PUPPY RUSH ⏱️",5],["chest",3,"Open 3 treasure chests 🎁",5],["bird",8,"Get 8 birds 🐦",4],["go-snow",1,"Visit the Snow World ❄️",3],["petal",3,"Pop 3 grown flowers 🌸",5]];
-      var LOOPQ=[["tree",12,"Chop 12 trees 🌳",4],["dig",6,"Dig up 6 dirt piles ❌",4],["pet",8,"Pet 8 animals 🐰",4],["bird",12,"Get 12 birds 🐦",4],["bone",10,"Find 10 bones 🦴",4],["grump",2,"Beat the Grump 2 times 😠",6],["baddie",6,"Beat 6 bad guys 🐷",6],["chest",2,"Open 2 treasure chests 🎁",5],["dragon",1,"Beat the dragon again 🐉",8],["rush",1,"Play a PUPPY RUSH ⏱️",5]];
+      QUESTS=QUESTS.concat([["bath",1,"Give Puppy a BATH in your house 🛁",4],["trick",3,"Teach Puppy 3 tricks 🎓",4],["snowball",3,"Hit 3 snowmen with snowballs ❄️",4],["catch",2,"Puppy catches 2 snowballs 🐶",4],["nap",1,"Put Puppy to bed in his doghouse 🏠",3]]);
+      var LOOPQ=[["tree",12,"Chop 12 trees 🌳",4],["dig",6,"Dig up 6 dirt piles ❌",4],["pet",8,"Pet 8 animals 🐰",4],["bird",12,"Get 12 birds 🐦",4],["bone",10,"Find 10 bones 🦴",4],["grump",2,"Beat the Grump 2 times 😠",6],["baddie",6,"Beat 6 bad guys 🐷",6],["chest",2,"Open 2 treasure chests 🎁",5],["dragon",1,"Beat the dragon again 🐉",8],["rush",1,"Play a PUPPY RUSH ⏱️",5],["trick",4,"Do 4 tricks with Puppy 🎓",4],["snowball",5,"Hit 5 snowmen with snowballs ❄️",5],["bath",1,"Give Puppy a bath 🛁",4]];
       var points=0, qi=0, qn=0, own={}, wear={hat:null,fur:"brown",trail:null,boots:false}, rushBest=0;
       var rush=null, stash=null, golden=null, cardOpen=false, saveT=5, trailT=0;
       function levelOf(p){ return 1+Math.floor(Math.sqrt(p/60)); }
@@ -622,22 +638,23 @@
         cardOpen=true;
         if(r.score>0 && window.GlowScores) setTimeout(function(){ GlowScores.submit(r.day?{game:"puppy-adventure",score:r.score,mode:r.day.mode,label:"Today's Puppy Rush"}:{game:"puppy-adventure",score:r.score,mode:"rush",label:"Puppy Rush"}).then(show,show); },700); else show();
       }
-      function setBtns(){ ["rushBtn","shopBtn","topBtn"].forEach(function(id){ document.getElementById(id).disabled=!!rush; }); }
+      function setBtns(){ ["rushBtn","shopBtn","topBtn","trickBtn"].forEach(function(id){ document.getElementById(id).disabled=!!rush; }); }
 
       // ---------- SHOP ----------
       var FURS={brown:["#c98d54","#a4713d","#8a5a2b"],gold:["#f2c14e","#d9a030","#b98320"],snowy:["#f8f9fa","#dee2e6","#adb5bd"],midnight:["#4a4e69","#34374f","#22223b"],pink:["#ffa8cf","#f783b5","#d6558f"],blue:["#8ec9ff","#5aa9ec","#3580c4"],ghost:["#b2f2e0","#7fdcc2","#4fb79b"]};
       var TRAILS={sparkle:["#ffd43b","#fff3b0"],rainbow:["#ef476f","#ffa94d","#ffd43b","#58b368","#4dabf7","#9775fa"],fire:["#f76707","#ffa94d","#ffd43b"]};
-      var SHOP=[["hat","🧢","Cap",4],["hat","🎀","Bow",4],["hat","🎩","Top hat",6],["hat","🪖","Army",8],["hat","🤠","Cowboy",10],["hat","👑","Crown",20],["fur","gold","Gold",6],["fur","snowy","Snowy",6],["fur","midnight","Midnight",8],["fur","pink","Pink",8],["fur","blue","Blue",8],["fur","ghost","Ghost",15],["trail","sparkle","Sparkles",8,"✨"],["trail","fire","Fire",12,"🔥"],["trail","rainbow","Rainbow",15,"🌈"],["boots",true,"Speedy boots",25,"👟"]];
+      var SHOP=[["hat","🧢","Cap",4],["hat","🎀","Bow",4],["hat","🎩","Top hat",6],["hat","🪖","Army",8],["hat","🤠","Cowboy",10],["hat","👑","Crown",20],["fur","gold","Gold",6],["fur","snowy","Snowy",6],["fur","midnight","Midnight",8],["fur","pink","Pink",8],["fur","blue","Blue",8],["fur","ghost","Ghost",15],["trail","sparkle","Sparkles",8,"✨"],["trail","fire","Fire",12,"🔥"],["trail","rainbow","Rainbow",15,"🌈"],["boots",true,"Speedy boots",25,"👟"],["room","dogbed","Dog bed",10,"🛏️"],["room","bowl","Food bowl",6,"🥣"],["room","toys","Squeaky toys",8,"🦆"],["room","poster","Puppy poster",5,"🖼️"],["room","doghouse","Fancy doghouse",12,"🏰"]];
       function sid(it){ return it[0].charAt(0)+it[1]; }
       function drawShop(){
         document.getElementById("shopGems").textContent=gems; var L=document.getElementById("shopList"); L.textContent="";
         SHOP.forEach(function(it){
-          var has=own[sid(it)], on=wear[it[0]]===it[1], b=document.createElement("button"); b.type="button"; b.className="item"+(on?" on":"")+(!has&&gems<it[3]?" no":"");
+          var room=it[0]==="room", has=own[sid(it)], on=!room&&wear[it[0]]===it[1], b=document.createElement("button"); b.type="button"; b.className="item"+(on?" on":"")+(!has&&gems<it[3]?" no":"");
           var p=document.createElement("span"); if(it[0]==="fur"){ p.className="dot"; p.style.background=FURS[it[1]][0]; } else { p.className="pic"; p.textContent=it[0]==="hat"?it[1]:it[4]; }
-          b.appendChild(p); b.appendChild(document.createTextNode(it[2])); b.appendChild(document.createElement("br")); b.appendChild(document.createTextNode(on?"ON ✅":has?"Put on":it[3]+" 💎"));
+          b.appendChild(p); b.appendChild(document.createTextNode(it[2])); b.appendChild(document.createElement("br")); b.appendChild(document.createTextNode(room&&has?"Got it ✅":on?"ON ✅":has?"Put on":it[3]+" 💎"));
           b.addEventListener("click",function(){
             audio();
-            if(!has){ if(gems<it[3]){ toast("You need "+(it[3]-gems)+" more gems! 💎 Do quests!"); tone(200,0.15,"square",0.08); return; } gems-=it[3]; own[sid(it)]=1; wear[it[0]]=it[1]; sndGood(); }
+            if(!has){ if(gems<it[3]){ toast("You need "+(it[3]-gems)+" more gems! 💎 Do quests!"); tone(200,0.15,"square",0.08); return; } gems-=it[3]; own[sid(it)]=1; if(room){ sndGood(); toast(it[1]==="doghouse"?"🏰 Puppy's doghouses are FANCY now!":"🏠 It is in your house now! Go inside and look!"); } else { wear[it[0]]=it[1]; sndGood(); } }
+            else if(room){ toast(it[1]==="doghouse"?"🏰 Look by your houses!":"🏠 It is already in your house!"); return; }
             else { wear[it[0]]=on?(it[0]==="fur"?"brown":it[0]==="boots"?false:null):it[1]; sndPop(); }
             puppy.hat=wear.hat; save(); updateHUD(); drawShop();
           }); L.appendChild(b);
@@ -648,14 +665,14 @@
       var SAVE="puppy-adventure-save";
       function save(){
         if(rush||!scenes) return;
-        var o={v:1,points:points,qi:qi,qn:qn,own:own,wear:wear,best:rushBest,wood:wood,feathers:feathers,bones:boneCount,gems:gems,won:wonShown,tummy:puppy.tummy,love:puppy.love,muted:muted,w:{}};
+        var o={v:1,points:points,qi:qi,qn:qn,own:own,wear:wear,best:rushBest,wood:wood,feathers:feathers,bones:boneCount,gems:gems,won:wonShown,tummy:puppy.tummy,love:puppy.love,muted:muted,mud:puppy.mud||0,tricks:tricks,w:{}};
         for(var k in scenes){ var c=scenes[k]; if(k==="inside") continue;
           o.w[k]={h:c.houses.map(function(h){ return (h.state==="yours"||h.state==="leaving")?1:0; }),s:c.stars.map(function(x){ return x.found?1:0; }),p:c.starPartyDone?1:0,c:c.chests.map(function(x){ return x.opened?Math.ceil(x.refill):0; }),g:c.gemrocks.map(function(x){ return x.taken?Math.ceil(x.refill):0; }),f:(c.gardens||[]).map(function(x){ return x.stage; })}; }
         try{ localStorage.setItem(SAVE,JSON.stringify(o)); }catch(e){}
       }
       function load(){
         var o=null; try{ o=JSON.parse(localStorage.getItem(SAVE)); }catch(e){} if(!o||o.v!==1) return false;
-        points=+o.points||0; qi=+o.qi||0; qn=+o.qn||0; own=o.own||{}; wear=Object.assign(wear,o.wear); rushBest=+o.best||0; wood=+o.wood||0; feathers=+o.feathers||0; boneCount=+o.bones||0; gems=+o.gems||0; wonShown=!!o.won; muted=!!o.muted;
+        points=+o.points||0; qi=+o.qi||0; qn=+o.qn||0; own=o.own||{}; wear=Object.assign(wear,o.wear); rushBest=+o.best||0; wood=+o.wood||0; feathers=+o.feathers||0; boneCount=+o.bones||0; gems=+o.gems||0; wonShown=!!o.won; muted=!!o.muted; puppy.mud=+o.mud||0; tricks=Object.assign(tricks,o.tricks||{});
         puppy.tummy=o.tummy>=0?Math.max(30,o.tummy):100; puppy.love=o.love>=0?Math.max(30,o.love):100; puppy.hat=wear.hat;
         for(var k in o.w||{}){ var c=scenes[k], w=o.w[k]; if(!c) continue;
           c.houses.forEach(function(h,i){ if(w.h&&w.h[i]) h.state="yours"; });
@@ -669,6 +686,8 @@
       onTap(rushGo, startRush); onTap(rushDay, function(){ startRush(true); });
       onTap(rushCancel, function(){ rushOverlay.hidden=true; });
       onTap(document.getElementById("shopBtn"), function(){ if(rush) return; drawShop(); shopOverlay.hidden=false; });
+      onTap(document.getElementById("trickBtn"), function(){ if(rush) return; drawTrickList(); trickOverlay.hidden=false; });
+      onTap(document.getElementById("trickClose"), function(){ trickOverlay.hidden=true; });
       onTap(document.getElementById("shopClose"), function(){ shopOverlay.hidden=true; });
       onTap(document.getElementById("topBtn"), function(){ if(rush||cardOpen||!window.GlowScores) return; cardOpen=true; function d(){ cardOpen=false; } GlowScores.board({game:"puppy-adventure",mode:"rush",label:"Puppy Rush"}).then(d,d); });
       var muteBtn=document.getElementById("muteBtn");
@@ -744,6 +763,7 @@
             toast("⭐ You found a star! "+sc3.starsFound+"/5 in the "+sc3.name+"! Keep looking!");
           }
         }
+        else if(a.kind==="animal" && a.obj.kind==="snowman"){ throwSnowball(a.obj); }
         else if(a.kind==="animal"){
           var an2=a.obj;
           var LINES={cat:"Meow!",duck:"Quack quack!",frog:"Ribbit!",bunny:"Hop hop!",penguin:"Honk honk!",snowman:"Hello!",gummy:"Squish squish!"};
@@ -769,7 +789,7 @@
           else { floater(gd2.x,gd2.y-44,"It is growing... 🌱","#baffc9"); toast("🌱 Your plant is growing! Come back soon!"); sndPickup(); }
         }
         else if(a.kind==="dig"){
-          var dg=a.obj; if(dg.cd>0) return; dg.cd=rush?15:45; puppy.digT=0.9; puppy.digX=dg.x; puppy.digY=dg.y;
+          var dg=a.obj; if(dg.cd>0) return; dg.cd=rush?15:45; if(!rush) addMud(0.35); puppy.digT=0.9; puppy.digX=dg.x; puppy.digY=dg.y;
           sndBark(); for(var dk=0;dk<3;dk++) setTimeout(function(){ burst(dg.x,dg.y-8,["#7a4a21","#a4713d","#5b3a1e"],9,120); sndChop(); },150+dk*230);
           setTimeout(function(){
             var R=Math.random();
@@ -786,6 +806,7 @@
           if(!(a.obj.cd>0)){ a.obj.cd=6; award("bounce",a.obj.x,a.obj.y-120); }
         }
         else if(a.kind==="golden"){ grabGolden(); }
+        else if(a.kind==="doghouse"){ napAt("dog",a.obj.x+96,a.obj.y+66); puppy.sleep.h=a.obj; quest("nap"); }
         else if(a.kind==="campfire"){
           player.x=a.obj.x-52; player.y=a.obj.y+4; player.face=1; player.sitT=3.4; pending=null;
           floater(a.obj.x,a.obj.y-84,"Warm warm! 🔥","#ffd166");
@@ -801,7 +822,7 @@
           sndSplash();
           burst(player.x,player.y-16,scene().candy?["#7a4a2b","#96603a","#d9a066"]:["#74c0fc","#aee7ff","#ffffff"],16,120);
           floater(player.x,player.y-90,"SPLASH! 💦","#74c0fc");
-          toast(scene().candy?"🍫 SPLASH! It is a CHOCOLATE pond! Yum!":"💦 SPLASH SPLASH! The water is fun!"); award("splash",player.x,player.y-110);
+          if(!rush){ if(scene().candy) addMud(0.25); else if(sceneKey==="lake") puppy.mud=Math.max(0,(puppy.mud||0)-0.3); } toast(scene().candy?"🍫 SPLASH! It is a CHOCOLATE pond! Yum!":"💦 SPLASH SPLASH! The water is fun!"); award("splash",player.x,player.y-110);
         }
         updateHUD();
       }
@@ -927,6 +948,7 @@
 
       // ---------- GO INSIDE YOUR HOUSE ----------
       function enterHouse(h){
+        puppy.sleep=null; snowballs=[];
         puppy.hugT=0;
         if(rush){ floater(player.x,player.y-110,"No time for a nap! GO!","#ffd43b"); return; }
         insideFrom={key:sceneKey, house:h};
@@ -943,6 +965,7 @@
         updateHUD();
       }
       function exitHouse(){
+        puppy.sleep=null; puppy.visit=null; puppy.bathT=0;
         var cur=scene();
         if(cur && cur.toy){ cur.toy.state="floor"; cur.toy.x=575; cur.toy.y=550; cur.toy.thrown=false; }
         if(cur && cur.ball){ cur.ball.state="floor"; cur.ball.x=745; cur.ball.y=560; cur.ball.thrown=false; }
@@ -992,7 +1015,13 @@
             sndPop(); floater(f.x,f.y-90,"A BALL pops out! 🎾","#ffd166");
             toast("🧸 A ball pops out of the toy box! Puppy — FETCH! 🐶");
           } else { floater(f.x,f.y-90,"So many toys! 🧸","#ffd166"); toast("🧸 The toy box is FULL of toys!"); sndPickup(); }
-        } else if(f.kind==="door"){ exitHouse(); }
+        } else if(f.kind==="tub"){ giveBath(f); }
+        else if(f.kind==="dogbed"){ if(puppy.sleep&&puppy.sleep.kind==="bed") wakePuppy(true); else napAt("bed",f.x,f.y-6); if(own.rtoys){ tone(900,0.08,"square",0.08); setTimeout(function(){ tone(1100,0.08,"square",0.08); },90); } }
+        else if(f.kind==="bowl"){
+          if(f.cd>0){ toast("🥣 Puppy already ate. The bowl fills up again soon!"); }
+          else { f.cd=40; wakePuppy(false); piggyOff(false); puppy.visit={x:f.x-34,y:f.y-2,t:2.4,face:1}; puppy.eatT=2.6; puppy.eatGold=puppy.hat==="👑"; puppy.tummy=clamp(puppy.tummy+40,0,100); sndPickup(); floater(f.x,f.y-60,"Crunch crunch! 🥣","#ffe8c7"); toast("🥣 You fill Puppy's bowl. He runs over — crunch crunch!"); award("feed",f.x,f.y-90); }
+        }
+        else if(f.kind==="door"){ exitHouse(); }
         updateHUD();
       }
 
@@ -1062,7 +1091,108 @@
         burst(puppy.x,puppy.y-10,["#ffffff","#ffd166"],8,70);
         if(msg){ floater(puppy.x,puppy.y-60,"Thanks for the ride! 🐶","#ffd166"); toast("🐶 Puppy hops down. Thanks for the ride!"); sndPop(); }
       }
+      // ---------- MUD + BATH ----------
+      function addMud(n){
+        var was=puppy.mud||0; puppy.mud=clamp(was+n,0,1);
+        if(was<0.5 && puppy.mud>=0.5 && !rush){ setTimeout(function(){ toast("🐾 Puppy is all MUDDY! Give him a BATH 🛁 in your house!",3200); },1100); }
+      }
+      function giveBath(f){
+        if(puppy.bathT>0) return; wakePuppy(false); piggyOff(false); puppy.hugT=0;
+        var dirty=(puppy.mud||0)>0.15;
+        puppy.bathT=3.6; puppy.visit=null; puppy.x=f.x+4; puppy.y=f.y-10; puppy.face=1;
+        tone(300,0.5,"sine",0.12,700); setTimeout(sndSplash,200);
+        floater(f.x,f.y-110,dirty?"SCRUB SCRUB! 🧼":"Bubble bath! 🫧","#74c0fc");
+        toast(dirty?"🛁 Scrub-a-dub! Washing all the mud off Puppy!":"🛁 Bubble bath! Puppy loves the bubbles!");
+        say("puppy", f.x, f.y-90, pickLine(["Woof! Bubbles!","Splish splash!","Woof woof!"]));
+        setTimeout(function(){
+          puppy.mud=0; puppy.love=clamp(puppy.love+30,0,100); burst(f.x,f.y-50,["#ffffff","#aee7ff","#ffd43b"],22,150); sndSparkle(); sndGood();
+          floater(f.x,f.y-120,"SO CLEAN! ✨","#ffd43b"); toast("✨ Puppy is SPARKLY clean! He shakes off — sploosh!");
+          if(!(f.cd>0)){ f.cd=20; award("bath",f.x,f.y-140); }
+        },3500);
+      }
+      // ---------- SLEEP ----------
+      var sleepMsgCd=0;
+      function napAt(kind,x,y){
+        piggyOff(false); puppy.hugT=0; puppy.visit=null;
+        puppy.sleep={kind:kind,x:x,y:y}; puppy.x=x; puppy.y=y;
+        floater(x,y-70,kind==="curl"?"Zzz... 💤":"Night night, Puppy! 💤","#b197fc");
+        if(kind!=="curl"){ toast(kind==="dog"?"🏠 Puppy crawls into his doghouse for a nap. Zzz! Tap it again to wake him.":"🐶 Puppy curls up in his bed. So cozy! Zzz","3200"*1);
+          if(!(puppy.napCd>0)){ puppy.napCd=30; award("nap",x,y-100); } }
+        tone(392,0.3,"sine",0.08); setTimeout(function(){ tone(330,0.4,"sine",0.07); },250);
+      }
+      function wakePuppy(loud){
+        if(!puppy.sleep) return; var z=puppy.sleep; puppy.sleep=null;
+        if(z.kind==="dog"){ puppy.y=z.y+8; }
+        if(loud){ puppy.hopT=0; puppy.trick={type:"jump",t:0.7,dur:0.7}; say("puppy", puppy.x, puppy.y-58, pickLine(["*yawn* Woof!","I'm awake! Woof!","Good morning!"])); floater(puppy.x,puppy.y-70,"*YAWN* 🥱","#ffd166"); }
+      }
+      // ---------- TRICKS ----------
+      var TRICKS=[["sit","🪑","Sit"],["roll","🌀","Roll over"],["highfive","🖐️","High five"],["spin","💫","Spin"],["playdead","😵","Play dead"]];
+      var tricks={};
+      function trickInfo(k){ var t=tricks[k]||{tries:0,stars:0}; tricks[k]=t; return t; }
+      function doTrick(k,name){
+        trickOverlay.hidden=true; wakePuppy(false); piggyOff(false); puppy.hugT=0; puppy.visit=null;
+        var t=trickInfo(k); t.tries++;
+        say("player", player.x, player.y-82, name+"!");
+        var ok=Math.random()<Math.min(1,0.35+0.17*t.tries+0.1*t.stars);
+        setTimeout(function(){
+          if(ok){
+            var before=t.stars; t.stars=Math.min(5,t.stars+1);
+            puppy.trick={type:k,t:1.5,dur:1.5}; sndGood(); for(var i=0;i<3;i++) floater(puppy.x-14+i*14,puppy.y-60,"❤️","#ef476f");
+            floater(puppy.x,puppy.y-92,"GOOD BOY! "+"⭐".repeat(t.stars),"#ffd43b");
+            toast(t.stars===5&&before<5?"🎓 Puppy is a "+name.toUpperCase()+" MASTER! ⭐⭐⭐⭐⭐":"🎉 Puppy did it! "+name+"! He is getting better! "+"⭐".repeat(t.stars));
+            if(k==="highfive"){ sndPop(); burst(puppy.x+puppy.face*30,puppy.y-50,["#ffd166","#fff"],10,90); }
+            award("trick",puppy.x,puppy.y-120);
+          } else {
+            var silly=pickLine([["spin","He chases his tail instead! 🌀"],["jump","He just jumps around! 🤪"],["roll","He rolls over instead! 🙃"],["sit","He just sits there and smiles! 😁"]].filter(function(x){ return x[0]!==k; }));
+            puppy.trick={type:silly[0],t:1.2,dur:1.2}; sndPop(); floater(puppy.x,puppy.y-80,"Silly puppy! 😜","#fff");
+            toast("😜 Oops! "+silly[1]+" Try again — he learns every time!");
+          }
+          save(); drawTrickList();
+        },450);
+      }
+      var trickOverlay=document.getElementById("trickOverlay");
+      function drawTrickList(){
+        var L=document.getElementById("trickList"); L.textContent="";
+        TRICKS.forEach(function(tr){ var t=trickInfo(tr[0]), b=document.createElement("button"); b.type="button"; b.className="trick";
+          var p=document.createElement("span"); p.className="pic"; p.textContent=tr[1]; b.appendChild(p);
+          var w=document.createElement("span"); w.textContent=tr[2]; var sm=document.createElement("small"); sm.textContent=t.stars>=5?"⭐⭐⭐⭐⭐ MASTER!":("⭐".repeat(t.stars)+"☆".repeat(5-t.stars)); w.appendChild(sm); b.appendChild(w);
+          b.addEventListener("click",function(){ audio(); doTrick(tr[0],tr[2]); }); L.appendChild(b); });
+      }
+      // ---------- SNOWBALL FIGHT ----------
+      var snowballs=[];
+      function throwSnowball(an){
+        if(snowballs.some(function(b){ return b.from==="you"; })) return;
+        piggyOff(false); player.face=an.x>=player.x?1:-1; player.shootT=0.25;
+        var fx=player.x+player.face*18, fy=player.y-52, tx=an.x, ty=an.y-30;
+        snowballs.push({fx:fx,fy:fy,tx:tx,ty:ty,x:fx,y:fy,t:0,dur:0.4+Math.abs(deltaX(fx,tx))/1300,from:"you",an:an});
+        sndShoot(); if(!an.hello){ an.hello=1; toast("❄️ SNOWBALL FIGHT! Watch out — he throws back, and Puppy CATCHES it!"); }
+      }
+      function updateSnowballs(dt){
+        snowballs=snowballs.filter(function(b){
+          b.t+=dt/b.dur; var dx=deltaX(b.fx,b.tx);
+          b.x=b.fx+dx*Math.min(1,b.t); b.y=b.fy+(b.ty-b.fy)*Math.min(1,b.t)-Math.sin(Math.min(1,b.t)*Math.PI)*70;
+          if(b.from==="you" && b.t>=1){
+            var an=b.an; an.hitT=0.6; burst(b.x,b.y,["#ffffff","#dff3ff","#aee7ff"],16,140); sndPop(); tone(160,0.15,"square",0.08,90);
+            say("snowman", an.x, an.y-62, pickLine(["Oof!","Hey!","Brrr! My turn!","You got me!"])); award("snowball",an.x,an.y-90);
+            an.throwT=1.0; puppy.hopT+=2; return false;
+          }
+          if(b.from==="snowman"){
+            if(!b.caught && b.t>=0.55){ b.caught=1; wakePuppy(false); piggyOff(false); puppy.catchT=0.42; puppy.catchX=b.fx+dx*0.86; puppy.catchY=player.y+8; puppy.trick=null; sndBark(); }
+            if(b.t>=0.86){ burst(b.x,b.y,["#ffffff","#ffd166"],10,90); floater(b.x,b.y-30,"Puppy CAUGHT it! 🐶","#ffd166"); say("puppy", puppy.x, puppy.y-58, pickLine(["Got it! Woof!","Woof! Mine!","Chomp!"])); award("catch",b.x,b.y-60); sndGood(); return false; }
+          }
+          return b.t<1.2;
+        });
+        if(sceneKey==="snow" && scene().animals) scene().animals.forEach(function(a){
+          if(a.hitT>0) a.hitT-=dt;
+          if(a.throwT>0){ a.throwT-=dt; if(a.throwT<=0 && Math.abs(deltaX(player.x,a.x))<W){ var fx=a.x-(a.x>=player.x?1:-1)*16, fy=a.y-40; snowballs.push({fx:fx,fy:fy,tx:player.x,ty:player.y-40,x:fx,y:fy,t:0,dur:0.55+Math.abs(deltaX(fx,player.x))/1100,from:"snowman"}); tone(400,0.1,"sine",0.06,200); } }
+        });
+      }
+      function drawSnowballs(){
+        snowballs.forEach(function(b){ ctx.fillStyle="rgba(0,0,0,0.12)"; ctx.beginPath(); ctx.ellipse(b.x,player.y+4,8,3,0,0,Math.PI*2); ctx.fill(); circle(b.x,b.y,8,"#ffffff"); ctx.strokeStyle="#9cc4e4"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(b.x,b.y,8,0,Math.PI*2); ctx.stroke(); });
+      }
       function carePuppy(){
+        if(puppy.sleep){ wakePuppy(true); petPuppy(); return; }
+        if(puppy.bathT>0) return;
         if(puppy.back){ piggyOff(true); return; }
         if(puppy.hugT>0){ piggyOn(); return; }
         if(puppy.tummy<65 && boneCount>0) feedPuppy();
@@ -1085,7 +1215,7 @@
       function goTo(k, viaPortal){
         travelOverlay.hidden=true; pending=null; if(riding) stopRideSilent(); flying=false;
         if(k===sceneKey) return;
-        sceneKey=k; var s=scene(); quest("go-"+k);
+        sceneKey=k; var s=scene(); quest("go-"+k); snowballs=[]; puppy.sleep=null; puppy.visit=null; puppy.catchT=0;
         var pod=s.pods[0];
         player.x=pod.x+80; player.y=pod.y+75; player.face=1;
         puppy.x=player.x-45; puppy.y=player.y+18;
@@ -1109,7 +1239,7 @@
       window.addEventListener("keyup", function(e){ if(keyMap[e.code]) setKey(keyMap[e.code],false); });
 
       function canvasPoint(e){ var r=canvas.getBoundingClientRect(); return { x:(e.clientX-r.left)*(W/r.width)+camX, y:(e.clientY-r.top)*(H/r.height) }; }
-      function anyOverlayOpen(){ return !rushOverlay.hidden || !shopOverlay.hidden || cardOpen || !travelOverlay.hidden || !document.getElementById("winOverlay").hidden; }
+      function anyOverlayOpen(){ return !trickOverlay.hidden || !rushOverlay.hidden || !shopOverlay.hidden || cardOpen || !travelOverlay.hidden || !document.getElementById("winOverlay").hidden; }
       function objectAt(p){
         var s=scene(), i;
         if(sceneKey==="inside"){
@@ -1117,7 +1247,7 @@
           if(it2 && it2.state==="floor" && dist(p.x,p.y,it2.x,it2.y)<56) return {kind:"toy", x:it2.x, y:it2.y, action:{kind:"toy"}, arrive:30};
           var bl2=s.ball;
           if(bl2 && bl2.state==="floor" && !bl2.thrown && dist(p.x,p.y,bl2.x,bl2.y)<56) return {kind:"ball", x:bl2.x, y:bl2.y, action:{kind:"ball"}, arrive:30};
-          for(i=0;i<s.furniture.length;i++){ var f=s.furniture[i]; var frad=f.kind==="door"?66:76; if(dist(p.x,p.y,f.x,f.y-20)<frad){ return {kind:"furn", x:f.x, y:(f.kind==="door"?f.y+80:f.y+16), action:(f.kind==="door"?{kind:"exit"}:{kind:"furn",obj:f}), arrive:(f.kind==="door"?30:36)}; } }
+          for(i=0;i<s.furniture.length;i++){ var f=s.furniture[i]; if(f.need && !own[f.need]) continue; var frad=f.kind==="bowl"?40:f.kind==="door"?66:76; if(dist(p.x,p.y,f.x,f.y-20)<frad){ return {kind:"furn", x:f.x, y:(f.kind==="door"?f.y+80:f.y+16), action:(f.kind==="door"?{kind:"exit"}:{kind:"furn",obj:f}), arrive:(f.kind==="door"?30:36)}; } }
           if(dist(p.x,p.y,puppy.x,puppy.y-14)<58) return {kind:"puppy"};
           return null;
         }
@@ -1135,6 +1265,7 @@
         if(gr && !gr.defeated && dist(p.x,p.y,gr.x,gr.y-30)<76) return {kind:"grump"};
         if(s.enemies) for(i=0;i<s.enemies.length;i++){ var e=s.enemies[i]; if(!e.defeated && dist(p.x,p.y,e.x,e.y-28)<72) return {kind:"enemy",obj:e}; }
         if(dist(p.x,p.y,puppy.x,puppy.y-14)<58) return {kind:"puppy"};
+        for(i=0;i<s.houses.length;i++){ var dhH=s.houses[i]; if(dhH.state==="yours" && dist(p.x,p.y,dhH.x+96,dhH.y+42)<36) return {kind:"doghouse", x:dhH.x+96, y:dhH.y+84, action:{kind:"doghouse",obj:dhH}, arrive:40}; }
         if(s.chests) for(i=0;i<s.chests.length;i++){ var chF=s.chests[i]; if(!chF.opened && dist(p.x,p.y,chF.x,chF.y-14)<36) return {kind:"chest", x:chF.x, y:chF.y+6, action:{kind:"chest",obj:chF}, arrive:34}; }
         if(golden && golden.key===sceneKey && dist(p.x,p.y,golden.x,golden.y-10)<60) return {kind:"golden", x:golden.x, y:540, action:{kind:"golden"}, arrive:30};
         if(s.digs) for(i=0;i<s.digs.length;i++){ var dgH=s.digs[i]; if(!(dgH.cd>0) && dist(p.x,p.y,dgH.x,dgH.y-4)<46) return {kind:"dig", x:dgH.x, y:dgH.y+4, action:{kind:"dig",obj:dgH}, arrive:34}; }
@@ -1178,6 +1309,8 @@
           else pending={followPuppy:true,x:puppy.x,y:puppy.y,action:{kind:"puppy"},arrive:62};
           return;
         }
+        if(hit && hit.kind==="animal" && hit.action.obj.kind==="snowman" && Math.abs(deltaX(player.x,hit.x))<620 && !flying){ pending=null; throwSnowball(hit.action.obj); return; }
+        if(hit && hit.kind==="doghouse" && puppy.sleep && puppy.sleep.kind==="dog" && puppy.sleep.h===hit.action.obj){ pending=null; wakePuppy(true); return; }
         if(hit){ pending={x:hit.x,y:hit.y,action:hit.action||null,arrive:hit.arrive||16}; return; }
         var wx=p.x; if(sceneKey!=="inside"){ if(wx>WORLD_W-40) wx=WORLD_W+60; else if(wx<40) wx=-60; else wx=clamp(wx,26,WORLD_W-26); } else { wx=clamp(wx,26,WORLD_W-26); } pending={x:wx, y:flying?clamp(p.y,54,390):clamp(p.y,GROUND_TOP+42,H-26), action:null, arrive:14};
       }
@@ -1329,9 +1462,33 @@
         var toyFetch=!!(sToy && sToy.thrown && (sToy.state==="fly"||sToy.state==="floor"||sToy.state==="carry"));
         var sBall=s.ball;
         var ballFetch=!!(sBall && sBall.thrown && (sBall.state==="fly"||sBall.state==="floor"||sBall.state==="carry"));
-        if(puppy.back && (puppy.lungeT>0||puppy.digT>0||toyFetch||ballFetch||riding||flying)) piggyOff(false);
+        if(puppy.back && (puppy.lungeT>0||puppy.digT>0||toyFetch||ballFetch||riding||flying||puppy.catchT>0)) piggyOff(false);
+        if(puppy.sleep && (puppy.lungeT>0||toyFetch||ballFetch||riding||flying||rush)) wakePuppy(false);
+        if(puppy.napCd>0) puppy.napCd-=dt; if(sleepMsgCd>0) sleepMsgCd-=dt;
+        if(s.furniture) s.furniture.forEach(function(fu){ if(fu.cd>0) fu.cd-=dt; });
+        updateSnowballs(dt);
+        // night: stand still and Puppy curls up for a nap
+        player.idleT=(player.moving||pending)?0:(player.idleT||0)+dt;
+        if(!puppy.sleep && !rush && sceneKey!=="inside" && nightF>0.55 && player.idleT>3 && !puppy.back && !(puppy.hugT>0) && !(puppy.eatT>0) && !(puppy.digT>0) && !(puppy.lungeT>0) && !(puppy.catchT>0) && !puppy.trick && !flying && !riding){
+          napAt("curl",puppy.x,puppy.y); if(sleepMsgCd<=0){ sleepMsgCd=60; toast("🌙 Puppy is sleepy... he curls up for a nap. Zzz 💤"); } }
+        if(puppy.sleep){
+          var zz=puppy.sleep, far=wrapDist(player.x,player.y,zz.x,zz.y);
+          if(zz.kind==="curl" && (far>120 || nightF<0.3)){ wakePuppy(true); if(nightF<0.3) toast("☀️ Good morning! Puppy wakes up and stretches!"); }
+          else if(zz.kind!=="curl" && far>520){ wakePuppy(true); toast("🐶 Puppy wakes up and runs after you!"); }
+        }
         if(puppy.eatT>0) puppy.eatT-=dt;
-        if(puppy.back){
+        if(puppy.bathT>0){
+          puppy.bathT-=dt; puppy.sit=true;
+        } else if(puppy.sleep){
+          puppy.sit=true; puppy.x=puppy.sleep.x; puppy.y=puppy.sleep.y; puppy.love=clamp(puppy.love+dt*2,0,100);
+        } else if(puppy.catchT>0){
+          puppy.catchT-=dt; var cxd=deltaX(puppy.x,puppy.catchX), cyd=puppy.catchY-puppy.y, cdd=Math.sqrt(cxd*cxd+cyd*cyd)||1;
+          if(cdd>6){ var csp=Math.min(cdd,760*dt); puppy.x+=cxd/cdd*csp; puppy.y+=cyd/cdd*csp; } puppy.face=cxd>=0?1:-1; puppy.hopT+=dt*20;
+        } else if(puppy.visit){
+          var vv=puppy.visit, vxd=deltaX(puppy.x,vv.x), vyd=vv.y-puppy.y, vdd=Math.sqrt(vxd*vxd+vyd*vyd)||1;
+          if(vdd>6){ puppy.x+=vxd/vdd*Math.min(vdd,420*dt); puppy.y+=vyd/vdd*Math.min(vdd,420*dt); puppy.face=vxd>=0?1:-1; puppy.hopT+=dt*16; puppy.sit=false; }
+          else { puppy.face=vv.face; puppy.sit=true; vv.t-=dt; if(vv.t<=0) puppy.visit=null; }
+        } else if(puppy.back){
           puppy.backT-=dt; puppy.sit=true; puppy.face=player.face;
           puppy.x=player.x-player.face*16; puppy.y=player.y-30;
           puppy.love=clamp(puppy.love+dt*3,0,100);
@@ -1381,12 +1538,12 @@
           if(pd>8){ var sp=clamp(pd*4.2,30,flying?760:(rush||wear.boots?470:320)); puppy.x+=(pdx2/pd)*sp*dt; puppy.y+=(pdy2/pd)*sp*dt; if(puppy.x<0)puppy.x+=WORLD_W; if(puppy.x>WORLD_W)puppy.x-=WORLD_W; puppy.face=pdx2>=0?1:-1; puppy.hopT+=dt*12; }
         }
         // PUPPY TRICKS: sometimes he just does one, all by himself!
-        if(puppy.trick){ puppy.trick.t-=dt; if(puppy.trick.t<=0) puppy.trick=null; }
+        if(puppy.trick){ puppy.trick.t-=dt; if(puppy.trick.t<=0) puppy.trick=null; if(puppy.trick&&puppy.trick.type==="playdead"&&puppy.trick.t<0.3&&!puppy.trick.boo){ puppy.trick.boo=1; floater(puppy.x,puppy.y-70,"Just kidding! Woof! 😜","#ffd166"); } }
         else {
           puppy.trickCd-=dt;
           if(puppy.trickCd<=0){
             puppy.trickCd=8+Math.random()*7;
-            if(Math.random()<0.65){
+            if(Math.random()<0.65 && !puppy.sleep && !(puppy.bathT>0) && !puppy.back){
               puppy.trick={type:pickLine(["spin","roll","jump"]),t:0.7};
               floater(puppy.x,puppy.y-72,"Puppy did a trick! 🎉","#ffd166");
               say("puppy", puppy.x, puppy.y-58, "Woof woof!");
@@ -1394,7 +1551,7 @@
             }
           }
         }
-        puppy.tummy=clamp(puppy.tummy-dt*(100/260),0,100);
+        if(!puppy.sleep) puppy.tummy=clamp(puppy.tummy-dt*(100/260),0,100);
         puppy.love=clamp(puppy.love-dt*(100/340),0,100);
 
         // bones pickup (puppy can be ridden past them too — player position counts)
@@ -1603,8 +1760,33 @@
         else { ctx.strokeStyle="#33302a"; ctx.lineWidth=1.8; ctx.beginPath(); ctx.arc(opts.face*4,-51,4,0.15*Math.PI,0.85*Math.PI); ctx.stroke(); }
         ctx.restore();
       }
+      function drawSleepyPuppy(now,fur){
+        var z=puppy.sleep, br=1+Math.sin(now/600)*0.04;
+        if(z.kind==="dog"){
+          ctx.save(); ctx.translate(z.x,z.y-14); circle(0,0,11,fur[0]); ctx.fillStyle=fur[2]; ctx.beginPath(); ctx.ellipse(-9,-2,4,9,0.3,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.ellipse(9,-2,4,9,-0.3,0,Math.PI*2); ctx.fill();
+          ctx.strokeStyle="#2b2320"; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(-4,-1,2.5,0.1,Math.PI-0.1); ctx.moveTo(6.5,-1); ctx.arc(4,-1,2.5,0.1,Math.PI-0.1); ctx.stroke(); circle(0,5,2.6,"#2b2320"); ctx.restore();
+        } else {
+          ctx.save(); ctx.translate(z.x,z.y); ctx.scale(puppy.face,1);
+          ctx.strokeStyle=fur[1]; ctx.lineWidth=5; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(-20,-8); ctx.quadraticCurveTo(-14,4,6,2); ctx.stroke();
+          ctx.fillStyle=fur[0]; ctx.beginPath(); ctx.ellipse(0,-10,24,11*br,0,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle=fur[1]; ctx.beginPath(); ctx.ellipse(-6,-14,8,5,0.4,0,Math.PI*2); ctx.fill();
+          circle(17,-8,11,fur[0]); ctx.fillStyle=fur[2]; ctx.beginPath(); ctx.ellipse(12,-12,5,9,1.1,0,Math.PI*2); ctx.fill();
+          ctx.strokeStyle="#2b2320"; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(20,-9,2.6,0.1,Math.PI-0.1); ctx.stroke(); circle(27,-6,2.8,"#2b2320");
+          drawMud(); ctx.restore();
+        }
+        ctx.font="700 "+(15+Math.sin(now/400)*2)+"px Fredoka, sans-serif"; ctx.textAlign="center"; ctx.fillStyle="#b197fc";
+        for(var zi=0;zi<3;zi++){ var zp=((now/1400)+zi/3)%1; ctx.globalAlpha=1-zp; ctx.fillText("Z",z.x+14+zp*22+zi*2,z.y-30-zp*40); } ctx.globalAlpha=1;
+        if(puppy.hat && z.kind!=="dog"){ ctx.font="17px sans-serif"; ctx.fillText(puppy.hat,z.x+17*puppy.face,z.y-20); }
+        if(!(puppy.snoreT>0)){ puppy.snoreT=2.4; tone(105,0.6,"sine",0.025,85); } else puppy.snoreT-=1/60;
+      }
+      function drawMud(){
+        var m=puppy.mud||0; if(m<0.08) return;
+        ctx.fillStyle="rgba(92,58,24,"+Math.min(0.85,m)+")";
+        [[-12,-18,6],[6,-12,5],[-2,-22,4],[14,-20,4],[-18,-10,4],[22,-30,4],[2,-6,5]].slice(0,2+Math.round(m*5)).forEach(function(d){ ctx.beginPath(); ctx.arc(d[0],d[1],d[2],0,Math.PI*2); ctx.fill(); });
+      }
       function drawPuppy(now){
         var fur=FURS[wear.fur]||FURS.brown;
+        if(puppy.sleep){ drawSleepyPuppy(now,fur); return; }
         var fighting=puppy.lungeT>0;
         var wagSpeed=puppy.love>40?16:8, wag=Math.sin(now/1000*wagSpeed)*0.55;
         var hop=puppy.sit?0:Math.abs(Math.sin(puppy.hopT))*3;
@@ -1614,7 +1796,17 @@
         if(hugK>0){ ctx.translate(-13,0); ctx.rotate(-1.05*hugK); ctx.translate(13,0); }
         if(puppy.back){ ctx.translate(-6,0); ctx.scale(0.86,0.86); ctx.rotate(-0.55); }
         if(fighting){ ctx.rotate(-0.18); }
-        if(puppy.trick){ var tp=1-puppy.trick.t/0.7; if(puppy.trick.type==="jump") ctx.translate(0,-Math.sin(tp*Math.PI)*26); else ctx.rotate(tp*Math.PI*2); }
+        if(puppy.catchT>0){ ctx.translate(0,-Math.sin(Math.min(1,(0.42-puppy.catchT)/0.42)*Math.PI)*46); ctx.rotate(-0.35); }
+        if(puppy.bathT>0){ ctx.rotate(Math.sin(now/120)*0.08); }
+        var pawUp=false;
+        if(puppy.trick){ var td=puppy.trick.dur||0.7, tp=1-puppy.trick.t/td, ty=puppy.trick.type, ease=Math.min(1,tp/0.2,(1-tp)/0.2);
+          if(ty==="jump") ctx.translate(0,-Math.sin(tp*Math.PI)*26);
+          else if(ty==="sit"){ ctx.translate(-13,0); ctx.rotate(-0.55*ease); ctx.translate(13,0); }
+          else if(ty==="highfive"){ ctx.translate(-13,0); ctx.rotate(-0.95*ease); ctx.translate(13,0); pawUp=ease>0.5; }
+          else if(ty==="spin"){ ctx.scale(Math.cos(tp*Math.PI*4)||0.01,1); ctx.translate(0,-Math.abs(Math.sin(tp*Math.PI*4))*6); }
+          else if(ty==="playdead"){ ctx.translate(0,-16*ease); ctx.rotate(Math.PI*ease); ctx.translate(0,16*ease); }
+          else if(ty==="roll"){ ctx.translate(0,-14); ctx.rotate(tp*Math.PI*2); ctx.translate(0,14); }
+          else ctx.rotate(tp*Math.PI*2); }
         ctx.strokeStyle=fur[1]; ctx.lineWidth=5; ctx.lineCap="round";
         ctx.beginPath(); ctx.moveTo(-20,-20); ctx.lineTo(-20+Math.cos(wag)*-9,-20-10-Math.sin(wag)*5); ctx.stroke();
         ctx.strokeStyle=fur[2]; ctx.lineWidth=5;
@@ -1635,6 +1827,9 @@
           if(puppy.eatGold && Math.sin(now/120)>0.3){ ctx.save(); ctx.scale(puppy.face,1); ctx.font="12px sans-serif"; ctx.textAlign="center"; ctx.fillText("✨",puppy.face*46,-30); ctx.restore(); } }
         else if(puppy.love>55 && puppy.tummy>30){ ctx.fillStyle="#ff8fab"; ctx.beginPath(); ctx.ellipse(29,-17,3,4.5,0,0,Math.PI*2); ctx.fill(); }
         if(puppy.back){ ctx.strokeStyle=fur[2]; ctx.lineWidth=5; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(14,-10); ctx.lineTo(28,-4); ctx.stroke(); circle(29,-4,3.4,fur[0]); }
+        drawMud();
+        if(pawUp){ ctx.strokeStyle=fur[2]; ctx.lineWidth=5; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(16,-12); ctx.lineTo(34,-22); ctx.stroke(); circle(35,-23,4,fur[0]); }
+        if((puppy.mud||0)>0.6 && !(puppy.bathT>0)){ ctx.save(); ctx.scale(puppy.face,1); ctx.font="11px sans-serif"; ctx.textAlign="center"; ctx.fillText("🪰",puppy.face*(-10+Math.sin(now/150)*14),-44+Math.cos(now/110)*6); ctx.restore(); }
         if(hugK>0){ ctx.strokeStyle=fur[2]; ctx.lineWidth=5; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(14,-10); ctx.lineTo(26,-2); ctx.moveTo(8,-8); ctx.lineTo(22,4); ctx.stroke(); }
         ctx.restore();
         if(fighting){ ctx.font="22px sans-serif"; ctx.textAlign="center"; ctx.fillText("💪", puppy.x, puppy.y-58); }
@@ -1656,6 +1851,18 @@
       // every world has its own kind of house (same size, so tapping works the same)
       function houseWindows(fill,frame){ ctx.fillStyle=fill; rr(-46,-8,22,22,4); ctx.fill(); rr(24,-8,22,22,4); ctx.fill(); ctx.strokeStyle=frame; ctx.lineWidth=2; ctx.strokeRect(-46,-8,22,22); ctx.strokeRect(24,-8,22,22); ctx.beginPath(); ctx.moveTo(-35,-8); ctx.lineTo(-35,14); ctx.moveTo(35,-8); ctx.lineTo(35,14); ctx.stroke(); }
       function houseDoor(col,knob){ ctx.fillStyle=col; rr(-14,8,28,54,6); ctx.fill(); circle(8,36,2.6,knob||"#ffd166"); }
+      function drawDoghouse(x,y){
+        var fancy=own.rdoghouse, roof={candy:"#ff8fb8",snow:"#4dabf7",forest:"#2f6b3a",lake:"#e9c46a"}[sceneKey]||"#ef476f";
+        ctx.save(); ctx.translate(x,y);
+        ctx.fillStyle="rgba(0,0,0,0.13)"; ctx.beginPath(); ctx.ellipse(0,2,34,6,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle=fancy?"#fff3bf":"#c98d54"; ctx.fillRect(-26,-34,52,36);
+        ctx.fillStyle=fancy?"#ffd43b":roof; ctx.beginPath(); ctx.moveTo(-34,-30); ctx.lineTo(0,-56); ctx.lineTo(34,-30); ctx.closePath(); ctx.fill();
+        if(sceneKey==="snow"){ ctx.fillStyle="#fff"; ctx.beginPath(); ctx.moveTo(-34,-30); ctx.lineTo(0,-56); ctx.lineTo(34,-30); ctx.lineTo(28,-28); ctx.lineTo(0,-48); ctx.lineTo(-28,-28); ctx.closePath(); ctx.fill(); }
+        ctx.fillStyle="#3b2a1a"; ctx.beginPath(); ctx.moveTo(-12,2); ctx.lineTo(-12,-14); ctx.arc(0,-14,12,Math.PI,0); ctx.lineTo(12,2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle="#fff"; rr(-16,-48,32,10,4); ctx.fill(); ctx.fillStyle="#7a4a21"; ctx.font="700 8px Nunito, sans-serif"; ctx.textAlign="center"; ctx.fillText("PUPPY",0,-40.5);
+        if(fancy){ ctx.font="13px sans-serif"; ctx.fillText("👑",0,-58); ctx.fillStyle="#ff8fab"; circle(-22,-6,3,"#ff8fab"); circle(22,-6,3,"#9775fa"); }
+        ctx.restore();
+      }
       function drawHouse(h){
         var kind=sceneKey, top=-78, now=performance.now();
         ctx.save(); ctx.translate(h.x,h.y);
@@ -1727,6 +1934,7 @@
         }
         if(h.state==="yours"){ ctx.strokeStyle="#5b4326"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(0,top); ctx.lineTo(0,top-26); ctx.stroke(); ctx.fillStyle="#58b368"; ctx.beginPath(); ctx.moveTo(0,top-26); ctx.lineTo(26,top-19); ctx.lineTo(0,top-12); ctx.closePath(); ctx.fill(); ctx.fillStyle="#fff"; ctx.font="700 10px Nunito, sans-serif"; ctx.textAlign="center"; ctx.fillText("YOURS",0,78); }
         ctx.restore();
+        if(h.state==="yours" && sceneKey!=="inside") drawDoghouse(h.x+96,h.y+66);
         if(h.state==="occupied"||h.state==="leaving"){
           var nx=h.x+34+(h.state==="leaving"?h.npcX:0), alpha=h.state==="leaving"?Math.max(0,1-h.npcX/260):1;
           ctx.save(); ctx.globalAlpha=alpha;
@@ -2010,6 +2218,29 @@
           circle(-30,-48,9,"#4dabf7"); circle(28,-50,8,"#ffd43b");
           ctx.fillStyle="#9775fa"; ctx.beginPath(); ctx.moveTo(0,-62); ctx.lineTo(4,-52); ctx.lineTo(13,-52); ctx.lineTo(6,-46); ctx.lineTo(8,-37); ctx.lineTo(0,-42); ctx.lineTo(-8,-37); ctx.lineTo(-6,-46); ctx.lineTo(-13,-52); ctx.lineTo(-4,-52); ctx.closePath(); ctx.fill();
           ctx.fillStyle="#fff"; ctx.font="700 11px Nunito, sans-serif"; ctx.textAlign="center"; ctx.fillText("TOYS!",0,-12);
+        } else if(f.kind==="tub"){
+          ctx.fillStyle="rgba(0,0,0,0.12)"; ctx.beginPath(); ctx.ellipse(0,4,56,8,0,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle="#adb5bd"; [-38,38].forEach(function(lx){ ctx.beginPath(); ctx.moveTo(lx-6,-6); ctx.lineTo(lx+6,-6); ctx.lineTo(lx+3,4); ctx.lineTo(lx-3,4); ctx.closePath(); ctx.fill(); });
+          ctx.fillStyle="#f8f9fa"; ctx.beginPath(); ctx.moveTo(-52,-36); ctx.lineTo(52,-36); ctx.quadraticCurveTo(52,-4,30,-4); ctx.lineTo(-30,-4); ctx.quadraticCurveTo(-52,-4,-52,-36); ctx.fill();
+          ctx.strokeStyle="#ced4da"; ctx.lineWidth=3; ctx.stroke();
+          ctx.fillStyle="#74c0fc"; rr(-48,-38,96,7,3); ctx.fill();
+          ctx.strokeStyle="#adb5bd"; ctx.lineWidth=4; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(-46,-36); ctx.lineTo(-46,-56); ctx.lineTo(-36,-56); ctx.stroke();
+          if(puppy.bathT>0){ ctx.fillStyle="rgba(255,255,255,0.92)";
+            for(var bi=0;bi<11;bi++){ var ba=now/400+bi*1.7; circle(-40+bi*8+Math.sin(ba)*3,-40-Math.abs(Math.sin(ba*1.3))*12-(bi%3)*4,6+(bi%3)*2,"rgba(255,255,255,0.92)"); }
+            for(var bj=0;bj<4;bj++){ var by=(now/9+bj*40)%90; circle(-20+bj*14+Math.sin(now/300+bj)*6,-50-by,4+(bj%2)*2,"rgba(200,235,255,"+Math.max(0,0.8-by/110)+")"); } }
+        } else if(f.kind==="dogbed"){
+          ctx.fillStyle="rgba(0,0,0,0.12)"; ctx.beginPath(); ctx.ellipse(0,4,58,9,0,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle="#9775fa"; ctx.beginPath(); ctx.ellipse(0,-10,56,18,0,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle="#d0bfff"; ctx.beginPath(); ctx.ellipse(0,-12,42,11,0,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle="#fff"; for(var pw=0;pw<3;pw++){ circle(-30+pw*30,-4,2.4,"#fff"); }
+          if(own.rtoys){ ctx.font="20px sans-serif"; ctx.textAlign="center"; ctx.fillText("🦆",44,-20); ctx.fillText("🦴",-46,-18);
+            ctx.strokeStyle="#e8590c"; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(56,0); ctx.quadraticCurveTo(70,-10,80,2); ctx.stroke(); circle(56,0,4,"#ffa94d"); circle(80,2,4,"#ffa94d"); }
+        } else if(f.kind==="bowl"){
+          ctx.fillStyle="rgba(0,0,0,0.12)"; ctx.beginPath(); ctx.ellipse(0,3,26,5,0,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle="#ef476f"; ctx.beginPath(); ctx.moveTo(-24,-16); ctx.lineTo(24,-16); ctx.lineTo(18,0); ctx.lineTo(-18,0); ctx.closePath(); ctx.fill();
+          ctx.fillStyle="#c1121f"; ctx.beginPath(); ctx.ellipse(0,-16,24,6,0,0,Math.PI*2); ctx.fill();
+          if(!(f.cd>0)){ ctx.fillStyle="#a4713d"; ctx.beginPath(); ctx.ellipse(0,-18,19,5,0,0,Math.PI*2); ctx.fill(); circle(-6,-20,3,"#c98d54"); circle(5,-21,3,"#8a5a2b"); }
+          ctx.fillStyle="#fff"; ctx.font="700 8px Nunito, sans-serif"; ctx.textAlign="center"; ctx.fillText("PUPPY",0,-5);
         } else if(f.kind==="door"){
           ctx.fillStyle="#7a4a21"; rr(-38,-160,76,164,8); ctx.fill();
           ctx.fillStyle="#96622f"; rr(-28,-148,56,64,6); ctx.fill(); rr(-28,-72,56,58,6); ctx.fill();
@@ -2023,6 +2254,9 @@
         else if(f.kind==="table") furnLabel("🍪 TABLE", f.x, f.y-58);
         else if(f.kind==="lamp") furnLabel("💡 LAMP", f.x, f.y-122);
         else if(f.kind==="bed") furnLabel("🛏️ BED", f.x, f.y-84);
+        else if(f.kind==="tub") furnLabel(puppy.mud>0.3?"🛁 BATH TIME!":"🛁 BATH", f.x, f.y-74);
+        else if(f.kind==="dogbed") furnLabel("🐶 PUPPY BED", f.x, f.y-44);
+        else if(f.kind==="bowl") furnLabel(f.cd>0?"🥣 YUM":"🥣 FILL BOWL", f.x, f.y-34);
         else if(f.kind==="tv") furnLabel("📺 TV", f.x, f.y-118);
         else if(f.kind==="fridge") furnLabel("🧊 FRIDGE", f.x, f.y-146);
         else if(f.kind==="toybox") furnLabel("🧸 TOY BOX", f.x, f.y-64);
@@ -2046,6 +2280,8 @@
         ctx.strokeStyle="#8a5a2b"; ctx.lineWidth=5; ctx.strokeRect(666,72,128,96);
         ctx.font="46px sans-serif"; ctx.textAlign="center"; ctx.fillText("🐶",730,136);
         ctx.font="700 12px Nunito, sans-serif"; ctx.fillStyle="#7a4a21"; ctx.fillText("MY PUPPY!",730,160);
+        if(own.rposter){ ctx.save(); ctx.translate(470,150); ctx.rotate(-0.04); ctx.fillStyle="#ffd166"; rr(-62,-70,124,140,6); ctx.fill(); ctx.strokeStyle="#ef476f"; ctx.lineWidth=4; rr(-62,-70,124,140,6); ctx.stroke();
+          ctx.font="52px sans-serif"; ctx.textAlign="center"; ctx.fillText("🐕",0,12); ctx.font="700 15px Fredoka, sans-serif"; ctx.fillStyle="#7a2b3c"; ctx.fillText("GOOD BOY!",0,-42); ctx.fillText("⭐ ⭐ ⭐",0,48); ctx.restore(); }
         // floor — clean boards with a neat white baseboard where wall meets floor
         ctx.fillStyle="#b07a45"; ctx.fillRect(0,442,W,H-442);
         ctx.strokeStyle="rgba(90,55,20,0.35)"; ctx.lineWidth=2;
@@ -2058,11 +2294,11 @@
         ctx.fillStyle="#ffd166"; ctx.beginPath(); ctx.ellipse(480,552,72,11,0,0,Math.PI*2); ctx.fill();
 
         var items=[];
-        s.furniture.forEach(function(f){ items.push({y:f.y, fn:function(){ drawFurniture(f,now,s); }}); });
+        s.furniture.forEach(function(f){ if(f.need && !own[f.need]) return; items.push({y:f.y, fn:function(){ drawFurniture(f,now,s); }}); });
         var sit=player.sitT>0, bounce=player.bounceT>0;
         var yOff=bounce?-Math.abs(Math.sin(now/95))*22:0;
         items.push({y:player.y+2, fn:function(){ drawPerson(player.x,player.y+yOff,{shirt:"#228be6",pants:"#1864ab",hair:"#5b3a1e",skin:"#f1c27d",face:player.face,walkT:player.walkT,moving:player.moving,bow:true,sit:sit}); }});
-        items.push({y:puppy.back?player.y+3:puppy.y+2, fn:function(){ drawPuppy(now); }});
+        items.push({y:puppy.back?player.y+3:(puppy.sleep&&puppy.sleep.kind==="dog"?puppy.sleep.y+60:puppy.y+2), fn:function(){ drawPuppy(now); }});
         items.sort(function(a,b){ return a.y-b.y; });
         items.forEach(function(it){ it.fn(); });
 
@@ -2263,6 +2499,7 @@
           ctx.fillStyle="rgba(255,255,255,0.4)"; ctx.beginPath(); ctx.ellipse(-4,-18,4,7,0.3,0,Math.PI*2); ctx.fill();
           ctx.globalAlpha=1; circle(-4,-36,1.7,"#212529"); circle(4,-36,1.7,"#212529");
         } else if(a.kind==="snowman"){
+          if(a.hitT>0) ctx.rotate(Math.sin(a.hitT*40)*0.12);
           ctx.fillStyle="#ffffff";
           ctx.beginPath(); ctx.ellipse(0,-10,19,13,0,0,Math.PI*2); ctx.fill();
           circle(0,-32,12.5,"#ffffff");
@@ -2276,8 +2513,10 @@
           ctx.beginPath(); ctx.moveTo(-14,-24); ctx.lineTo(-26,-32); ctx.stroke();
           var wv=Math.sin(now/380+a.ph)*0.35;
           ctx.save(); ctx.translate(14,-24); ctx.rotate(-0.7+wv); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(13,-4); ctx.stroke(); ctx.restore();
-          ctx.fillStyle="#e03131"; ctx.fillRect(-9,-43,18,4.5);
-          ctx.fillStyle="#212529"; ctx.fillRect(-6,-52,12,10);
+          var hatUp=a.hitT>0?Math.sin(a.hitT/0.6*Math.PI)*26:0;
+          ctx.fillStyle="#e03131"; ctx.fillRect(-9,-43-hatUp,18,4.5);
+          ctx.fillStyle="#212529"; ctx.fillRect(-6,-52-hatUp,12,10);
+          if(a.hitT>0){ circle(4,-30,5,"#eef6ff"); }
         }
         ctx.restore();
         ctx.font="17px sans-serif"; ctx.textAlign="center"; ctx.fillText(EMO[a.kind]||"", a.x, a.y-52);
@@ -2405,7 +2644,7 @@
         if(wd) items.push({y:wd.y+4, fn:function(){ drawWarden(wd,now); }});
         if(!riding) items.push({y:player.y+2, fn:function(){ drawPerson(player.x,player.y-(player.jumpT>0?Math.sin(player.jumpT*Math.PI)*230:0),{shirt:"#228be6",pants:"#1864ab",hair:"#5b3a1e",skin:"#f1c27d",face:player.face,walkT:player.walkT,moving:player.moving,bow:true}); }});
         else if(wd) items.push({y:wd.y+6, fn:function(){ drawPerson(wd.x, wd.y-72,{shirt:"#228be6",pants:"#1864ab",hair:"#5b3a1e",skin:"#f1c27d",face:player.face,walkT:player.walkT,moving:player.moving,bow:true}); }});
-        items.push({y:puppy.back?player.y+3:puppy.y+2, fn:function(){ drawPuppy(now); }});
+        items.push({y:puppy.back?player.y+3:(puppy.sleep&&puppy.sleep.kind==="dog"?puppy.sleep.y+60:puppy.y+2), fn:function(){ drawPuppy(now); }});
         items.sort(function(a,b){ return a.y-b.y; });
         items.forEach(function(it){ it.fn(); });
 
@@ -2420,6 +2659,8 @@
         if(s.chests) s.chests.forEach(function(c){ drawChest(c,now); });
         if(s.gemrocks) s.gemrocks.forEach(function(g){ drawGemrock(g,now); });
         if(s.animals) s.animals.forEach(function(a){ drawAnimal(a,now); });
+        drawSnowballs();
+        if(sceneKey==="snow" && s.animals) s.animals.forEach(function(a){ if(a.kind==="snowman" && Math.abs(deltaX(player.x,a.x))<W) { ctx.font="13px sans-serif"; ctx.textAlign="center"; ctx.fillText("❄️",a.x+22,a.y-58); } });
         if(s.stars) s.stars.forEach(function(st){ if(!st.found){ var bobS=Math.sin(now/300+st.x)*6; ctx.font="36px sans-serif"; ctx.textAlign="center"; ctx.fillText("⭐", st.x, st.y+bobS); } });
         s.pods.forEach(function(p){ sparkleAt(p.x+(p.size==="big"?42:25), p.y-(p.size==="big"?104:62), now, p.x); });
         if(s.portal) sparkleAt(s.portal.x+42, s.portal.y-122, now, s.portal.x);
