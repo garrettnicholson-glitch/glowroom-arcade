@@ -32,9 +32,23 @@ export function makePanels(app) { // app: { prof, money, online, seat, kind, cal
         const g = el('div', 'cash'); const opts = [...new Set([200, 500, 1000].filter(v => v < room))]; for (const v of opts) g.append(btn('', usd(v), e => take(v, e.target))); if (room >= 1) g.append(btn('', 'All of it', e => take(room, e.target))); body.append(g);
         if (money < 50) body.append(btn('go2', p.atm_in > 0 ? 'Spot me again in ' + when(p.atm_in) : 'Spot me $200', e => run(async () => { await app.reward('atm'); await app.call({ op: 'atm', amount: 200 }); close() }, e.target)));
       }
+      if (app.online()) body.append(btn('link', '💸 Send money to a broke buddy', send));
       body.append(el('p', 'note', app.playing() ? "You're in a hand, so the chips land when the next one is dealt." : ''));
     });
     const take = (v, b) => run(async () => { await app.call({ op: 'atm', amount: v }); close() }, b);
+  }
+  function send() { // a buddy under $100 gets money straight out of your bankroll
+    let list = null, msg = '', bad = false;
+    function draw() {
+      body.textContent = ''; const have = app.free();
+      body.append(el('p', 'sub', 'Anybody under $100 shows up here. It comes out of your bankroll' + (have < app.money() ? ' (not the chips on the table)' : '') + '. You can send ' + usd(have) + '.'));
+      if (!list) body.append(el('p', 'sub', 'Checking who is broke…')); else if (!list.length) body.append(el('p', 'sub', 'Nobody is broke right now. Check back after somebody gets cleaned out.'));
+      else for (const p of list) { const row = el('div', 'buddy'), g = el('div', 'cash'); row.append(el('b', '', p.name), el('span', '', 'has ' + usd(p.money))); for (const v of [50, 100, 250]) { const b = btn('', usd(v), () => go(p, v, b)); b.disabled = v > have; g.append(b) } row.append(g); body.append(row) }
+      const n = el('p', 'note', msg); n.classList.toggle('bad', bad); body.append(n);
+    }
+    const load = async () => { try { list = await app.rpc('poker_broke', { p_code: app.code() }) } catch (e) { list = []; msg = 'No signal. Try again in a bit.'; bad = true } if (show === draw) draw() };
+    const go = (p, v, b) => { if (!confirm('Send ' + usd(v) + ' to ' + p.name + '?')) return; run(async () => { const r = await app.rpc('poker_send', { p_code: app.code(), p_to: p.id, p_amount: v }); if (r.say) throw new Error(r.say); app.sent(r); msg = 'Sent ' + usd(v) + ' to ' + r.to + '. They have ' + usd(r.their) + ' now.'; bad = false; list = null; if (show === draw) draw(); load() }, b) };
+    open('Send money', draw); load();
   }
   function bar(to) { // `to` is who it's for: a seat number, 'all', or nobody (yourself)
     open('The bar', function draw() {
@@ -82,5 +96,5 @@ export function makePanels(app) { // app: { prof, money, online, seat, kind, cal
   const pref = () => { try { return localStorage.getItem('glow-poker-rail') } catch (e) { return null } };
   function railSet(on, save) { rail.hidden = !on; $('bHands').setAttribute('aria-pressed', on); key = ''; if (save) try { localStorage.setItem('glow-poker-rail', on ? '1' : '0') } catch (e) { } }
   railSet(pref() ? pref() === '1' : innerWidth >= 1250);
-  return { atm, bar, cases, treats, close, sheet: (t, draw) => open(t, () => draw(body)), chart, ready, synced() { base = Date.now(); if (show && show.live) show.live() }, rail: () => railSet(rail.hidden, true), get open() { return dlg.open } };
+  return { atm, send, bar, cases, treats, close, sheet: (t, draw) => open(t, () => draw(body)), chart, ready, synced() { base = Date.now(); if (show && show.live) show.live() }, rail: () => railSet(rail.hidden, true), get open() { return dlg.open } };
 }
