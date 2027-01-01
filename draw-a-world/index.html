@@ -123,7 +123,10 @@ function wind(r){ // closed ring, wound so its inside is the small side
 /* ---- where each name goes: the roomiest uncovered spot ---- */
 function placeLabels(){
   list.forEach((c,i)=>{
-    const q=info(c).reduce((a,b)=>b.area>a.area?b:a),over=list.slice(i+1);
+    // a country whose shape, and every shape lying on it, is unchanged keeps its spot: redrawing one corner of a busy globe stays quick
+    const mine=info(c),over=list.slice(i+1).filter(o=>info(o).some(k=>mine.some(m=>k.area>2||m.area>2||dot(k.m,m.m)>Math.cos(Math.min(Math.PI,Math.acos(Math.max(-1,m.cos))+Math.acos(Math.max(-1,k.cos))))))),was=c.lb;
+    if(was&&was.i===mine&&was.o.length===over.length&&over.every((o,n)=>was.o[n]===o.i))return;c.lb={i:mine,o:over.map(o=>o.i)};
+    const q=mine.reduce((a,b)=>b.area>a.area?b:a);
     const ctr=[Math.atan2(q.m[1],q.m[0])/RAD,Math.asin(Math.max(-1,Math.min(1,q.m[2])))/RAD];
     const span=Math.acos(Math.max(-1,Math.min(1,q.cos)))/RAD,az=d3.geoAzimuthalEquidistant().rotate([-ctr[0],-ctr[1]]).scale(1/RAD).translate([0,0]);
     const walls=[...q.v];over.forEach(o=>info(o).forEach(k=>{if(dot(k.m,q.m)>Math.cos((span+Math.acos(Math.max(-1,k.cos))/RAD)*RAD))walls.push(...k.v)}));
