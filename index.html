@@ -154,7 +154,7 @@ const sh=(h,k)=>{const c=rgb(h).map(v=>Math.min(255,Math.round(v*k)));return'rgb
 const al=(h,a)=>'rgba('+rgb(h)+','+a+')';
 // Two cabinets per row on the sides, centre kept open as a path; SCORES sits at the back in the middle of row 1.
 // A new game is one line in GAMES: rows are added as needed, and the poker lounge (table, then its money board) always sits below the last row.
-const GROWS=Math.ceil(GAMES.length/2),ZONE=100,ROWS=Array.from({length:GROWS},(_,i)=>WALL+18+80*i+(i>2?ZONE:0)); // the dance floor sits after the third row
+const GROWS=Math.ceil((GAMES.length+(SEA.xmas?1:0))/2),ZONE=100,ROWS=Array.from({length:GROWS},(_,i)=>WALL+18+80*i+(i>2?ZONE:0)); // the dance floor sits after the third row
 const LOUNGE=ROWS[GROWS-1]+82,WH=LOUNGE+166; // the room is taller than the screen; the screen scrolls to follow you
 const SLOTS=[];for(let r=0;r<GROWS;r++)for(const c of [0,2])SLOTS.push({r:r+0,c});
 const cabs=GAMES.map((q,i)=>{const sl=SLOTS[i],x=18+sl.c*54,base=ROWS[sl.r];return Object.assign({},q,{x,base,cx:x+18,i})});
@@ -168,7 +168,7 @@ const FLOOR={x:42,y:ROWS[2]+31,w:96,h:72,c:12,r:9,s:8};
 const DJ={id:'dj',name:'Jukebox',btn:'\uD83C\uDFB5 Pick a Track',col:'#ff5ad9',special:true,open:()=>openJuke(),i:13,x:3,w:36,base:FLOOR.y+58,cx:21,draw:drawDJ};
 const WARD={id:'ward',name:'Wardrobe',btn:'\uD83D\uDC55 Change Your Look',col:'#c58bff',special:true,open:()=>openWard(),i:14,x:141,w:36,base:FLOOR.y+58,cx:159,draw:drawWard};
 cabs.push(DJ,WARD,POKER,ROLLERS);
-const XTREE=GAMES.length%2&&SEA.xmas?{id:'tree',name:'Christmas Tree',get btn(){return giftReady()?'\uD83C\uDF81 Open Your Present':'\uD83C\uDF84 Merry Christmas'},col:'#3ddc84',special:true,open:()=>openGift(),i:15,x:126,w:36,h:54,base:ROWS[GROWS-1],cx:144,draw:(c,n)=>{Win.bigTree(g,c,T,giftReady(),n);drawText(giftReady()?'OPEN ME':'JOY',c.cx,c.base+8,giftReady()&&Math.floor(T*3)%2?'#ffffff':'#ffd84a')}}:null;
+const XTREE=SEA.xmas?{id:'tree',name:'Christmas Tree',get btn(){return giftReady()?'\uD83C\uDF81 Open Your Present':'\uD83C\uDF84 Merry Christmas'},col:'#3ddc84',special:true,open:()=>openGift(),i:15,x:126,w:36,h:54,base:ROWS[GROWS-1],cx:144,draw:(c,n)=>{Win.bigTree(g,c,T,giftReady(),n);drawText(giftReady()?'OPEN ME':'JOY',c.cx,c.base+8,giftReady()&&Math.floor(T*3)%2?'#ffffff':'#ffd84a')}}:null;
 if(XTREE)cabs.push(XTREE);ROWS.push(DJ.base,POKER.base,ROLLERS.base);ROWS.sort((a,b)=>a-b);
 
 // ---------- glow sprites ----------
