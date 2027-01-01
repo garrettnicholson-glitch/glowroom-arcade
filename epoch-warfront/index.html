@@ -6308,8 +6308,16 @@ var Eo = performance.now(),
  bo = 0,
  Ql = Eo;
 
+// a phone that can't keep up gets a slightly softer picture instead of a choppy one
+let lagN = 0, soft = Math.min(devicePixelRatio, ns ? 1.1 : 1.5);
+function keepUp(gap) {
+ if (gap > 250) return;
+ lagN = lagN * .98 + (gap > 37 ? .02 : 0);
+ if (lagN > .6 && soft > .72) lagN = 0, soft = Math.max(.7, soft * .84), Si.setPixelRatio(soft)
+}
 function mh(i) {
  requestAnimationFrame(mh);
+ N.running && !N.paused && keepUp(i - Eo);
  let e = Math.min(.04, Math.max(0, (i - Eo) / 1e3));
  Eo = i;
  let t = N.running && !N.paused && !N.over ? N.speed : 1;
