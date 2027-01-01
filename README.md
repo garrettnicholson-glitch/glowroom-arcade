@@ -18,7 +18,7 @@ To add a daily run to another game: seed the level with `daily.rng('some name')`
 
 `goose-boss/` is one file. Every finished run posts to the shared scoreboard, all towns on one board. Crumbs, upgrades, hats and unlocked towns stay on the player's own device (`goose-boss-v1`). To add a town, add an entry to `TOWNS` (its `kinds` are block layouts in `fill()`, its `foes` are in `HP`/`SP` and the attack tables).
 
-`draw-a-world/` is one file, with its map outlines and map maths built in. The world you draw stays on the player's own device (`draw-a-world`). Getting every country on one team offers a score for the shared scoreboard: 100 a country, 10 for each kind of goods traded for, 1 for each person.
+`draw-a-world/` is one file, with its map outlines and map maths built in. The world you draw stays on the player's own device (`draw-a-world`). Zoomed in, players build towns (`builds`) and draw roads or bridges (`roads`) that people walk along; worlds saved before towns existed get a few starter houses. Getting every country on one team offers a score for the shared scoreboard: 100 a country, 10 for each kind of goods traded for, 1 for each person.
 
 Archived: `family-fighters/` is still in the site (open /family-fighters/ directly) but is no longer on the hub. Dragon Eater took its cabinet.
 
