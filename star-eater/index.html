@@ -16,7 +16,7 @@ button{font-size:20px;padding:12px 34px;border-radius:99px;border:0;background:l
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud"><div id="sc"></div><div id="pw"></div></div><div id="lb"></div>
-<div id="mu" style="position:fixed;z-index:5;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);right:14px;cursor:pointer;font-size:24px" title="Music (M)">🔊</div><div id="menu"><h1>STAR EATER</h1><p id="msg">Steer with your mouse or finger. Eat stardust and stars ringed in <b style="color:#6fffa0">green</b>, run from stars ringed in <b style="color:#ff4d6d">red</b>. Hold <b>Space</b> or the mouse button (or tap <b>BOOST</b>) to warp-boost at the cost of mass. Devour a star close to your own size for a supernova. Grab glowing items for power-ups.</p><button id="go">Play</button></div>
+<div id="mu" style="position:fixed;z-index:5;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);right:14px;cursor:pointer;font-size:24px" title="Music (M)">🔊</div><div id="menu"><h1>STAR EATER</h1><p id="msg">Drag to steer. Eat stardust and anything ringed <b style="color:#6fffa0">green</b>. Run from <b style="color:#ff4d6d">red</b>. <b>BOOST</b> is fast but burns your mass. Eat a star near your own size for a supernova.</p><button id="go">Play</button></div>
 <script src="../glow-config.js"></script><script src="../glow-scores.js"></script><script src="../glow-link.js"></script>
 <script>/* Glowroom scoreboard: keep taps and keys on the score card from reaching the game */(function(){function g(){'keydown keyup keypress pointerdown pointerup mousedown mouseup touchstart touchend click'.split(' ').forEach(function(t){document.body.addEventListener(t,function(e){if(e.target&&e.target.closest&&e.target.closest('.gs-back'))e.stopPropagation()},{passive:true})})}document.body?g():addEventListener('DOMContentLoaded',g)})();</script>
 <script>
@@ -159,7 +159,7 @@ requestAnimationFrame(loop);
 .fl{padding:4px 12px;border-radius:99px;background:#000a;border:1px solid #7cf6;font-size:13px;white-space:nowrap;animation:fl 3s forwards}
 @keyframes fl{0%{opacity:0;transform:translateY(-6px)}10%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 #dif{display:flex;gap:8px;margin:14px 0 8px;flex-wrap:wrap;justify-content:center}
-.dfb{font-size:14px;padding:7px 16px;background:#0b1230;border:1px solid #7cf6;box-shadow:none}
+.dfb{font-size:15px;padding:7px 18px;min-height:44px;background:#0b1230;border:1px solid #7cf6;box-shadow:none}
 .dfb.on{background:linear-gradient(90deg,#4cf,#c5f);border-color:transparent;box-shadow:0 0 14px #7af8}
 #dy{margin:12px 0 auto;flex-shrink:0;max-width:340px;background:#0b1230;border:1px solid #fd4a;box-shadow:0 0 16px #fd43;font-size:14px;line-height:1.35;padding:10px 18px}#dy b{color:#fd6}#dy small{opacity:.75;font-size:12px}
 #dd{font-size:13px;opacity:.7;margin:0 0 16px;min-height:18px}
@@ -173,7 +173,7 @@ requestAnimationFrame(loop);
 body.menu #pb,body.menu #bst{display:none}
 @media(max-width:640px){#feed{top:calc(env(safe-area-inset-top,0px) + 160px)}}
 #menu{justify-content:flex-start;overflow-y:auto}#menu>h1{margin-top:auto}#menu>#go{flex-shrink:0}#menu>#go:last-child{margin-bottom:auto}
-@media(max-height:500px){#menu{padding:10px 20px}#menu>h1{font-size:clamp(28px,9vh,46px)}#menu p{margin:6px auto;line-height:1.35;font-size:14px}#dif{margin:6px 0 4px}#dd{margin:0 0 8px}#menu>#go{font-size:18px;padding:9px 30px}}
+@media(max-height:500px){#menu{padding:10px 20px}#menu>h1{font-size:clamp(28px,9vh,46px)}#menu p{margin:6px auto;line-height:1.35;font-size:14px}#dif{margin:6px 0 4px}#dd{margin:0 0 8px}#menu>#go{font-size:18px;padding:9px 30px}.dfb{min-height:40px}#menu>h1{margin-bottom:0}}
 </style>
 <script>
 (()=>{try{
