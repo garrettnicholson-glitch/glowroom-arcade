@@ -616,7 +616,7 @@ function render(){made=0;const tw=G.tw,sx=calm?0:Math.sin(T*61)*shake*.8,sy=calm
  if(P.hp<P.max*.3&&!G.over){g.strokeStyle=`rgba(216,50,31,${.35+.25*Math.sin(T*8)})`;g.lineWidth=18;g.strokeRect(0,0,W,H)}
  hud()}
 const mapc=$('map').getContext('2d');let hudT=0;
-function hud(){if((hudT=(hudT+1)%2))return;G.sd=(G.sd||0)+(G.score-(G.sd||0))*.22;if(G.score-G.sd<1)G.sd=G.score;$('score').textContent=Math.round(G.sd).toLocaleString('en-CA');$('hp').style.width=P.hp/P.max*100+'%';$('gn').textContent=geese.length+' geese';const t=Math.ceil(Math.max(0,G.time));$('clock').textContent=(t/60|0)+':'+String(t%60).padStart(2,'0');$('clock').className=t<=20?'low':'';
+function hud(){if((hudT=(hudT+1)%2))return;G.sd=(G.sd||0)+(G.score-(G.sd||0))*.22;if(G.score-G.sd<1)G.sd=G.score;$('score').textContent=Math.round(G.sd).toLocaleString('en-CA');$('hp').style.width=P.hp/P.max*100+'%';$('gn').textContent=geese.length+(geese.length===1?' goose':' geese');const t=Math.ceil(Math.max(0,G.time));$('clock').textContent=(t/60|0)+':'+String(t%60).padStart(2,'0');$('clock').className=t<=20?'low':'';
  const b=G.cur,op=G.caps>=G.tw.need;$('blk').textContent=!b?'':b.id===G.hall?(foe?'':op?hallN():hallN()+': '+(G.tw.need-G.caps)+' more blocks first'):b.cap?'Yours now':b.name;$('nerve').style.display=b&&!b.cap&&b.id!==G.hall?'':'none';if(b)$('nv').style.width=cl(b.fear/b.need*100,0,100)+'%';
  if(foe)$('bh').style.width=Math.max(0,foe.hp/foe.mhp*100)+'%';$('ccd').style.height=cl(P.cc/3,0,1)*100+'%';$('hcd').style.height=cl(P.hc/6.5,0,1)*100+'%';
  const c=mapc,q=30;c.clearRect(0,0,128,128);c.fillStyle='#17130fcc';c.beginPath();c.roundRect(0,0,128,128,12);c.fill();for(const k of blocks){c.fillStyle=k.id===G.hall?(op?((T*4|0)%2?'#d8321f':'#ff8a70'):'#8a4a40'):k.cap?'#ffc917':'#7d776f';c.fillRect(6+k.i*q,6+k.j*q,q-4,q-4)}c.fillStyle='#fff';c.strokeStyle='#17130f';c.lineWidth=3;c.beginPath();c.arc(4+P.x/WS*120,4+P.y/WS*120,7,0,TAU);c.fill();c.stroke()}
@@ -685,7 +685,7 @@ let lt=0,sm=1/60,slow=0,cap=2;
 addEventListener('resize',size);size();bake();title();
 function frame(n){requestAnimationFrame(frame);const raw=(n-lt)/1000||0;lt=n;const dt=Math.min(.05,raw);sm+=(dt-sm)*.25;if(Math.abs(dt-sm)>.012)sm=dt;music();
  // a phone that can't keep up gets a slightly softer picture instead of a choppy one
- if(mode==='run'&&raw<.2){slow=slow*.98+(raw>.0215?1:0)*.02;if(slow>.6&&cap>1.1){cap-=.35;slow=0;size()}}
+ if(mode==='run'&&raw<.2){slow=slow*.98+(raw>.0215&&raw<.031||raw>.037?1:0)*.02;if(slow>.6&&cap>1.1){cap-=.35;slow=0;size()}}
  if(mode==='run'){if(stop>0)stop-=dt;else{const k=Math.ceil(sm/.018);for(let i=0;i<k&&mode==='run';i++)update(sm/k)}if(G)render()}else if(mode==='title'||mode==='nest'){T+=dt;if(mode==='title')poster()}}
 requestAnimationFrame(frame);
 window.__goose={get cacheN(){return cache.size},get blocks(){return blocks},get G(){return G},get P(){return P},get foe(){return foe},get mode(){return mode},get n(){return[ppl.length,geese.length,props.length]},S,J,start,update,render,capture:()=>capture(blocks.find(b=>!b.cap&&b.id!==G.hall)),toHall(){const b=blocks[G.hall];P.x=b.x+220;P.y=b.y+400;cam.x=P.x;cam.y=P.y},hurtBoss:d=>hurt(foe,d),doCharge,doHonk,near(){let m=1e9,r=null;for(const o of ppl){const d=D(o.x-P.x,o.y-P.y),b=blockAt(o.x,o.y);if(d<m&&b&&!b.cap){m=d;r=o}}return r}};
