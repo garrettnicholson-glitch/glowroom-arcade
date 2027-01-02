@@ -22,7 +22,7 @@
   Live.cleanName = cleanName;
 
   let lastHello = 0, ws = null, open = false, want = false, ref = 0, hbT = 0, sendT = 0, expT = 0, retry = 0, rtT = 0, sent = null, sentAt = 0, pranked = 0, joinFailed = 0;
-  const lastPrank = new Map(), lastEmote = new Map(); let emoted = 0;
+  const lastPrank = new Map(), lastEmote = new Map(), lastBoom = new Map(); let emoted = 0;
 
   const raw = o => { try { ws && ws.readyState === 1 && ws.send(JSON.stringify(o)); } catch (e) {} };
   const bcast = (event, payload) => { if (open) raw({ topic: TOPIC, event: 'broadcast', payload: { type: 'broadcast', event, payload }, ref: String(++ref) }); };
@@ -94,6 +94,10 @@
       if (!Live.others.has(id) || !Number.isInteger(p.e) || p.e < 0 || p.e > 30 || now - (lastEmote.get(id) || 0) < 800) return;
       lastEmote.set(id, now); if (lastEmote.size > 60) lastEmote.clear();
       if (Live.onemote) try { Live.onemote(id, p.e); } catch (e) {}
+    } else if (ev === 'w') {          // a firework from the roof: where, which colours, which shape
+      if (now - (lastBoom.get(id) || 0) < 900) return;
+      lastBoom.set(id, now); if (lastBoom.size > 60) lastBoom.clear();
+      if (Live.onboom) try { Live.onboom({ x: num(p.x, 10, 170), y: num(p.y, 10, 90), c: Math.floor(num(p.c, 0, 9)), s: Math.floor(num(p.s, 0, 9)) }); } catch (e) {}
     } else if (ev === 'k') {
       if (!KINDS.includes(p.k) || !/^[a-z0-9]{4,12}$/.test(String(p.to || ''))) return;
       if (now - (lastPrank.get(id) || 0) < 1500) return;        // nobody can machine-gun eggs
@@ -128,6 +132,7 @@
     return true;
   };
   Live.emote = i => { const now = Date.now(); if (!open || now - emoted < 1000) return false; emoted = now; bcast('e', { i: Live.id, e: i }); return true; };
+  Live.boom = o => { if (open) bcast('w', { i: Live.id, x: o.x, y: o.y, c: o.c, s: o.s }); };
   Live.cooldown = () => Math.max(0, 3000 - (Date.now() - pranked));
   Live.setPeace = on => { Live.peace = !!on; sendPos(true); };
   Live.bye = () => { if (open) bcast('b', { i: Live.id }); };

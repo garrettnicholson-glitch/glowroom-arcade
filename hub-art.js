@@ -76,7 +76,15 @@ const HATS = [
   { n: 'Wizard hat', a: ["....V...", "...VV...", "..VVSV..", "..VVVV..", "VVVVVVVV"], p: { V: '#5a3ad0', S: '#ffd84a' }, y: -21, how: 'Post scores in 5 games', need: i => i.games >= 5 },
   { n: 'Crown', a: ["Y..YY..Y", "YY.YY.YY", "YYRYYCYY", "YYYYYYYY"], p: { Y: '#ffd84a', R: '#ff4d6d', C: '#2ee6ff' }, y: -19, how: 'Finish all of today\'s challenges', need: i => i.allDaily },
   { n: 'Antlers', a: ["B..BB..B", "BB.BB.BB", ".BB..BB.", "..B..B.."], p: { B: '#b07a3a' }, y: -20, how: 'A Christmas present', need: () => false },
-  { n: 'Elf hat', a: ["......Y.", "...GGG..", "..GGGG..", ".GGGGGG.", ".RRRRRR."], p: { G: '#23a559', R: '#e0202e', Y: '#ffd84a' }, y: -20, how: 'A Christmas present', need: () => false }
+  { n: 'Elf hat', a: ["......Y.", "...GGG..", "..GGGG..", ".GGGGGG.", ".RRRRRR."], p: { G: '#23a559', R: '#e0202e', Y: '#ffd84a' }, y: -20, how: 'A Christmas present', need: () => false },
+  // claw machine prizes
+  { n: 'Top hat', a: ["..KKKK..", "..KKKK..", "..RRRR..", "KKKKKKKK"], p: { K: '#2b2638', R: '#ff4d6d' }, y: -19, claw: 1 },
+  { n: 'Propeller cap', a: ["RRR.YYY.", "...K....", "..RRBB..", ".RRRBBB."], p: { R: '#ff4d6d', Y: '#ffd84a', B: '#3b82f6', K: '#e8e8f0' }, y: -19, claw: 1 },
+  { n: 'Pirate hat', a: ["..KKKK..", ".KKWWKK.", "KKKWWKKK", "KKYYYYKK"], p: { K: '#1f1b2b', W: '#ffffff', Y: '#ffd84a' }, y: -19, claw: 1 },
+  { n: 'Viking helmet', a: ["W......W", "WW.SS.WW", ".WSSSSW.", ".SBSSBS."], p: { W: '#fff6d8', S: '#aab4d0', B: '#6a5a3a' }, y: -19, claw: 1 },
+  { n: 'Bunny ears', a: [".WW..WW.", ".WP..PW.", ".WP..PW.", ".WW..WW."], p: { W: '#ffffff', P: '#ff9ecf' }, y: -20, claw: 1 },
+  { n: 'Chef hat', a: [".WWWWWW.", "WWWWWWWW", ".WWWWWW.", ".GWGWGW."], p: { W: '#ffffff', G: '#c8d0e4' }, y: -19, claw: 1 },
+  { n: 'Traffic cone', a: ["...OO...", "..OOOO..", "..WWWW..", ".OOOOOO.", "OOOOOOOO"], p: { O: '#ff7a1a', W: '#ffffff' }, y: -20, claw: 1 }
 ];
 const PETS = [
   { n: 'None' },
@@ -94,8 +102,16 @@ const PETS = [
   { n: 'Bird', a: ["..Y..YY.", ".YYY.YKO", "..YYYYY.", "...YYY.."], b: [".....YY.", ".....YKO", "..YYYYY.", ".YYYYY.."], p: { Y: '#ffe27a', K: '#1b0b0b', O: '#ff8a3d' }, fly: 1, g: 'bramble' },
   { n: 'Penguin', a: ["..KKK..", ".KKWKO.", ".KWWWK.", "KKWWWK.", ".KWWWK.", "..O.O.."], b: ["..KKK..", ".KKWKO.", ".KWWWKK", ".KWWWK.", ".KWWWK.", ".O...O."], p: { K: '#2b3358', W: '#ffffff', O: '#ff9a2e' }, how: 'A Christmas present', need: () => false },
   { n: 'Reindeer', a: [".....B.B", "......BD", "DDDDDDDR", "WDDDDD..", ".D.DD.D.", ".D.DD.D."], b: [".....B.B", "......BD", "DDDDDDDR", "WDDDDD..", "..DD.D..", "..DD.D.."], p: { D: '#9a6432', B: '#e8d0a0', R: '#ff2a3a', W: '#ffffff' }, how: 'A Christmas present', need: () => false },
-  { n: 'Gosling', a: ["....YY..", "....YKO.", "Y..YY...", "YYYYYY..", ".YYYY...", ".O..O..."], b: ["....YY..", "....YKO.", "Y..YY...", "YYYYYY..", ".YYYY...", "..OO...."], p: { Y: '#e8cf5a', K: '#1b0b0b', O: '#ff8a3d' }, g: 'goose-boss' }
+  { n: 'Gosling', a: ["....YY..", "....YKO.", "Y..YY...", "YYYYYY..", ".YYYY...", ".O..O..."], b: ["....YY..", "....YKO.", "Y..YY...", "YYYYYY..", ".YYYY...", "..OO...."], p: { Y: '#e8cf5a', K: '#1b0b0b', O: '#ff8a3d' }, g: 'goose-boss' },
+  // claw machine prizes
+  { n: 'Ghost', a: [".WWWW.", "WKWKWW", "WWWWWW", "WWWWWW", "W.WW.W"], b: [".WWWW.", "WKWKWW", "WWWWWW", "WWWWWW", ".WW.WW"], p: { W: '#e8f4ff', K: '#2b2150' }, fly: 1, glow: '#a8d8ff', claw: 1 },
+  { n: 'Slime', a: ["..GGG..", ".GWGWG.", "GGGGGGG", "GGGGGGG"], b: [".......", ".GGGGG.", "GGWGWGG", "GGGGGGG"], p: { G: '#6fe05a', W: '#12301a' }, claw: 1 },
+  { n: 'Bee', a: ["..WW...", "..WWW..", "YKYKYY.", "YKYKYE.", ".KYKY.."], b: [".......", ".WWWW..", "YKYKYY.", "YKYKYE.", ".KYKY.."], p: { W: '#dff4ff', Y: '#ffd84a', K: '#2a2036', E: '#1b0b0b' }, fly: 1, claw: 1 },
+  { n: 'Robot pup', a: ["S....SSC", "S...SSSS", "SSSSSSKS", "SBSBSS..", "S.S..S.."], b: ["....SSSC", "SS..SSSS", "SSSSSSKS", "SBSBSS..", ".S.S.S.."], p: { S: '#b8c0e0', C: '#ff4d6d', K: '#2ee6ff', B: '#6a78a8' }, claw: 1 },
+  { n: 'Octopus', a: ["..PPP..", ".PPPPP.", ".PKPKP.", ".PPPPP.", "P.P.P.P"], b: ["..PPP..", ".PPPPP.", ".PKPKP.", ".PPPPP.", ".P.P.P."], p: { P: '#ff7ab8', K: '#2b1020' }, claw: 1 },
+  { n: 'Golden dragon', a: ["..Y.....", ".YYY..O.", "..YYOOEO", "OOOOOOOO", "..OOOO.."], b: ["........", "......O.", "...OOOEO", "OOOYYOOO", "..YYYO.."], p: { O: '#ffc917', Y: '#fff1a8', E: '#3a1a00' }, fly: 1, glow: '#ffd84a', claw: 1 }
 ];
+for (const o of [...HATS, ...PETS]) if (o.claw) { o.how = 'Win it from the claw machine'; o.need = () => false; }
 for (const p of PETS) if (p.g) { p.need = i => i.best(p.g); }
 /* look = [skin, hair, shirt, hat, pet]. pose: 0 standing, 1 mid step, or 10 + beat (0-7) for dancing */
 function person(ctx, x, y, f, pose, look, bounce) {
@@ -111,6 +127,9 @@ function person(ctx, x, y, f, pose, look, bounce) {
   return up;
 }
 function pet(ctx, i, x, y, f, t, moving) { const p = PETS[i]; if (!p || !p.a) return null; g = ctx; const w = p.a[0].length, h = p.a.length, a = p.b && fl(t * (p.fly ? 7 : 8)) % 2 && (moving || p.fly) ? p.b : p.a, lift = p.fly ? 7 + Math.round(sin(t * 3) * 1.5) : 0; R('rgba(0,0,0,.35)', x - 3, y - 1, 6, 1); art(a, p.p, Math.round(x - w / 2), Math.round(y - h - lift), f < 0); return p.glow ? { c: p.glow, x, y: y - h / 2 - lift } : null; }
+
+// a hat or pet on its own, centred on x, y
+function icon(ctx, kind, i, x, y) { const o = (kind === 3 ? HATS : PETS)[i]; if (!o || !o.a) return; g = ctx; art(o.a, o.p, Math.round(x - o.a[0].length / 2), Math.round(y - o.a.length / 2), false); }
 
 // ================= furniture =================
 function dj(ctx, c, t, beat, on, kick) {
@@ -134,5 +153,5 @@ function covered(ctx, c, t) { g = ctx; const x = c.x, b = c.base, w = sin(t * 1.
 // front door, mat and plants at the bottom of the room (part of the still background)
 function entrance(ctx, W, WH) { g = ctx; const y = WH - 30; R('#07040d', 60, y, 60, 20); R('#5a1a6a', 62, y + 2, 56, 16); for (let i = 0; i < 9; i++) R('#7a2a8a', 65 + i * 6, y + 5, 3, 1), R('#7a2a8a', 65 + i * 6, y + 14, 3, 1); art(["X..X.XXX", "X..X..X.", "XXXX..X.", "X..X..X.", "X..X.XXX"], { X: '#ffd6f7' }, 86, y + 8); R('#2ee6ff', 0, WH - 6, W, 1); R('#0a0614', 0, WH - 5, W, 5);
   for (const x of [26, 154]) { R('rgba(0,0,0,.4)', x - 8, y + 17, 16, 2); R('#7a3a5c', x - 5, y + 8, 10, 10); R('#a04a7a', x - 6, y + 7, 12, 2); for (const [dx, h, c] of [[-7, 12, '#1f7a4c'], [-4, 18, '#2aa86a'], [0, 22, '#36c880'], [4, 17, '#2aa86a'], [7, 11, '#1f7a4c']]) for (let j = 0; j < h; j++) R(c, x + Math.round(dx * j / h), y + 7 - j, 2, 1); } }
-window.HubArt = { covered, entrance, screen, has: id => !!DEMO[id], sky, season, phase, person, pet, dj, mirror, tree, lights, robot, SKIN, HAIR, SHIRT, HATS, PETS };
+window.HubArt = { icon, skyTop: d => SKY[phase(d)][0], covered, entrance, screen, has: id => !!DEMO[id], sky, season, phase, person, pet, dj, mirror, tree, lights, robot, SKIN, HAIR, SHIRT, HATS, PETS };
 })();
