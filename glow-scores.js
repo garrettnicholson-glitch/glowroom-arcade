@@ -12,6 +12,8 @@
      GlowScores.streak()                            -> {n, best, today}: days in a row with a daily run finished on this device
      GlowScores.chase({game, mode, score})          -> while a run is on, says who you just passed on the real board and who is next. score is a
                                                        function giving the score right now; return null once the run is over and it stops
+     GlowScores.tickets()                           -> claw machine tickets on this device; tickets(5) adds five, tickets(-5) spends five if there are enough
+                                                       (false if not). Finishing a run earns some by itself
      GlowScores.photo({canvas, name, line, crop, bg}) -> shows a framed snapshot of the canvas with buttons to share or save it
    After a score is saved the card offers "Challenge a friend": a link like star-eater/play.html?beat=4200&by=GAR&m=daily-2026-12-22.
    Whoever opens it sees the score to beat, and the card tells them if they beat it.
@@ -36,6 +38,11 @@
  function rng(seed){var a=seed>>>0;return function(){a=(a+0x6D2B79F5)|0;var t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
  function daily(game){var d=today(),seed=hash(game+'|'+d);return{day:d,mode:'daily-'+d,seed:seed,rng:function(salt){return rng(hash(seed+'|'+(salt==null?'':salt)))}}}
  function mine(game){return Number(lsGet('glow-mine-'+game,0))||0}
+ // ---- tickets for the claw machine in the hub ----
+ function tickets(n){var t=lsGet('glow-tix',null);t=typeof t==='number'&&t>=0?Math.floor(t):10;if(!n)return t;if(t+n<0)return false;lsSet('glow-tix',Math.min(9999,t+n));return t+n}
+ // 3 for finishing a run, 2 more for your best yet, 5 more for the first go at a daily run each day. Posting the same score twice pays once.
+ function earn(game,mode,score){var k=game+'|'+mode+'|'+score;if(lsGet('glow-tix-last','')===k)return 0;lsSet('glow-tix-last',k);
+  var n=3+(mine(game)&&score>mine(game)?2:0)+(mode.indexOf('daily-')===0&&lsGet('glow-daily-'+game,'')!==mode.slice(6)?5:0);tickets(n);return n}
  function remember(game,mode,score){if(score>mine(game))lsSet('glow-mine-'+game,score);if(mode.indexOf('daily-')===0){lsSet('glow-daily-'+game,mode.slice(6));streakAdd(mode.slice(6))}}
  // ---- days in a row with a daily run ----
  function dayBefore(d){return new Date(Date.parse(d+'T12:00:00Z')-864e5).toISOString().slice(0,10)}
@@ -117,12 +124,13 @@
  function submit(o){
   return new Promise(function(done){
    var score=Math.max(0,Math.round(Number(o.score)||0)),mode=o.mode||'',game=o.game;
-   if(score>0)remember(game,mode,score);
+   var tix=score>0?earn(game,mode,score):0;if(score>0)remember(game,mode,score);
    var c=openCard(),card=c.card;
    card.appendChild(el('h2',null,o.label||'Your score'));card.appendChild(el('div','gs-big',fmt(score)));
    var duel=rival&&rival.mode===mode?rival:null;
    if(duel)card.appendChild(el('div','gs-note',score>duel.score?'You beat '+duel.by+' ('+fmt(duel.score)+')!':duel.by+' still leads with '+fmt(duel.score)+'.'));
    if(score<=0){card.textContent='';renderBoard(card,game,mode,o.label,null,null,done,c.close);return}
+   if(tix)card.appendChild(el('div','gs-note','+'+tix+' \uD83C\uDF9F\uFE0F for the claw machine'));
    card.appendChild(el('div',null,'Enter your 3 letters'));
    var inp=el('input','gs-in');inp.type='text';inp.maxLength=3;inp.autocomplete='off';inp.autocapitalize='characters';inp.spellcheck=false;inp.setAttribute('aria-label','Three letter initials');inp.value=(lsGet('glow-initials','')||'').slice(0,3);
    var msg=el('div','gs-msg'),save=el('button','gs-btn','Save score'),skip=el('button','gs-btn alt','Skip');save.type=skip.type='button';
@@ -197,5 +205,5 @@
    q.card.appendChild(img);q.card.appendChild(msg);q.card.appendChild(go);q.card.appendChild(x);
   });
  }
- window.GlowScores={chase:chase,photo:photo,streak:streak,daily:daily,mine:mine,submit:submit,board:board,modes:modes,champions:champions,top:function(g,m,n){return top(g,m,n).then(function(r){return r.rows})}};
+ window.GlowScores={tickets:tickets,chase:chase,photo:photo,streak:streak,daily:daily,mine:mine,submit:submit,board:board,modes:modes,champions:champions,top:function(g,m,n){return top(g,m,n).then(function(r){return r.rows})}};
 })();
