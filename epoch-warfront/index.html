@@ -6107,6 +6107,8 @@ function rs() {
  N.running = !0, Bt.setPaused(!1), document.body.classList.add("playing"), re(".middle").style.display = "none", i && (Ns(), CAM.close = !1, Io(), reveal(`Level ${jt + 1} of ${_n[Wt].missions.length}`, vn().name, twist().tip)), Ns(), Wr(260, .15)
 }
 
+// the score so far, by the same sums as the end card, for the live rivals
+window.epochSoFar = () => N.running ? {sieges: N.sieges || 0, kills: N.totalKills + N.kills, age: N.age, sectors: jt - ST, seconds: Math.round(N.totalTime + N.time)} : null;
 function uh(i) {
  if (N.running || rs(), N.paused || N.over) return void (N.paused && !N.over && zt("Paused. Resume to give orders."));
  let e = Ls[N.age].cost[i];
@@ -6472,13 +6474,15 @@ requestAnimationFrame(mh);</script><script>
 // shared board. Anywhere else this does nothing. A run ends on defeat, on winning a campaign, or on leaving for level select.
 (() => {
  let run = {}, last = null;
+ const sum = d => run.difficulty === "endless" ? Math.round(d.kills * 100 + (d.sieges || 0) * 2500 + d.age * 400 + d.seconds * 15) : Math.round((d.kills * 100 + d.sectors * 2500 + d.age * 400) * ({normal: 1, hard: 1.25, nightmare: 1.6}[run.difficulty] || 1)),
+  board = () => (run.difficulty === "endless" ? `endless-${run.campaign || ""}` : `${run.campaign || ""}-${run.difficulty || ""}`).slice(0, 24);
  const send = () => {
   const d = last, end = document.getElementById("end");
   if (last = null, !d || !window.GlowScores) return Promise.resolve();
-  const endless = run.difficulty === "endless", score = endless ? Math.round(d.kills * 100 + (d.sieges || 0) * 2500 + d.age * 400 + d.seconds * 15) : Math.round((d.kills * 100 + d.sectors * 2500 + d.age * 400) * ({normal: 1, hard: 1.25, nightmare: 1.6}[run.difficulty] || 1));
-  return end.style.visibility = "hidden", GlowScores.submit({game: "epoch-warfront", score, label: endless ? "EPOCH: Endless Siege" : "EPOCH Warfront", mode: (endless ? `endless-${run.campaign || ""}` : `${run.campaign || ""}-${run.difficulty || ""}`).slice(0, 24)}).catch(() => {}).then(() => { end.style.visibility = "" })
+  const endless = run.difficulty === "endless", score = sum(d);
+  return end.style.visibility = "hidden", GlowScores.submit({game: "epoch-warfront", score, label: endless ? "EPOCH: Endless Siege" : "EPOCH Warfront", mode: board()}).catch(() => {}).then(() => { end.style.visibility = "" })
  };
- addEventListener("epoch:run-start", e => { run = e.detail || {}, last = null });
+ addEventListener("epoch:run-start", e => { run = e.detail || {}, last = null; const mine = run; let seen = 0; window.GlowScores && GlowScores.chase && GlowScores.chase({game: "epoch-warfront", mode: board(), score: () => { const d = epochSoFar(); if (run !== mine || last && last.final) return null; return d ? seen = sum(d) : seen } }) });
  addEventListener("epoch:run-end", e => { last = e.detail });
  addEventListener("epoch:end-shown", () => { last && last.final && send() });
  addEventListener("epoch:leave", e => { last && window.GlowScores && (e.preventDefault(), send().then(e.detail.go)) });

@@ -489,7 +489,6 @@ function awardKill(e,quiet){
   if(combo>maxCombo) maxCombo=combo;
   comboMult=Math.min(5, 1+Math.floor(combo/8));
   var pts=basePts(e)*comboMult; score+=pts;
-  if(toBeat && score>toBeat){ toBeat=0; addText(W/2,H*0.36,'NEW BEST!','#05ffa1',24); sPower(); }
   if(!quiet) addText(e.x,e.y,'+'+pts+(comboMult>1?' ×'+comboMult:''), comboMult>1?'#fffb96':'#ffffff', comboMult>1?14:12);
 }
 function breakCombo(){ combo=0; comboTimer=0; comboMult=1; }
@@ -624,11 +623,12 @@ function begin(d){
   daily=d||null; runShip=daily?dailyShip(daily):shipId; if(!daily){ spawnRnd=dropRnd=Math.random; }
   ensureAudio(); clearInput();
   score=0; lives=ship().lives; bombs=ship().bombs; kills=0; shake=0; flash=0; breakCombo(); maxCombo=0; musStep=0; musTick=0;
-  nextExtend=75000; perfectBonus=0; lastStand=standNow=false; toBeat=!daily && window.GlowScores && GlowScores.mine ? GlowScores.mine('neon-nova-84') : 0;
+  nextExtend=75000; perfectBonus=0; lastStand=standNow=false;
   state='playing'; document.body.classList.add('playing'); window.scrollTo(0,0); fitScreen();
   resetEntities(); updateHUD();
   startOverlay.classList.add('hidden'); gameOverOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
   startWave(1); updateHUD();
+  if(window.GlowScores && GlowScores.chase) GlowScores.chase({game:'neon-nova-84',mode:daily?daily.mode:'',score:function(){ return state==='playing'||state==='paused' ? score : null; }});
   if(daily) addText(W/2,H/2-70,'DAILY RUN • '+ship().name,ship().color,16);
 }
 function gameOver(){
@@ -667,7 +667,7 @@ function killEnemy(e,fromBomb){
   else if(!fromBomb && dropRnd() < (e.type==='weaver'?0.22:(e.type==='swooper'||e.type==='lancer'?0.25:0.13))) dropPower(e.x,e.y);
   updateHUD();
 }
-var lastStand=false, standNow=false, toBeat=0;
+var lastStand=false, standNow=false;
 function hitPlayer(){
   if(player.invuln>0) return;
   hitThisWave=true;

@@ -207,7 +207,7 @@ const _start=start;start=function(d){run=d&&d.rng?today():null;const tw=run?run.
  if(rd()==='chill'){stars.splice(0,22);for(let i=0;i<500;i++)dust.push(mkDust())}
  else if(rd()==='hungry'){for(let i=0;i<30;i++)stars.push(mk(true,Math.pow(R(),1.6)*180+30))}
  if(run)R=run.rng('place');for(const s of stars)if(s!==me&&s.m>me.m*.9&&Math.hypot(s.x-me.x,s.y-me.y)<1100)awayFromMe(s,1100);R=Math.random;
- me.pw.shield=3;boost=false;bHeld=false;noResp=false;lunge=rd()==='chill'?0:rd()==='hungry'?1.4:1;resetFx();if(tw===5)et=70;inGame(true);sync();say(run?'Today: <b>'+TW[tw][0]+'</b> · spawn shield 3s':'Difficulty: <b>'+dif+'</b> · spawn shield 3s')};
+ me.pw.shield=3;boost=false;bHeld=false;noResp=false;lunge=rd()==='chill'?0:rd()==='hungry'?1.4:1;resetFx();if(tw===5)et=70;inGame(true);sync();window.GlowScores&&GlowScores.chase&&GlowScores.chase({game:'star-eater',mode:run?run.mode:dif,score:()=>playing&&!over&&!window.SE_ONLINE?Math.floor(me.m*10):null});say(run?'Today: <b>'+TW[tw][0]+'</b> · spawn shield 3s':'Difficulty: <b>'+dif+'</b> · spawn shield 3s')};
 go.onclick=()=>start(run);
 // wrap eat: kill feed + streak
 const _eat=eat;eat=function(a,b){const ok=!(b.pw.shield>0||a===b||a.dead||b.dead);_eat(a,b);if(!ok||!b.dead)return;if(zone.on&&b!==me)b.perma=true;

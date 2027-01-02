@@ -39,6 +39,7 @@ function startRun(kind,daily=null){
   else addCycle();
   if(RUNS[kind].burst)run.length=run.ride.at(-1).end;
   enterMode('run');
+  const mine=run;if(window.GlowScores&&GlowScores.chase&&kind!=='saturn-sprint')GlowScores.chase({game:'solar-drift',mode:daily?daily.mode:kind,score:()=>run===mine&&!run.over?Math.max(0,runScore()):null});
 }
 /* Saturn Sprint is the same course every time, so your fastest finish comes back as a ghost ship to race.
    It lives in its own spot in storage, so the main save never changes shape. */

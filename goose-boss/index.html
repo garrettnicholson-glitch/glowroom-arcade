@@ -406,7 +406,7 @@ function fill(B,ti){const X=B.x,Y=B.y;let tot=0;
  B.need=tot*(.74+.03*Math.min(ti,2))}
 
 /* ---------- run ---------- */
-function start(day){dly=day===true?today():null;audio();sfx.ui();const ti=dly?dTown(dly):S.town;G={day:dly,save:1,town:ti,tw:TOWNS[ti],t:0,time:150+ul('time')*8,score:0,cr:0,combo:0,ct:0,caps:0,pk:{},sp:6,air:4,yeets:0,wreck:0,maxg:0,over:0,pend:0,msg:null,low:0,call:0};
+function start(day){dly=day===true?today():null;audio();sfx.ui();const ti=dly?dTown(dly):S.town;G={day:dly,save:1,town:ti,tw:TOWNS[ti],t:0,time:150+ul('time')*8,score:0,cr:0,combo:0,ct:0,caps:0,pk:{},sp:6,air:4,yeets:0,wreck:0,maxg:0,over:0,pend:0,msg:null,low:0,call:0};{const g=G;window.GlowScores&&GlowScores.chase&&GlowScores.chase({game:'goose-boss',mode:dly?dly.mode:'',score:()=>G===g&&!g.over&&mode!=='end'&&mode!=='title'?g.score:null})}
  foe=null;if(dly)R=dly.rng('streets');gen(ti);shots=[];zones=[];fly=[];parts=[];floats=[];decals=[];loot=[];rings=[];lights=[];geese=[];cache.clear();
  const sb=shuf(blocks.filter(b=>b.id!==G.hall&&b.k!=='off')).sort((a,b)=>(a.i==0||a.j==3?0:1)-(b.i==0||b.j==3?0:1))[0];R=Math.random;
  P={x:sb.x-RD/2,y:sb.y+BK/2,vx:0,vy:0,fx:1,fy:0,face:1,hp:100+ul('hp')*15,ph:0,ch:0,cc:0,hc:0,inv:1,rg:0,cid:0,en:0,slow:0,op:0};P.max=P.hp;addGeese(4+ul('crew')*2);
