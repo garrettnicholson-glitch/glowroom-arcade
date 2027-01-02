@@ -104,7 +104,7 @@
       .quest { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 8px 12px; font-weight: 800; font-size: 15px; line-height: 1.3; }
       .qbar { height: 8px; margin-top: 6px; border-radius: 99px; background: rgba(120,120,120,0.22); overflow: hidden; }
       .qbar i { display: block; height: 100%; width: 0; background: var(--sun); transition: width .3s; }
-      .acts { display: grid; grid-template-columns: 1.9fr 1fr 1.1fr 1fr .55fr; gap: 6px; }
+      .acts { display: grid; grid-template-columns: 1.8fr 1fr 1.1fr .55fr .9fr .55fr; gap: 5px; }
       .act { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 15px; padding: 6px 4px; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); cursor: pointer; }
       .act.rush { background: var(--red); border-color: transparent; color: #fff; box-shadow: 0 3px 0 #b02a4c; }
       .act:disabled { opacity: .45; }
@@ -134,7 +134,7 @@
         .hud .w { display: none; }
         .chip.place { display: none; }
         .side { grid-column: 2; grid-row: 2; max-width: 220px; margin-top: 6px; }
-        .acts { grid-template-columns: 1fr 1fr; gap: 5px; } .act { font-size: 12.5px; } .act.rush { grid-column: 1 / -1; }
+        .acts { grid-template-columns: 1fr 1fr; gap: 4px; } .act { font-size: 12.5px; padding: 3px 4px; } .side { gap: 5px; margin-top: 4px; } .act.rush { grid-column: 1 / -1; }
         .quest { font-size: 13px; padding: 6px 9px; }
         .how { grid-column: 1 / -1; }
       }
@@ -169,6 +169,7 @@
           <button class="act rush" id="rushBtn" type="button">⏱️ PUPPY RUSH</button>
           <button class="act" id="shopBtn" type="button">🛍️ Shop</button>
           <button class="act" id="trickBtn" type="button">🎓 Tricks</button>
+          <button class="act" id="picBtn" type="button" aria-label="Take a photo">📸</button>
           <button class="act" id="topBtn" type="button">🏆 Top</button>
           <button class="act" id="muteBtn" type="button" aria-label="Sound on or off">🔊</button>
         </div>
@@ -621,6 +622,7 @@
         resetGame(); rush={t:RUSH_T,score:0,n:0,mult:1,best:1,comboT:0,log:{},goldT:5,day:rushDaily,rnd:rushDaily?rushDaily.rng("gold"):Math.random}; golden=null; puppy.hat=stash.puppy.hat;
         if(rushDaily){ var lk=landOf(rushDaily)[0]; if(scenes[lk]&&lk!=="meadow"){ sceneKey=lk; var pod=scenes[lk].pods[0]; player.x=pod.x+80; player.y=pod.y+75; puppy.x=player.x-45; puppy.y=player.y+18; camX=clamp(player.x-W/2,0,WORLD_W-W); } } toastEl.classList.remove("show"); document.getElementById("startHint").style.display="none";
         weather="clear"; weatherT=999; rainbowT=0; dayClock=40; setBtns(); updateHUD();
+        var mineR=rush; if(window.GlowScores&&GlowScores.chase) GlowScores.chase({game:"puppy-adventure",mode:rush.day?rush.day.mode:"rush",score:function(){ return rush===mineR?rush.score:null; }});
         sndWhoosh(); floater(player.x,player.y-150,"GO GO GO! 🐶","#ffd43b");
       }
       function endRush(){
@@ -638,7 +640,7 @@
         cardOpen=true;
         if(r.score>0 && window.GlowScores) setTimeout(function(){ GlowScores.submit(r.day?{game:"puppy-adventure",score:r.score,mode:r.day.mode,label:"Today's Puppy Rush"}:{game:"puppy-adventure",score:r.score,mode:"rush",label:"Puppy Rush"}).then(show,show); },700); else show();
       }
-      function setBtns(){ ["rushBtn","shopBtn","topBtn","trickBtn"].forEach(function(id){ document.getElementById(id).disabled=!!rush; }); }
+      function setBtns(){ ["rushBtn","shopBtn","topBtn","trickBtn","picBtn"].forEach(function(id){ document.getElementById(id).disabled=!!rush; }); }
 
       // ---------- SHOP ----------
       var FURS={brown:["#c98d54","#a4713d","#8a5a2b"],gold:["#f2c14e","#d9a030","#b98320"],snowy:["#f8f9fa","#dee2e6","#adb5bd"],midnight:["#4a4e69","#34374f","#22223b"],pink:["#ffa8cf","#f783b5","#d6558f"],blue:["#8ec9ff","#5aa9ec","#3580c4"],ghost:["#b2f2e0","#7fdcc2","#4fb79b"]};
@@ -689,6 +691,9 @@
       onTap(document.getElementById("trickBtn"), function(){ if(rush) return; drawTrickList(); trickOverlay.hidden=false; });
       onTap(document.getElementById("trickClose"), function(){ trickOverlay.hidden=true; });
       onTap(document.getElementById("shopClose"), function(){ shopOverlay.hidden=true; });
+      onTap(document.getElementById("picBtn"), function(){ if(rush||anyOverlayOpen()||!window.GlowScores||!GlowScores.photo) return; pending=null; tapMarker=null;
+        burst(puppy.x,puppy.y-30,["#ff8fab","#ffd166","#ffffff"],14); toastEl.classList.remove("show"); cardOpen=true; draw(performance.now()+120); sndSparkle();
+        function d(){ cardOpen=false; } var k=canvas.width/W, pw=Math.min(W,430), ph=Math.min(H,360); GlowScores.photo({canvas:canvas,crop:{x:((player.x+puppy.x)/2-camX-pw/2)*k,y:(player.y-ph*.66)*k,w:pw*k,h:ph*k},name:"Puppy Adventure",line:"My puppy and me \u00b7 "+document.getElementById("hudPlace").textContent.replace(/^[^A-Za-z]+/,"")}).then(d,d); });
       onTap(document.getElementById("topBtn"), function(){ if(rush||cardOpen||!window.GlowScores) return; cardOpen=true; function d(){ cardOpen=false; } GlowScores.board({game:"puppy-adventure",mode:"rush",label:"Puppy Rush"}).then(d,d); });
       var muteBtn=document.getElementById("muteBtn");
       onTap(muteBtn, function(){ muted=!muted; muteBtn.textContent=muted?"🔇":"🔊"; if(muted && "speechSynthesis" in window) window.speechSynthesis.cancel(); save(); });

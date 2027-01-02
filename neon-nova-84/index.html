@@ -623,11 +623,12 @@ function begin(d){
   daily=d||null; runShip=daily?dailyShip(daily):shipId; if(!daily){ spawnRnd=dropRnd=Math.random; }
   ensureAudio(); clearInput();
   score=0; lives=ship().lives; bombs=ship().bombs; kills=0; shake=0; flash=0; breakCombo(); maxCombo=0; musStep=0; musTick=0;
-  nextExtend=75000; perfectBonus=0;
+  nextExtend=75000; perfectBonus=0; lastStand=standNow=false;
   state='playing'; document.body.classList.add('playing'); window.scrollTo(0,0); fitScreen();
   resetEntities(); updateHUD();
   startOverlay.classList.add('hidden'); gameOverOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
   startWave(1); updateHUD();
+  if(window.GlowScores && GlowScores.chase) GlowScores.chase({game:'neon-nova-84',mode:daily?daily.mode:'',score:function(){ return state==='playing'||state==='paused' ? score : null; }});
   if(daily) addText(W/2,H/2-70,'DAILY RUN • '+ship().name,ship().color,16);
 }
 function gameOver(){
@@ -666,10 +667,13 @@ function killEnemy(e,fromBomb){
   else if(!fromBomb && dropRnd() < (e.type==='weaver'?0.22:(e.type==='swooper'||e.type==='lancer'?0.25:0.13))) dropPower(e.x,e.y);
   updateHUD();
 }
+var lastStand=false, standNow=false;
 function hitPlayer(){
   if(player.invuln>0) return;
   hitThisWave=true;
   if(player.shield){ player.shield=false; player.invuln=70; breakCombo(); burst(player.x,player.y,'#05ffa1',20,3); addText(player.x,player.y-26,'SHIELD DOWN','#05ffa1',13); sHit(); updateHUD(); return; }
+  // last ship, bombs still on board: once a run the computer fires one for you instead of letting you go down
+  if(lives===1 && bombs>0 && !lastStand){ lastStand=true; standNow=true; player.invuln=130; breakCombo(); return; } // goes off at the start of the next tick
   lives--; player.power=Math.max(1,player.power-1); player.invuln=90; shake=10; sHit(); burst(player.x,player.y,'#ff2a7f',28,4);
   if(combo>=8) addText(player.x,player.y-26,'COMBO LOST','#ff71ce',13);
   breakCombo();
@@ -894,6 +898,7 @@ function drawEnemy(e){
 }
 
 function update(){
+  if(standNow && state==='playing'){ standNow=false; useBomb(); addText(W/2,H*0.42,'LAST STAND!','#fffb96',26); addText(W/2,H*0.42+26,'auto bomb saved you','#ffffff',13); }
   // stars always
   stars.forEach(function(s){ s.y+=s.v*(state==='playing'?1.6:0.6); if(s.y>H){s.y=-2;s.x=Math.random()*W;} });
   if(state!=='paused') updateBackground();

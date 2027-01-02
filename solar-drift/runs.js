@@ -39,6 +39,7 @@ function startRun(kind,daily=null){
   else addCycle();
   if(RUNS[kind].burst)run.length=run.ride.at(-1).end;
   enterMode('run');
+  const mine=run;if(window.GlowScores&&GlowScores.chase&&kind!=='saturn-sprint')GlowScores.chase({game:'solar-drift',mode:daily?daily.mode:kind,score:()=>run===mine&&!run.over?Math.max(0,runScore()):null});
 }
 /* Saturn Sprint is the same course every time, so your fastest finish comes back as a ghost ship to race.
    It lives in its own spot in storage, so the main save never changes shape. */
@@ -282,6 +283,7 @@ function runStep(dt){
     }else if(gap<o.r+.20){
       if(run.safe)continue;
       run.safe=1.4;run.streak=0;run.shake=1;run.flash=1;sound('hit');
+      if(!sprint&&!burst&&!run.bumped&&run.t<20){run.bumped=true;run.safe=2;pop('FREE BUMP','#a9ffb4');continue;}   // the first knock is on the house while you find your feet
       if(sprint){run.speed=13;pop('HIT','#ff9d8a');}
       else if(burst){run.hits++;pop('DENT','#ff9d8a');}
       else if(--run.shields<=0){run.over=.001;run.dying=true;Conductor.die();sound('over');return;}

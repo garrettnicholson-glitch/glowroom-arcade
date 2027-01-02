@@ -16,12 +16,12 @@ button{font-size:20px;padding:12px 34px;border-radius:99px;border:0;background:l
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud"><div id="sc"></div><div id="pw"></div></div><div id="lb"></div>
-<div id="mu" style="position:fixed;z-index:5;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);right:14px;cursor:pointer;font-size:24px" title="Music (M)">🔊</div><div id="menu"><h1>STAR EATER</h1><p id="msg">Steer with your mouse or finger. Eat stardust and stars ringed in <b style="color:#6fffa0">green</b>, run from stars ringed in <b style="color:#ff4d6d">red</b>. Hold <b>Space</b> or the mouse button (or tap <b>BOOST</b>) to warp-boost at the cost of mass. Devour a star close to your own size for a supernova. Grab glowing items for power-ups.</p><button id="go">Play</button></div>
+<div id="mu" style="position:fixed;z-index:5;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);right:14px;cursor:pointer;font-size:24px" title="Music (M)">🔊</div><div id="menu"><h1>STAR EATER</h1><p id="msg">Drag to steer. Eat stardust and anything ringed <b style="color:#6fffa0">green</b>. Run from <b style="color:#ff4d6d">red</b>. <b>BOOST</b> is fast but burns your mass. Eat a star near your own size for a supernova.</p><button id="go">Play</button></div>
 <script src="../glow-config.js"></script><script src="../glow-scores.js"></script><script src="../glow-link.js"></script>
 <script>/* Glowroom scoreboard: keep taps and keys on the score card from reaching the game */(function(){function g(){'keydown keyup keypress pointerdown pointerup mousedown mouseup touchstart touchend click'.split(' ').forEach(function(t){document.body.addEventListener(t,function(e){if(e.target&&e.target.closest&&e.target.closest('.gs-back'))e.stopPropagation()},{passive:true})})}document.body?g():addEventListener('DOMContentLoaded',g)})();</script>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=5000;
-let w,h,dpr,padBot=0;function rs(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;cv.width=w*dpr;cv.height=h*dpr;try{padBot=parseFloat(getComputedStyle(document.documentElement).paddingBottom)||0}catch(e){}}
+let w,h,dpr,padBot=0,soft=2,lagN=0;function rs(){dpr=Math.min(devicePixelRatio||1,soft);w=innerWidth;h=innerHeight;cv.width=w*dpr;cv.height=h*dpr;try{padBot=parseFloat(getComputedStyle(document.documentElement).paddingBottom)||0}catch(e){}}
 addEventListener('resize',rs);rs();
 let R=Math.random;const rr=(a,b)=>a+R()*(b-a),rad=m=>Math.sqrt(m)*4;
 const names=['Nova','Quasar','Vega','Pulsar','Sirius','Orion','Lyra','Rigel','Altair','Draco','Cygnus','Hydra','Mira','Atlas','Zeta','Helix','Comet','Ember','Kepler','Luna',
@@ -147,7 +147,9 @@ function draw(t){
  for(const s of stars){if(s.dead)continue;ctx.fillStyle=s===me?'#fff':me.dead?`hsl(${s.hue},90%,60%)`:s.m>me.m*1.12?'#ff4d6d':me.m>s.m*1.12?'#6fffa0':'#b9c3ff';const q=s===me?3:Math.max(1.5,rad(s.m)/W*ms*3);ctx.beginPath();ctx.arc(mx0+s.x/W*ms,my0+s.y/W*ms,q,0,6.283);ctx.fill()}
 }
 const sc=document.getElementById('sc'),lb=document.getElementById('lb'),pw=document.getElementById('pw');let last=performance.now(),hu=0;
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing||stars.length){step(dt)}else shootStep(dt);draw(now);
+// a phone that can't keep up gets a slightly softer picture instead of a choppy one
+function keepUp(gap){if(!playing||gap>250)return;lagN=lagN*.98+(gap>37?.02:0);if(lagN>.6&&dpr>1){lagN=0;soft=Math.max(1,dpr*.8);rs()}}
+function loop(now){keepUp(now-last);const dt=Math.min(.05,(now-last)/1000);last=now;if(playing||stars.length){step(dt)}else shootStep(dt);draw(now);
  if(me&&(hu-=dt)<=0){hu=.25;sc.textContent='Mass '+Math.floor(me.m*10);
   const rk=stars.filter(s=>!s.dead||s===me).sort((a,b)=>b.m-a.m),mi=rk.indexOf(me),row=(s,i)=>`<span style="color:${s===me?'#fff':`hsl(${s.hue},90%,70%)`}">${s===me?'<b>':''}${i+1}. ${s.name} ${Math.floor(s.m*10)}${s===me?'</b>':''}</span>`;
   if(window.seLb)lb.innerHTML=seLb();else lb.innerHTML='<b>Top stars</b><br>'+rk.slice(0,6).map(row).join('<br>')+(mi>5&&!me.dead?'<br><span style="opacity:.6">…</span><br>'+row(me,mi):'');
@@ -159,7 +161,7 @@ requestAnimationFrame(loop);
 .fl{padding:4px 12px;border-radius:99px;background:#000a;border:1px solid #7cf6;font-size:13px;white-space:nowrap;animation:fl 3s forwards}
 @keyframes fl{0%{opacity:0;transform:translateY(-6px)}10%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 #dif{display:flex;gap:8px;margin:14px 0 8px;flex-wrap:wrap;justify-content:center}
-.dfb{font-size:14px;padding:7px 16px;background:#0b1230;border:1px solid #7cf6;box-shadow:none}
+.dfb{font-size:15px;padding:7px 18px;min-height:44px;background:#0b1230;border:1px solid #7cf6;box-shadow:none}
 .dfb.on{background:linear-gradient(90deg,#4cf,#c5f);border-color:transparent;box-shadow:0 0 14px #7af8}
 #dy{margin:12px 0 auto;flex-shrink:0;max-width:340px;background:#0b1230;border:1px solid #fd4a;box-shadow:0 0 16px #fd43;font-size:14px;line-height:1.35;padding:10px 18px}#dy b{color:#fd6}#dy small{opacity:.75;font-size:12px}
 #dd{font-size:13px;opacity:.7;margin:0 0 16px;min-height:18px}
@@ -173,7 +175,7 @@ requestAnimationFrame(loop);
 body.menu #pb,body.menu #bst{display:none}
 @media(max-width:640px){#feed{top:calc(env(safe-area-inset-top,0px) + 160px)}}
 #menu{justify-content:flex-start;overflow-y:auto}#menu>h1{margin-top:auto}#menu>#go{flex-shrink:0}#menu>#go:last-child{margin-bottom:auto}
-@media(max-height:500px){#menu{padding:10px 20px}#menu>h1{font-size:clamp(28px,9vh,46px)}#menu p{margin:6px auto;line-height:1.35;font-size:14px}#dif{margin:6px 0 4px}#dd{margin:0 0 8px}#menu>#go{font-size:18px;padding:9px 30px}}
+@media(max-height:500px){#menu{padding:10px 20px}#menu>h1{font-size:clamp(28px,9vh,46px)}#menu p{margin:6px auto;line-height:1.35;font-size:14px}#dif{margin:6px 0 4px}#dd{margin:0 0 8px}#menu>#go{font-size:18px;padding:9px 30px}.dfb{min-height:40px}#menu>h1{margin-bottom:0}}
 </style>
 <script>
 (()=>{try{
@@ -205,7 +207,7 @@ const _start=start;start=function(d){run=d&&d.rng?today():null;const tw=run?run.
  if(rd()==='chill'){stars.splice(0,22);for(let i=0;i<500;i++)dust.push(mkDust())}
  else if(rd()==='hungry'){for(let i=0;i<30;i++)stars.push(mk(true,Math.pow(R(),1.6)*180+30))}
  if(run)R=run.rng('place');for(const s of stars)if(s!==me&&s.m>me.m*.9&&Math.hypot(s.x-me.x,s.y-me.y)<1100)awayFromMe(s,1100);R=Math.random;
- me.pw.shield=3;boost=false;bHeld=false;noResp=false;lunge=rd()==='chill'?0:rd()==='hungry'?1.4:1;resetFx();if(tw===5)et=70;inGame(true);sync();say(run?'Today: <b>'+TW[tw][0]+'</b> · spawn shield 3s':'Difficulty: <b>'+dif+'</b> · spawn shield 3s')};
+ me.pw.shield=3;boost=false;bHeld=false;noResp=false;lunge=rd()==='chill'?0:rd()==='hungry'?1.4:1;resetFx();if(tw===5)et=70;inGame(true);sync();window.GlowScores&&GlowScores.chase&&GlowScores.chase({game:'star-eater',mode:run?run.mode:dif,score:()=>playing&&!over&&!window.SE_ONLINE?Math.floor(me.m*10):null});say(run?'Today: <b>'+TW[tw][0]+'</b> · spawn shield 3s':'Difficulty: <b>'+dif+'</b> · spawn shield 3s')};
 go.onclick=()=>start(run);
 // wrap eat: kill feed + streak
 const _eat=eat;eat=function(a,b){const ok=!(b.pw.shield>0||a===b||a.dead||b.dead);_eat(a,b);if(!ok||!b.dead)return;if(zone.on&&b!==me)b.perma=true;

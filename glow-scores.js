@@ -10,6 +10,9 @@
                                                        Ontario time; submit with that mode and it lands on today's own board
      GlowScores.mine(game)                          -> the best score this device has finished a run with (0 if none)
      GlowScores.streak()                            -> {n, best, today}: days in a row with a daily run finished on this device
+     GlowScores.chase({game, mode, score})          -> while a run is on, says who you just passed on the real board and who is next. score is a
+                                                       function giving the score right now; return null once the run is over and it stops
+     GlowScores.photo({canvas, name, line, crop, bg}) -> shows a framed snapshot of the canvas with buttons to share or save it
    After a score is saved the card offers "Challenge a friend": a link like star-eater/play.html?beat=4200&by=GAR&m=daily-2026-12-22.
    Whoever opens it sees the score to beat, and the card tells them if they beat it.
    game must be a folder id: clover-glen, little-lumberjack, solar-drift, bramble, dragon-eater,
@@ -142,5 +145,57 @@
    setTimeout(function(){try{inp.focus();inp.select()}catch(e){}},50);
   });
  }
- window.GlowScores={streak:streak,daily:daily,mine:mine,submit:submit,board:board,modes:modes,champions:champions,top:function(g,m,n){return top(g,m,n).then(function(r){return r.rows})}};
+ // ---- live rivals: who is next on the board while you play ----
+ var hunt=0,pillT=0;
+ function pill(head,next){
+  var o=document.getElementById('gs-pill');if(o)o.remove();clearTimeout(pillT);
+  var t=el('div');t.id='gs-pill';t.setAttribute('role','status');t.style.cssText='position:fixed;left:50%;top:24%;transform:translate(-50%,-8px);z-index:99997;width:max-content;max-width:86vw;box-sizing:border-box;padding:7px 16px;border-radius:14px;background:rgba(21,13,38,.88);color:#fff;border:1.5px solid #ff7be5;font:700 14px/1.3 system-ui,-apple-system,sans-serif;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s';
+  var b=el('div',null,head);b.style.cssText='color:#ffe27a;font-weight:800';t.appendChild(b);if(next)t.appendChild(el('div',null,next));
+  document.body.appendChild(t);requestAnimationFrame(function(){t.style.opacity=1;t.style.transform='translate(-50%,0)'});
+  pillT=setTimeout(function(){t.style.opacity=0;setTimeout(function(){t.remove()},300)},2800);
+ }
+ function chase(o){
+  var id=++hunt,mode=o.mode||'',me=lsGet('glow-initials','')||'',t0=Date.now(),last=0;
+  top(o.game,mode,10).then(function(res){
+   if(id!==hunt)return;
+   var rows=res.rows.filter(function(r){return r.score>0});
+   if(rival&&rival.mode===mode&&!rows.some(function(r){return r.initials===rival.by&&r.score===rival.score}))rows.push({initials:rival.by,score:rival.score});
+   rows.sort(function(a,b){return b.score-a.score});
+   var at=rows.length,said=false; // at = how many people are still ahead
+   var iv=setInterval(function(){
+    if(id!==hunt){clearInterval(iv);return}
+    var s=null;try{s=o.score()}catch(e){}
+    if(s==null){clearInterval(iv);return}
+    if(document.hidden||document.querySelector('.gs-back'))return;
+    var now=Date.now(),n=at;while(n>0&&s>rows[n-1].score)n--;
+    var nx=n>0?rows[n-1]:null,next=nx?'Next: '+(nx.initials===me?'your own ':nx.initials+' ')+fmt(nx.score):'';
+    if(!said)at=n; // the first few seconds only set the starting place
+    if(!said&&now-t0<3500)return;
+    if(!said){said=true;last=now;
+     if(nx)pill(nx.initials===me?'Beat your own '+fmt(nx.score):nx.initials+' is next: '+fmt(nx.score));
+     else if(res.online)pill(mode.indexOf('daily-')===0?'First run today. Set the score!':'No scores here yet. Set the first!');
+     return}
+    if(n<at&&now-last>4200){last=now;var was=rows[n];at=n;
+     pill(n===0?'You\u2019re #1!':was.initials===me?'You beat your own best! #'+(n+1):'Passed '+was.initials+'! You\u2019re #'+(n+1),next)}
+   },600);
+  });
+ }
+ // ---- snapshots ----
+ function photo(o){
+  var src=o.canvas,z=o.crop||{x:0,y:0,w:src.width,h:src.height},w=Math.min(z.w,src.width),h=Math.min(z.h,src.height),sx=Math.max(0,Math.min(src.width-w,z.x)),sy=Math.max(0,Math.min(src.height-h,z.y)),k=Math.min(1,1400/Math.max(w,h)),pw=Math.round(w*k),ph=Math.round(h*k),m=Math.round(Math.max(pw,ph)*.035),cap=Math.round(Math.max(pw,ph)*.11);
+  var c=el('canvas');c.width=pw+m*2;c.height=ph+m+cap;var g=c.getContext('2d');g.fillStyle='#fffaf0';g.fillRect(0,0,c.width,c.height);if(o.bg){g.fillStyle=o.bg;g.fillRect(m,m,pw,ph)}g.drawImage(src,sx,sy,w,h,m,m,pw,ph);
+  g.fillStyle='#2b2238';g.textAlign='center';g.textBaseline='middle';g.font='800 '+Math.round(cap*.36)+'px system-ui,sans-serif';g.fillText(o.line||'',c.width/2,m+ph+cap*.38,c.width-m*2);
+  g.fillStyle='#8a7f99';g.font='600 '+Math.round(cap*.2)+'px system-ui,sans-serif';g.fillText('Glowroom Arcade \u00b7 '+(o.name||''),c.width/2,m+ph+cap*.74,c.width-m*2);
+  return new Promise(function(done){
+   var q=openCard(),img=el('img'),msg=el('div','gs-msg'),url=c.toDataURL('image/jpeg',.9),file=null;
+   img.src=url;img.alt=o.line||'Snapshot';img.style.cssText='display:block;max-width:100%;max-height:52vh;margin:0 auto 8px;border-radius:6px;box-shadow:0 6px 22px #000a;-webkit-touch-callout:default';
+   c.toBlob(function(b){try{file=new File([b],'glowroom-'+(o.name||'photo').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.jpg',{type:'image/jpeg'})}catch(e){}},'image/jpeg',.9);
+   var go=el('button','gs-btn','Share or save'),x=el('button','gs-btn alt','Close');go.type=x.type='button';
+   function save(){var a=el('a');a.href=url;a.download=file?file.name:'glowroom.jpg';document.body.appendChild(a);a.click();a.remove();msg.textContent='Saved. You can also hold the picture to save it.'}
+   go.onclick=function(){if(file&&navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Glowroom Arcade'}).catch(function(e){if(!e||e.name!=='AbortError')save()});else save()};
+   x.onclick=function(){q.close();done()};
+   q.card.appendChild(img);q.card.appendChild(msg);q.card.appendChild(go);q.card.appendChild(x);
+  });
+ }
+ window.GlowScores={chase:chase,photo:photo,streak:streak,daily:daily,mine:mine,submit:submit,board:board,modes:modes,champions:champions,top:function(g,m,n){return top(g,m,n).then(function(r){return r.rows})}};
 })();

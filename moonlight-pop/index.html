@@ -168,6 +168,9 @@
   .big-btn.rush{background:linear-gradient(180deg,#ff9ecf,#e0559f); color:#3d0724; box-shadow:0 8px 0 #7c2d55, 0 14px 30px rgba(255,158,207,.3)}
   .text-btn{background:none; border:2px solid var(--panel-line); border-radius:999px; color:var(--ink); font-weight:800; font-size:1rem; padding:8px 22px}
   .howto .wide{grid-column:1 / -1}
+  .howto summary{cursor:pointer; min-height:36px; display:flex; align-items:center; justify-content:center; font-weight:800; color:#ffe9a8}
+  .howto summary::after{content:' ▾'; white-space:pre}
+  .howto details[open] summary::after{content:' ▴'}
   .big-btn.night{flex-basis:100%; white-space:normal; line-height:1.2; background:linear-gradient(180deg,#8fb6ff,#5a78e0); color:#07123a; box-shadow:0 8px 0 #2c3f8f, 0 14px 30px rgba(120,150,255,.3)}
   .big-btn.night small{display:block; font-size:.68em; font-weight:700; opacity:.85}
   .menu-btns{flex-wrap:wrap; row-gap:14px}
@@ -316,6 +319,7 @@
         <div><span class="dot" style="background:#3a3358">☹</span> NEVER pop a grumpy bubble — you lose a heart!</div>
         <div><span class="dot" style="background:#7fe3ff">❄</span> Freeze grumpies with Alice's Freeze Wand: +25 pts</div>
         <div><span class="dot" style="background:#b18cff">⚔</span> Jameson's slash is safe on grumpies too</div>
+        <details class="wide"><summary>More bubbles and the big finish</summary>
         <div><span class="dot" style="background:linear-gradient(135deg,#ff9ecf,#ffd94d,#7fe3ff)">✦</span> Rainbow bubbles slow everything down</div>
         <div><span class="dot" style="background:#ff8fab">♥</span> Pink heart bubbles give a heart back</div>
         <div class="wide"><span class="dot" style="background:#3be0c0;color:#08312a">⚡</span> Glowing power-ups: ⚡ zap everything, 2× double points, 🛡️ shield</div>
@@ -323,6 +327,7 @@
         <div><span class="dot" style="background:#fff3b0;color:#4a3200">★</span> Speedy shooting stars: 75 pts</div>
         <div class="wide"><span class="dot" style="background:#ffb84d;color:#4a3200">🌙</span> Each level has a wish: make it come true for bonus points and a free power-up</div>
         <div class="wide"><span class="dot" style="background:#ffe9a8;color:#4a3200">🎉</span> Finish level 14 to throw the Moon Party and win. Every heart you have left is worth 1,000</div>
+        </details>
       </div>
       <div class="menu-btns">
         <button class="big-btn" id="startBtn">▶ &nbsp;START!</button>
@@ -908,6 +913,7 @@ function loseHeart(x, y, why){
     tone(500, 0.3, 'triangle', 0.15, 1100); updateHud(); return;
   }
   hearts--; combo = 0; shake = reduced ? 0 : 9;
+  if(hearts === 1 && !moonGift){ moonGift = 1; giftIn = 1.6; } // once a game, the moon sends help
   addFloater(x, y, why || 'OUCH! −1 ♥', '#ff6b81', 19);
   sfx.bad();
   updateHud();
@@ -1083,7 +1089,9 @@ document.addEventListener('keydown', function(e){
 });
 
 /* ---------- flow ---------- */
+var moonGift = 0, giftIn = 0;
 function startGame(which){
+  moonGift = giftIn = 0;
   if(typeof which === 'string') runMode = which;
   nightRun = runMode === 'daily' ? tonight() : null; if(runMode === 'daily' && !nightRun) runMode = 'classic';
   night = nightRun ? nightOf(nightRun) : null; spawnN = 0;
@@ -1102,6 +1110,7 @@ function startGame(which){
   newWish();
   menuOverlay.classList.add('hidden'); overOverlay.classList.add('hidden'); pauseOverlay.classList.add('hidden');
   updateHud();
+  if(window.GlowScores && GlowScores.chase) GlowScores.chase({game:'moonlight-pop', mode:nightRun ? nightRun.mode : runMode === 'rush' ? 'boss rush' : '', score:function(){ return mode === 'playing' || mode === 'paused' ? score : null; }});
   // opening bubbles so the screen isn't empty
   for(var i=0;i<4;i++){ var b = spawnBubble(); b.y = H*0.45 + i*70; }
   if(night){ addFloater(W/2, H*0.3, night.name, '#ffe9a8', 26, 2.6); addFloater(W/2, H*0.3 + 32, night.text, '#ffffff', 15, 2.6); }
@@ -1509,6 +1518,7 @@ function update(dt, now){
   spawnTimer -= dt;
   var interval = Math.max(0.5, 1.05 - dLevel() * 0.04) * (boss ? 1.7 : 1) * (partyLeft > 0 ? 0.42 : 1); // fewer bubbles while a boss is out
   if(spawnTimer <= 0){ spawnBubble(); spawnTimer = interval * (0.7 + Math.random()*0.6); }
+  if(giftIn > 0 && (giftIn -= dt) <= 0){ var gift = spawnBubble('heart'); gift.x = W/2 + (gift.x - W/2)*0.5; gift.r = 34; addFloater(W/2, H*0.34, 'The moon sends a heart! Pop it!', '#ffc2d4', 19, 2.4); sfx.heart(); }
   if(partyLeft <= 0) powerTimer -= dt;
   if(powerTimer <= 0){ spawnBubble(['zap','twice','shield'][Math.floor(Math.random()*3)]); powerTimer = 13 + Math.random()*7; }
   if(doubleLeft > 0) doubleLeft = Math.max(0, doubleLeft - dt);

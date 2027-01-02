@@ -62,9 +62,10 @@ button.alt{background:var(--paper)}button:disabled{opacity:.45}
 .lk #tc{background:#3a302b;color:#d9cdbd}#dots{display:flex;gap:6px;justify-content:center}#dots i{width:9px;height:9px;border-radius:50%;background:#17130f33;border:1.5px solid #8d8378}#dots .op{background:var(--sign);border-color:#17130f}#dots .on{outline:2px solid var(--red);outline-offset:1px}
 @media(max-height:560px) and (orientation:landscape){#title{flex-direction:row;justify-content:space-between;align-items:center;padding-inline:max(24px,env(safe-area-inset-left,0px))}#title h1{font-size:76px}#menu{width:300px}#news h2{font-size:26px}#end{justify-content:flex-start}#cards{grid-template-columns:repeat(3,minmax(0,1fr));max-width:760px}#bossb{bottom:14px;right:210px}}
 #go{font-size:28px;font-weight:900;padding:18px 0 12px}
+#day{padding:8px 8px 6px;font-size:18px;font-weight:900;background:#d8321f;color:#fff}#day small{display:block;font-size:14px;font-weight:600;line-height:1.2}#day[hidden]{display:none}
 </style>
 <section class="scr on" id="title"><div><h1>Goose<br>Boss</h1><p>One goose. One grudge.<br>A town with no real plan.</p></div>
-<div id="menu"><div id="towns"><button id="tp" aria-label="Previous town">◀</button><div id="tc" aria-live="polite"><b id="tn"></b><small id="tg"></small><span id="dots"></span></div><button id="tx" aria-label="Next town">▶</button></div><button id="go">Take the town</button><div class="row"><button class="alt" id="toNest">The Nest</button><button class="alt" id="mute">Sound on</button></div></div></section>
+<div id="menu"><div id="towns"><button id="tp" aria-label="Previous town">◀</button><div id="tc" aria-live="polite"><b id="tn"></b><small id="tg"></small><span id="dots"></span></div><button id="tx" aria-label="Next town">▶</button></div><button id="go">Take the town</button><button id="day" class="alt" hidden>Today’s town<small></small></button><div class="row"><button class="alt" id="toNest">The Nest</button><button class="alt" id="mute">Sound on</button></div></div></section>
 
 <style>
 #nest{background:#5a1f17;overflow-y:auto;touch-action:pan-y;gap:12px}
@@ -99,11 +100,14 @@ button.alt{background:var(--paper)}button:disabled{opacity:.45}
 {
 'use strict';
 const $=i=>document.getElementById(i),cv=$('c'),mainG=cv.getContext('2d'),TAU=Math.PI*2;
-const R=Math.random,rnd=(a,b)=>a+R()*(b-a),pick=a=>a[R()*a.length|0],cl=(v,a,b)=>v<a?a:v>b?b:v,D=Math.hypot;
+let R=Math.random;const rnd=(a,b)=>a+R()*(b-a),pick=a=>a[R()*a.length|0],cl=(v,a,b)=>v<a?a:v>b?b:v,D=Math.hypot;
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let g=mainG;// ground tiles are painted by pointing g at an offscreen canvas for a moment
 const FONT="Overpass,'Arial Narrow',Arial,sans-serif";
 
+/* ---------- today's town: same streets, same picks and the same goose for everyone ---------- */
+let dly=null;const today=()=>{try{return GlowScores.daily('goose-boss')}catch(e){return null}},dTown=d=>d.rng('town')()*6|0; // the last two towns stay a surprise
 /* ---------- save ---------- */
 const KEY='goose-boss-v1';
 let S={cr:0,up:{},hat:'none',hats:['none'],town:0,open:0,best:0,mute:false,seen:0};
@@ -162,7 +166,7 @@ const UPS=[
  {k:'honk',n:'Vocal coaching',d:l=>'Honk recharges '+l*8+'% faster'},
  {k:'fast',n:'Leg day',d:l=>'+'+l*4+'% speed'},
  {k:'time',n:'Later sunset',d:l=>'+'+l*8+' seconds on the clock'}];
-const upCost=l=>[60,140,280,500,850][l],ul=k=>S.up[k]||0;
+const upCost=l=>[60,140,280,500,850][l],ul=k=>dly?2:S.up[k]||0;
 const HATS=[['none','No hat',0],['toque','Toque',80],['cone','Pylon',150],['hard','Hard hat',220],['mullet','Mullet',350],['crown','Crown',800]];
 
 /* ---------- sound ---------- */
@@ -366,7 +370,7 @@ function mk(type,x,y,b){const f=!(type==='cit'||type==='run'),h=HP[type]*(f?1+.0
  const n=o.id%2*2;if(o.foe){o.skin=o.type==='clown'?o.skin:SKIN[n];if(o.type!=='clown'&&o.type!=='broom')o.hair=HAIR[n]}else{const m=o.id%8;o.skin=SKIN[m%5];o.hair=HAIR[m*3%5];o.shirt=CLO[m%8];o.pants=['#2b3a55','#4a3b30','#5b5b60'][m%3]}
  ppl.push(o);return o}
 function gen(ti){const tw=TOWNS[ti];blocks=[];blds=[];props=[];trees=[];ponds=[];ppl=[];
- const hall=pick([5,6,9,10]),ks=[...tw.kinds];while(ks.length<15)ks.push(pick(tw.kinds));ks.sort(()=>R()-.5);const ns=[...(tw.st||[]),...[...STREETS].sort(()=>R()-.5).slice(0,15-(tw.st||[]).length)].sort(()=>R()-.5);
+ const hall=pick([5,6,9,10]),ks=[...tw.kinds];while(ks.length<15)ks.push(pick(tw.kinds));shuf(ks);const ns=shuf([...(tw.st||[]),...shuf([...STREETS]).slice(0,15-(tw.st||[]).length)]);
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const id=j*N+i,k=id===hall?'hall':ks.pop(),B={id,i,j,x:RD+i*PT,y:RD+j*PT,k,name:k==='hall'?tw.hall||'Town Hall':ns.pop(),fear:0,need:0,cap:false};blocks.push(B);fill(B,ti)}
  for(let i=-1;i<34;i++)for(const q of[[i*72,-26],[i*72+30,-74],[i*72,WS+62],[i*72+30,WS+108],[-34,i*72+20],[-84,i*72+50],[WS+36,i*72+20],[WS+86,i*72+50]])trees.push({x:q[0]+rnd(-9,9),y:q[1]+rnd(-9,9),s:rnd(1.05,1.5),pine:tw.snow||R()<.75,pal:pick(PALS)});
  lamps=[];for(const b of blocks)for(const[u,v]of[[7,7],[BK-7,BK-3],[BK-7,7],[7,BK-3]])lamps.push({x:b.x+u,y:b.y+v});
@@ -402,9 +406,9 @@ function fill(B,ti){const X=B.x,Y=B.y;let tot=0;
  B.need=tot*(.74+.03*Math.min(ti,2))}
 
 /* ---------- run ---------- */
-function start(){audio();sfx.ui();const ti=S.town;G={town:ti,tw:TOWNS[ti],t:0,time:150+ul('time')*8,score:0,cr:0,combo:0,ct:0,caps:0,pk:{},sp:6,air:4,yeets:0,wreck:0,maxg:0,over:0,pend:0,msg:null,low:0,call:0};
- foe=null;gen(ti);shots=[];zones=[];fly=[];parts=[];floats=[];decals=[];loot=[];rings=[];lights=[];geese=[];cache.clear();
- const sb=blocks.filter(b=>b.id!==G.hall&&b.k!=='off').sort((a,b)=>(a.i==0||a.j==3?0:1)-(b.i==0||b.j==3?0:1)||R()-.5)[0];
+function start(day){dly=day===true?today():null;audio();sfx.ui();const ti=dly?dTown(dly):S.town;G={day:dly,save:1,town:ti,tw:TOWNS[ti],t:0,time:150+ul('time')*8,score:0,cr:0,combo:0,ct:0,caps:0,pk:{},sp:6,air:4,yeets:0,wreck:0,maxg:0,over:0,pend:0,msg:null,low:0,call:0};{const g=G;window.GlowScores&&GlowScores.chase&&GlowScores.chase({game:'goose-boss',mode:dly?dly.mode:'',score:()=>G===g&&!g.over&&mode!=='end'&&mode!=='title'?g.score:null})}
+ foe=null;if(dly)R=dly.rng('streets');gen(ti);shots=[];zones=[];fly=[];parts=[];floats=[];decals=[];loot=[];rings=[];lights=[];geese=[];cache.clear();
+ const sb=shuf(blocks.filter(b=>b.id!==G.hall&&b.k!=='off')).sort((a,b)=>(a.i==0||a.j==3?0:1)-(b.i==0||b.j==3?0:1))[0];R=Math.random;
  P={x:sb.x-RD/2,y:sb.y+BK/2,vx:0,vy:0,fx:1,fy:0,face:1,hp:100+ul('hp')*15,ph:0,ch:0,cc:0,hc:0,inv:1,rg:0,cid:0,en:0,slow:0,op:0};P.max=P.hp;addGeese(4+ul('crew')*2);
  cam.x=P.x;cam.y=P.y;g=mkc(1,1).getContext('2d');for(const o of ppl)personS(o);for(const o of props)propS(o.k,o.col);for(const o of trees)treeS(o);for(let i=0;i<12;i++)bossS('w',i,S.hat);for(let i=0;i<4;i++)bossS('c',i,S.hat);bossS('h',0,S.hat);propS('lamp');g=mainG;show(null);mode='run';$('bossb').style.display='none';$('hud').classList.add('on');say('Take '+G.tw.need+' blocks','Then have a word with '+G.tw.boss.name+'.',3.4);honk(.8,.35)}
 function addGeese(n){for(let i=0;i<n&&geese.length<48;i++){const m=18*(1+(G.pk.down||0));geese.push({x:P.x+rnd(-40,40),y:P.y+rnd(-40,40),z:90,vx:0,vy:0,hp:m,face:1,ph:R()*6,at:R()*.4,tg:null,rt:R()*.3,s:rnd(.88,1.1),fl:0})}G.maxg=Math.max(G.maxg,geese.length)}
@@ -428,7 +432,10 @@ function wreck(o,d,kx=0,ky=0){if(o.dead)return;o.hp-=d;o.fl=.09;if(o.hp>0)return
 function boom(x,y,r,d){lights.push({x,y,r,t:0});sfx.boom();shake=Math.max(shake,r/11);if(!calm)stop=Math.max(stop,.045);rings.push({x,y,r:0,m:r,c:'#ff6a1f',t:0,fill:1});puff(x,y,16,'#ff6a1f',240,9);puff(x,y,12,'#ffc917',190,7);puff(x,y,14,'#4a4040',130,13,-1);decals.push({x,y,s:r*.4,k:1});
  for(const o of ppl){const q=D(o.x-x,o.y-y);if(q<r+o.r)hurt(o,d,(o.x-x)/(q||1)*160,(o.y-y)/(q||1)*160)}if(foe&&!foe.dead){const q=D(foe.x-x,foe.y-y);if(q<r+foe.r)hurt(foe,d)}
  for(const o of props)if(!o.dead&&D(o.x-x,o.y-y)<r+o.r*.5){const q=o;const g0=G;setTimeout(()=>{if(G===g0&&!q.dead&&mode==='run')wreck(q,d*1.4,q.x-x,q.y-y)},70+R()*110)}}
-function hitP(d,x,y){if(P.inv>0||G.over)return;P.hp-=d;P.inv=.35;P.rg=0;sfx.ow();shake=Math.max(shake,5);puff(P.x,P.y,5,'#8c6b4f',90,4,-.6);const l=D(P.x-x,P.y-y)||1;P.vx+=(P.x-x)/l*120;P.vy+=(P.y-y)/l*120;if(P.hp<=0){P.hp=0;finish('down')}}
+// once a run the gang refuses to lose you
+function rescue(){G.save=0;P.hp=P.max*.6;P.inv=2.4;P.slow=0;P.cc=P.hc=0;for(const q of geese.slice(0,Math.ceil(geese.length/3)))hitG(q,999);sfx.cap();shake=Math.max(shake,14);rings.push({x:P.x,y:P.y,r:0,m:230,c:'#ffc917',t:0});say('Not on their watch','The gang dragged you back. Once.',2.6);
+ for(const o of ppl)if(o.foe){const q=D(o.x-P.x,o.y-P.y)||1;if(q<240){o.stun=2.6;o.kx+=(o.x-P.x)/q*420;o.ky+=(o.y-P.y)/q*420;o.wu=0}}for(const s of shots)s.dead=1;for(const z of zones)if(z.k!=='poop'&&z.k!=='egg')z.dead=1}
+function hitP(d,x,y){if(P.inv>0||G.over)return;if(G.t<35)d*=.6;P.hp-=d;if(P.hp<=0&&G.save){rescue();return}P.inv=.35;P.rg=0;sfx.ow();shake=Math.max(shake,5);puff(P.x,P.y,5,'#8c6b4f',90,4,-.6);const l=D(P.x-x,P.y-y)||1;P.vx+=(P.x-x)/l*120;P.vy+=(P.y-y)/l*120;if(P.hp<=0){P.hp=0;finish('down')}}
 function hitG(q,d){q.hp-=d;q.fl=.1;if(q.hp<=0&&!q.dead){q.dead=1;puff(q.x,q.y,9,'#8c6b4f',80,4,-.6);parts.push({x:q.x,y:q.y,z:10,vx:rnd(-90,90),vy:-90,vz:150,t:0,l:1.7,goose:1,s:1,g:-9});if(lim('lg',900))pop(q.x,q.y-20,pick(['Left for Florida','Has quit','On stress leave']),'#ffb8a8',13)}}
 function doCharge(){if(mode!=='run'||P.cc>0||G.over)return;P.ch=.52;P.cid++;P.cc=(P.en>0?.75:3)*.75**(G.pk.chg||0);honk(1.15,.22);honk(.95,.2,.07);noise(.4,.2,1400);G.used=1}
 function doHonk(){if(mode!=='run'||P.hc>0||G.over)return;const r=175*(1+.3*(G.pk.loud||0));P.hc=6.5*(1-.08*ul('honk'))*.88**(G.pk.loud||0);P.op=.5;honk(.72,.55);honk(.78,.4,.05);shake=Math.max(shake,8);rings.push({x:P.x,y:P.y-10,r:0,m:r,c:'#fff',t:0},{x:P.x,y:P.y-10,r:0,m:r*.75,c:'#ffc917',t:-.08});
@@ -609,7 +616,7 @@ function render(){made=0;const tw=G.tw,sx=calm?0:Math.sin(T*61)*shake*.8,sy=calm
  if(P.hp<P.max*.3&&!G.over){g.strokeStyle=`rgba(216,50,31,${.35+.25*Math.sin(T*8)})`;g.lineWidth=18;g.strokeRect(0,0,W,H)}
  hud()}
 const mapc=$('map').getContext('2d');let hudT=0;
-function hud(){if((hudT=(hudT+1)%2))return;G.sd=(G.sd||0)+(G.score-(G.sd||0))*.22;if(G.score-G.sd<1)G.sd=G.score;$('score').textContent=Math.round(G.sd).toLocaleString('en-CA');$('hp').style.width=P.hp/P.max*100+'%';$('gn').textContent=geese.length+' geese';const t=Math.ceil(Math.max(0,G.time));$('clock').textContent=(t/60|0)+':'+String(t%60).padStart(2,'0');$('clock').className=t<=20?'low':'';
+function hud(){if((hudT=(hudT+1)%2))return;G.sd=(G.sd||0)+(G.score-(G.sd||0))*.22;if(G.score-G.sd<1)G.sd=G.score;$('score').textContent=Math.round(G.sd).toLocaleString('en-CA');$('hp').style.width=P.hp/P.max*100+'%';$('gn').textContent=geese.length+(geese.length===1?' goose':' geese');const t=Math.ceil(Math.max(0,G.time));$('clock').textContent=(t/60|0)+':'+String(t%60).padStart(2,'0');$('clock').className=t<=20?'low':'';
  const b=G.cur,op=G.caps>=G.tw.need;$('blk').textContent=!b?'':b.id===G.hall?(foe?'':op?hallN():hallN()+': '+(G.tw.need-G.caps)+' more blocks first'):b.cap?'Yours now':b.name;$('nerve').style.display=b&&!b.cap&&b.id!==G.hall?'':'none';if(b)$('nv').style.width=cl(b.fear/b.need*100,0,100)+'%';
  if(foe)$('bh').style.width=Math.max(0,foe.hp/foe.mhp*100)+'%';$('ccd').style.height=cl(P.cc/3,0,1)*100+'%';$('hcd').style.height=cl(P.hc/6.5,0,1)*100+'%';
  const c=mapc,q=30;c.clearRect(0,0,128,128);c.fillStyle='#17130fcc';c.beginPath();c.roundRect(0,0,128,128,12);c.fill();for(const k of blocks){c.fillStyle=k.id===G.hall?(op?((T*4|0)%2?'#d8321f':'#ff8a70'):'#8a4a40'):k.cap?'#ffc917':'#7d776f';c.fillRect(6+k.i*q,6+k.j*q,q-4,q-4)}c.fillStyle='#fff';c.strokeStyle='#17130f';c.lineWidth=3;c.beginPath();c.arc(4+P.x/WS*120,4+P.y/WS*120,7,0,TAU);c.fill();c.stroke()}
@@ -631,7 +638,7 @@ const shp=r=>{g.globalAlpha=.7;blob('#17100c',0,0,r*1.3,r*.42);g.globalAlpha=1};
 
 /* ---------- screens ---------- */
 function show(id){document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id===id))}
-function title(){mode='title';G=null;foe=null;$('hud').classList.remove('on');$('bossb').style.display='none';view=S.town=cl(S.town,0,Math.min(S.open,TOWNS.length-1));show('title');towns();muteTxt()}
+function title(){mode='title';G=null;foe=null;$('hud').classList.remove('on');$('bossb').style.display='none';view=S.town=cl(S.town,0,Math.min(S.open,TOWNS.length-1));show('title');towns();muteTxt();dly=null;const d=today();$('day').hidden=!d;if(d)$('day').lastChild.textContent=TOWNS[dTown(d)].name+'. Same streets for everyone.'}
 let view=0;
 function towns(){view=cl(view,0,TOWNS.length-1);const t=TOWNS[view],lk=view>S.open;$('tn').textContent=t.name;$('tg').textContent=lk?'Locked. Beat '+TOWNS[view-1].name+' first.':t.tag;$('dots').innerHTML=TOWNS.map((_,i)=>`<i class="${i===view?'on':''} ${i<=S.open?'op':''}"></i>`).join('');$('go').disabled=lk;$('go').textContent=lk?'Locked':'Take the town';$('tp').disabled=view<1;$('tx').disabled=view>=TOWNS.length-1;$('towns').classList.toggle('lk',lk)}
 const flip=d=>{view=cl(view+d,0,TOWNS.length-1);if(view<=S.open){S.town=view;save()}audio();sfx.ui();towns()};
@@ -645,7 +652,7 @@ function nestDraw(){$('cr').textContent=S.cr.toLocaleString('en-CA')+' crumbs to
 $('ups').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const u=UPS[b.dataset.u],c=upCost(ul(u.k));if(S.cr<c)return;S.cr-=c;S.up[u.k]=ul(u.k)+1;save();audio();sfx.cap();nestDraw()};
 $('hats').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const h=HATS[b.dataset.h];if(!S.hats.includes(h[0])){if(S.cr<h[2])return;S.cr-=h[2];S.hats.push(h[0])}S.hat=h[0];save();audio();honk(1,.25);nestDraw()};
 let offer=[];
-function perkScreen(){mode='perk';J.on=0;J.x=J.y=0;J.id=null;for(const k in K)K[k]=0;offer=[...PERKS].filter(p=>(G.pk[p.k]||0)<3&&!(p.k==='crew'&&geese.length>42)).sort(()=>R()-.5).slice(0,3);const left=G.tw.need-G.caps;$('pq').textContent=left>0?left+' to go before '+hallN()+'. Pick one.':hallN()+' is open. Pick one, then go.';
+function perkScreen(){mode='perk';G.msg=null;J.on=0;J.x=J.y=0;J.id=null;for(const k in K)K[k]=0;if(G.day)R=G.day.rng('perk'+G.caps);offer=shuf([...PERKS]).filter(p=>(G.pk[p.k]||0)<3&&!(p.k==='crew'&&geese.length>42)).slice(0,3);R=Math.random;const left=G.tw.need-G.caps;$('pq').textContent=left>0?left+' to go before '+hallN()+'. Pick one.':hallN()+' is open. Pick one, then go.';
  $('cards').innerHTML=offer.map((p,i)=>`<button data-i="${i}">${p.n}${G.pk[p.k]?' '+'I'.repeat(G.pk[p.k]+1):''}<small>${p.d}</small></button>`).join('');show('perk');perkAt=performance.now()}
 let perkAt=0;
 $('cards').onclick=e=>{const b=e.target.closest('button');if(!b||performance.now()-perkAt<350)return;const p=offer[b.dataset.i];G.pk[p.k]=(G.pk[p.k]||0)+1;if(p.k==='down')geese.forEach(q=>q.hp+=18);p.f&&p.f();sfx.ui();honk(1.1,.2);show(null);P.inv=1;mode='run'};
@@ -653,15 +660,16 @@ function pause(){if(mode==='run'&&!G.over){mode='pause';J.on=0;J.x=J.y=0;J.id=nu
 $('pz').onclick=pause;$('res').onclick=()=>{show(null);mode='run';audio()};$('quit').onclick=()=>{show(null);mode='run';finish('quit')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();ac&&ac.suspend()}else ac&&ac.resume()});
 const HEAD={won:['GEESE WIN BY‑ELECTION','MAYOR CONCEDES TO WATERFOWL','TOWN NOW LEGALLY A POND'],time:['SUN SETS; GEESE CALL IT A NIGHT','GEESE LEAVE, VOW TO RETURN TOMORROW'],down:['LOCAL GOOSE ESCORTED FROM TOWN','“BIG ONE” FINALLY LEAVES'],quit:['GOOSE LOSES INTEREST','INCIDENT ENDS FOR NO REASON']};
-function endScreen(){if(mode==='end')return;mode='end';const w=G.why,win=w==='won',cr=G.cr+G.caps*8,nb=G.score>S.best;S.cr+=cr;S.seen=1;let un='';if(win&&G.town===S.open&&S.open<TOWNS.length-1){S.open++;un=TOWNS[S.open].name+' is now open to you. Its residents were not told.'}if(nb)S.best=G.score;save();
+function endScreen(){if(mode==='end')return;mode='end';const w=G.why,win=w==='won',cr=G.cr+G.caps*8,nb=!G.day&&G.score>S.best;S.cr+=cr;S.seen=1;let un='';if(win&&!G.day&&G.town===S.open&&S.open<TOWNS.length-1){S.open++;un=TOWNS[S.open].name+' is now open to you. Its residents were not told.'}if(nb)S.best=G.score;save();
  $('mast').textContent=G.tw.mast;$('hl').textContent=!win&&G.caps===0?'NOTHING HAPPENED, SAYS TOWN':pick(HEAD[w]);
  $('sub').textContent=un||(win&&G.town===TOWNS.length-1?'The swan has accepted a position at a petting zoo. There are no towns left to take. The geese are looking at the next province.':win?'Officials described the transition of power as “loud” and “mostly on the lawn.”':G.caps?`${G.caps} block${G.caps>1?'s':''} remain under goose administration. Garbage pickup is unaffected.`:'A goose was seen. It left. More on page 9.');
  $('st').innerHTML=[['Blocks taken',G.caps],['Residents launched',G.yeets],['Property reconsidered',G.wreck],['Largest gang',G.maxg],['Crumbs earned',cr]].map(a=>`<dt>${a[0]}</dt><dd>${a[1]}</dd>`).join('');
- $('fin').textContent=G.score.toLocaleString('en-CA');$('best').textContent=nb?'New personal best':'Best: '+S.best.toLocaleString('en-CA');
+ $('fin').textContent=G.score.toLocaleString('en-CA');$('best').textContent=G.day?'Today’s town: '+G.tw.name:nb?'New personal best':'Best: '+S.best.toLocaleString('en-CA');
  const go=()=>{$('hud').classList.remove('on');$('bossb').style.display='none';$('again').textContent=un?'Next town':'Again';if(un)S.town=S.open;save();show('end')};go();
  // shared arcade scoreboard, only when the game sits in the arcade
- if(window.GlowScores&&G.score>0){const s=G.score;setTimeout(()=>{try{GlowScores.submit({game:'goose-boss',score:s,label:'Goose Boss'})}catch(e){}},1500)}}
-$('go').onclick=start;$('again').onclick=start;$('home').onclick=title;$('toNest').onclick=()=>{audio();sfx.ui();nest('title')};$('eNest').onclick=()=>{sfx.ui();nest('title')};$('nBack').onclick=()=>{sfx.ui();title()};$('mute').onclick=$('mute2').onclick=()=>{audio();setMute()};
+ if(window.GlowScores&&G.score>0){const s=G.score;const d=G.day;busy=1;setTimeout(()=>{busy=0;if(mode!=='end')return;try{GlowScores.submit({game:'goose-boss',score:s,label:d?'Goose Boss \u00b7 Today':'Goose Boss',mode:d?d.mode:undefined})}catch(e){}},1100)}}
+let busy=0;
+$('go').onclick=()=>start();$('again').onclick=()=>busy||start(!!(G&&G.day)&&!!today());$('home').onclick=()=>busy||title();$('day').onclick=()=>start(true);$('toNest').onclick=()=>{audio();sfx.ui();nest('title')};$('eNest').onclick=()=>{if(busy)return;sfx.ui();nest('title')};$('nBack').onclick=()=>{sfx.ui();title()};$('mute').onclick=$('mute2').onclick=()=>{audio();setMute()};
 
 /* ---------- input and loop ---------- */
 const J={on:0,x:0,y:0,ox:0,oy:0,id:null},K={};
@@ -677,7 +685,7 @@ let lt=0,sm=1/60,slow=0,cap=2;
 addEventListener('resize',size);size();bake();title();
 function frame(n){requestAnimationFrame(frame);const raw=(n-lt)/1000||0;lt=n;const dt=Math.min(.05,raw);sm+=(dt-sm)*.25;if(Math.abs(dt-sm)>.012)sm=dt;music();
  // a phone that can't keep up gets a slightly softer picture instead of a choppy one
- if(mode==='run'&&raw<.2){slow=slow*.98+(raw>.0215?1:0)*.02;if(slow>.6&&cap>1.1){cap-=.35;slow=0;size()}}
+ if(mode==='run'&&raw<.2){slow=slow*.98+(raw>.0215&&raw<.031||raw>.037?1:0)*.02;if(slow>.6&&cap>1.1){cap-=.35;slow=0;size()}}
  if(mode==='run'){if(stop>0)stop-=dt;else{const k=Math.ceil(sm/.018);for(let i=0;i<k&&mode==='run';i++)update(sm/k)}if(G)render()}else if(mode==='title'||mode==='nest'){T+=dt;if(mode==='title')poster()}}
 requestAnimationFrame(frame);
 window.__goose={get cacheN(){return cache.size},get blocks(){return blocks},get G(){return G},get P(){return P},get foe(){return foe},get mode(){return mode},get n(){return[ppl.length,geese.length,props.length]},S,J,start,update,render,capture:()=>capture(blocks.find(b=>!b.cap&&b.id!==G.hall)),toHall(){const b=blocks[G.hall];P.x=b.x+220;P.y=b.y+400;cam.x=P.x;cam.y=P.y},hurtBoss:d=>hurt(foe,d),doCharge,doHonk,near(){let m=1e9,r=null;for(const o of ppl){const d=D(o.x-P.x,o.y-P.y),b=blockAt(o.x,o.y);if(d<m&&b&&!b.cap){m=d;r=o}}return r}};

@@ -44,7 +44,7 @@ body.build #hint{bottom:calc(162px + env(safe-area-inset-bottom))}body.build #zo
 @media(max-height:479px){header{text-align:left;padding:8px 14px}h1{font-size:25px}#hint{bottom:calc(84px + env(safe-area-inset-bottom))}#bar{bottom:calc(10px + env(safe-area-inset-bottom))}#zoom,body.build #zoom{bottom:auto;top:12px}#tools{bottom:calc(76px + env(safe-area-inset-bottom))}body.build #hint{bottom:calc(144px + env(safe-area-inset-bottom))}}
 @media(max-width:380px){#mode button{padding:0 9px;font-size:16px}#bar>button{padding:0 9px;font-size:16px}#bar{gap:5px;padding:0 6px}}
 </style>
-<div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
+<div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="snap" aria-label="Take a photo of your world" style="font-size:21px">📸</button></div>
 <div id="tools" role="group" aria-label="What to build" hidden></div>
 <div id="bar"><div id="mode" role="group" aria-label="What your finger does"><button id="mdraw" aria-pressed="true">Draw</button><button id="mspin" aria-pressed="false">Spin</button><button id="mbuild" aria-pressed="false">Build</button></div><button id="undo">Undo</button><button id="fresh">New</button></div>
 <style>
@@ -123,7 +123,10 @@ function wind(r){ // closed ring, wound so its inside is the small side
 /* ---- where each name goes: the roomiest uncovered spot ---- */
 function placeLabels(){
   list.forEach((c,i)=>{
-    const q=info(c).reduce((a,b)=>b.area>a.area?b:a),over=list.slice(i+1);
+    // a country whose shape, and every shape lying on it, is unchanged keeps its spot: redrawing one corner of a busy globe stays quick
+    const mine=info(c),over=list.slice(i+1).filter(o=>info(o).some(k=>mine.some(m=>k.area>2||m.area>2||dot(k.m,m.m)>Math.cos(Math.min(Math.PI,Math.acos(Math.max(-1,m.cos))+Math.acos(Math.max(-1,k.cos))))))),was=c.lb;
+    if(was&&was.i===mine&&was.o.length===over.length&&over.every((o,n)=>was.o[n]===o.i))return;c.lb={i:mine,o:over.map(o=>o.i)};
+    const q=mine.reduce((a,b)=>b.area>a.area?b:a);
     const ctr=[Math.atan2(q.m[1],q.m[0])/RAD,Math.asin(Math.max(-1,Math.min(1,q.m[2])))/RAD];
     const span=Math.acos(Math.max(-1,Math.min(1,q.cos)))/RAD,az=d3.geoAzimuthalEquidistant().rotate([-ctr[0],-ctr[1]]).scale(1/RAD).translate([0,0]);
     const walls=[...q.v];over.forEach(o=>info(o).forEach(k=>{if(dot(k.m,q.m)>Math.cos((span+Math.acos(Math.max(-1,k.cos))/RAD)*RAD))walls.push(...k.v)}));
@@ -264,6 +267,7 @@ $('vno').onclick=close;$('vcpu').onclick=()=>fight(false);$('vtwo').onclick=()=>
 $('wgo').onclick=close;
 // ruling the world scores 100 a country, 10 for every kind of goods traded for, and 1 for every person
 const worldScore=()=>seen().reduce((n,c)=>n+100+c.stuff.length*10+c.pop,0);
+$('snap').onclick=()=>{if(window.GlowScores&&GlowScores.photo){const n=seen().length;const k=cv.width/cv.getBoundingClientRect().width,q=Math.min(cv.width,cv.height,base*2.5*k);GlowScores.photo({canvas:cv,bg:'#ffc933',crop:{x:cx*k-q/2,y:cy*k-q*.47,w:q,h:q},name:'Draw a World',line:'My world: '+n+(n===1?' country':' countries')})}};
 $('wpost').onclick=()=>{const score=worldScore();close();window.GlowScores&&GlowScores.submit({game:'draw-a-world',score,label:'Draw a World'})};$('wnew').onclick=()=>{close();show('start')};
 let F=null;const fc=$('fc'),y2=fc.getContext('2d');
 function fight(two){const[a,b]=duel.map(byId);close();const p=Math.max(-1,Math.min(1,Math.log2(a.pop/b.pop)))*.12;let ca=colOf(a),cb=colOf(b);if(ca===cb)cb=mix(cb,'#2b2150',.35);
